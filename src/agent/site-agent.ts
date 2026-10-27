@@ -8,6 +8,7 @@ import {
 	defineExtension,
 	defineTask,
 	Harness,
+	LiveDoc,
 	type ConversationId,
 	type PromptInput,
 	type ToolRegistration
@@ -38,7 +39,10 @@ import {
 	liveChildren,
 	reportText,
 	reservedUsd,
+	siblingsSection,
 	stoppedNote,
+	tellRefusal,
+	tellText,
 	type ChildRecord
 } from './delegate';
 import {
@@ -240,6 +244,16 @@ const Delegate = Type.Object({
 		}),
 		{ minItems: DELEGATE_LIMITS.min, maxItems: DELEGATE_LIMITS.max }
 	)
+});
+
+const Tell = Type.Object({
+	to: Type.Integer({
+		description: 'The id of the sibling sub-agent, as your instructions list it.'
+	}),
+	message: Type.String({
+		maxLength: DELEGATE_LIMITS.tellChars,
+		description: 'What it needs for its task, in one or two sentences: a path, a fact, a link.'
+	})
 });
 
 const DraftMessage = Type.Object({
@@ -514,7 +528,7 @@ export class SiteAgent extends DurableObject<Env> {
 	#delegateTool(exclude: () => readonly ToolRegistration[]): ToolRegistration<typeof Delegate> {
 		return {
 			name: 'delegate',
-			description: `Start ${DELEGATE_LIMITS.min}-${DELEGATE_LIMITS.max} sub-agents that work in the background with the read-only tools, each on one self-contained task, while you keep talking with the visitor. Your answer does not wait for them: each one's findings arrive later as a message that starts with [sub-agent #id "title" finished]. Use it for work that takes many reads, such as going through a repo in depth or comparing several projects; one sub-agent is right for one long task. Do not use it for what two or three of your own tool calls answer: each sub-agent costs about as much as a full answer. At most ${DELEGATE_LIMITS.live} at work at once.`,
+			description: `Start ${DELEGATE_LIMITS.min}-${DELEGATE_LIMITS.max} sub-agents that work in the background with the read-only tools, each on one self-contained task, while you keep talking with the visitor. Your answer does not wait for them: each one's findings arrive later as a message that starts with [sub-agent #id "title" finished]. Use it for work that takes many reads, such as going through a repo in depth or comparing several projects; one sub-agent is right for one long task. Sub-agents started in the same call know each other's tasks and can each send one short message to a sibling still at work (tell): when parts depend on each other, start them together and say in each task what is worth passing on. Do not use it for what two or three of your own tool calls answer: each sub-agent costs about as much as a full answer. At most ${DELEGATE_LIMITS.live} at work at once.`,
 			parameters: Delegate,
 			prepareArguments: (args) => delegateArgs(args) as Static<typeof Delegate>,
 			replay: 'safe',
@@ -543,14 +557,23 @@ export class SiteAgent extends DurableObject<Env> {
 					const background = { ownership: { kind: 'conversation' }, background: true } as const;
 					const anchor = await tx.createTask(this.#anchor, null, background);
 					const started: ChildRecord[] = [];
+					const created = [];
 					for (const { title, task } of tasks) {
 						const child = await tx.createConversation({
 							ownership: { kind: 'task', taskId: anchor }
 						});
+						created.push({ id: child.id as number, title, task });
+					}
+					for (const { id, title, task } of created) {
+						const child = { id: id as ConversationId };
+						// Siblings get `tell` and know each other's tasks; a lone child gets neither.
+						const siblings = created.filter((c) => c.id !== id);
 						await configure(tx, child.id, {
-							extensions: { add: [ChildBudget] },
+							extensions: { add: siblings.length ? [ChildBudget, this.#childTell] : [ChildBudget] },
 							tools: { remove: [...exclude()] },
-							instructions: CHILD_INSTRUCTIONS
+							instructions: [CHILD_INSTRUCTIONS, siblingsSection(siblings)]
+								.filter(Boolean)
+								.join('\n\n')
 						});
 						const record: ChildRecord = {
 							id: child.id,
@@ -583,6 +606,56 @@ export class SiteAgent extends DurableObject<Env> {
 			}
 		};
 	}
+
+	/**
+	 * `tell`, for the children of a call with siblings only: one message to a sibling still at
+	 * work, placed as a steer after its current tool round. The sender is marked first, in the
+	 * main conversation's record, so a rerun or a second call sends nothing more. The sibling
+	 * must be busy: an input to an idle conversation would start a run that no reporter
+	 * charges or brings back.
+	 */
+	readonly tellTool: ToolRegistration<typeof Tell> = {
+		name: 'tell',
+		description:
+			'Send one short message to a sibling sub-agent still at work, when you found something it needs for its own task. One message in all.',
+		parameters: Tell,
+		replay: 'safe',
+		execute: async ({ to, message }, api, context) => {
+			const text = (value: string) => ({ content: [{ type: 'text' as const, text: value }] });
+			const from = Number(api.conversationId);
+			const pi = await this.harness.pi();
+			const target = await pi.conversation(to as ConversationId, context);
+			const busy = target && (await pi.snapshot(LiveDoc, target.id, context))?.run !== undefined;
+			const root = (await pi.conversation(Number(ROOT_SESSION) as ConversationId, context))!;
+			const outcome = await root.commit(async (tx) => {
+				const doc = await tx.doc(Children, root.id);
+				const refused = tellRefusal(doc.children, from, to);
+				if (refused) return { refused };
+				if (!busy) return { refused: `#${to} has already finished: go on with your task.` };
+				const sender = doc.children.find((c) => c.id === from)!;
+				sender.told = to;
+				return { title: sender.title };
+			}, context);
+			if ('refused' in outcome) return text(outcome.refused!);
+			await target!.submit(
+				{
+					type: 'input',
+					content: tellText(from, outcome.title, message),
+					whenBusy: 'steer',
+					requestId: `tell:${from}`
+				},
+				context
+			);
+			await this.#broadcast();
+			return text(`Sent to #${to}. Go on with your own task.`);
+		}
+	};
+
+	/** `tell` as an extension: installed, not selected, added only to children with siblings. */
+	readonly #childTell = defineExtension({
+		name: 'child-tell',
+		tools: [this.tellTool as unknown as ToolRegistration]
+	});
 
 	readonly draftTool: ToolRegistration<typeof DraftMessage> = {
 		name: 'draft_message',
@@ -691,6 +764,7 @@ export class SiteAgent extends DurableObject<Env> {
 			// `child-budget` is installed but not in the default selection: only the children of
 			// `delegate` add it.
 			this.registry.install(ChildBudget);
+			this.registry.install(this.#childTell);
 			// Installed, not selected: a restarted object finds the pending reporters' definitions.
 			this.registry.install(
 				defineExtension({ name: 'delegate-tasks', tasks: [this.#anchor, this.#reporter] })

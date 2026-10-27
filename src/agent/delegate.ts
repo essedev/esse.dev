@@ -22,7 +22,9 @@ export const DELEGATE_LIMITS = {
 	max: 3,
 	live: 3,
 	titleChars: 60,
-	taskChars: 1000
+	taskChars: 1000,
+	/** The length of a `tell` message: a path, a fact, a link, not a report. */
+	tellChars: 400
 } as const;
 
 /** The system prompt of a child; an LLM reads it, so it stays as written. */
@@ -48,6 +50,8 @@ export type ChildRecord = {
 	tokens?: number;
 	usd?: number;
 	error?: string;
+	/** The sibling this child wrote to with `tell`: one message per child, so two cannot ping-pong. */
+	told?: number;
 };
 
 /** The children of a conversation, in the order they started. */
@@ -190,4 +194,41 @@ export const CHILD_NOTE_ENTRY = 'app.child-note';
 /** A model-only note for a child the visitor stopped: it has no findings to wait for. */
 export function stoppedNote(title: string): string {
 	return `[Note from the site, not from the visitor] The visitor stopped the sub-agent "${headerTitle(title)}": it will not report. Do not wait for it; if its part still matters, say so or answer it yourself.`;
+}
+
+/**
+ * The part of a child's instructions about its siblings from the same `delegate` call, so it
+ * knows who works on what and when `tell` is worth a message; `undefined` for a lone child.
+ */
+export function siblingsSection(
+	siblings: readonly { id: number; title: string; task: string }[]
+): string | undefined {
+	if (!siblings.length) return undefined;
+	const lines = siblings.map((s) => `- #${s.id} "${headerTitle(s.title)}": ${s.task}`);
+	return `Other sub-agents work in parallel on related parts:\n${lines.join('\n')}\nIf you find something one of them needs for its own task (a path, a fact, a link), call tell once with it, in one or two sentences. You may send one message in all, so only when it saves them work; never to greet, ask or report.`;
+}
+
+/** The message `tell` puts in a sibling's conversation: the header says it is not the main agent's. */
+export function tellText(from: number, title: string, message: string): string {
+	return `[message from sub-agent #${from} "${headerTitle(title)}"]\n${message}`;
+}
+
+/**
+ * Why a child may not `tell` a sibling, from the children's record; `undefined` when it may.
+ * Only children of the same call, still at work, once per sender.
+ */
+export function tellRefusal(
+	children: readonly ChildRecord[],
+	from: number,
+	to: number
+): string | undefined {
+	const sender = children.find((c) => c.id === from);
+	if (!sender) return 'Only a sub-agent can use tell.';
+	if (sender.told !== undefined) return 'You already sent your one message: go on with your task.';
+	if (to === from) return 'You cannot tell yourself.';
+	const target = children.find((c) => c.id === to && c.call === sender.call);
+	if (!target) return `#${to} is not one of your sibling sub-agents.`;
+	if (target.status !== 'working')
+		return `#${to} has already finished: the main agent gets its report and yours.`;
+	return undefined;
 }
