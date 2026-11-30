@@ -1,0 +1,425 @@
+<!doctype html>
+<html lang="it">
+	<head>
+		<meta charset="utf-8" />
+		<meta name="viewport" content="width=device-width, initial-scale=1" />
+		<title>Concept V - App installata</title>
+		<!--
+			Concept V: come la finestra occupa lo schermo quando il sito è installato su iPhone
+			(standalone, status bar black-translucent).
+			Tasti: x a b per la variante, 2 per B2, t tema, f mostra o nasconde la fascia sfocata
+			di iOS 26, g le guide, p nasconde barra e pannello.
+
+			Il problema (screenshot di Simone da un iPhone, 393 pt di larghezza): la finestra parte a
+			91 pt, cioè 59 pt di status bar più i 32 pt che aggiungiamo noi per stare sotto la fascia
+			che iOS 26 sfoca. In varco sotto la fascia c'è la mappa; qui c'è lo sfondo, e i 32 pt
+			restano vuoti. Ai lati la finestra sta a 6 pt con angoli da 24 pt dentro uno schermo
+			con angoli da circa 55 pt: angoli non concentrici. Sotto la tab bar restano 36 pt di
+			sfondo, perché la tab bar si ferma sopra la zona dell'indicatore home (34 pt), dove
+			iOS vieta i controlli ma non lo sfondo.
+
+			X  oggi: la replica, con i valori del blocco standalone di global.css.
+			A  tutto schermo: il telefono è la finestra. Il vetro va da bordo a bordo, sotto la
+			   status bar e dentro la zona dell'indicatore; via margini e angoli, li fa lo schermo.
+			B  concentrica: la finestra resta sospesa sulla scrivania, ma con lo stesso margine su
+			   tre lati, parte subito sotto la status bar e la tab bar scende nella zona
+			   dell'indicatore con gli angoli di sotto concentrici a quelli dello schermo.
+			B2 come B, ma il vetro parte dal bordo in alto: la status bar sta sul vetro, e la fascia
+			   sfocata sfoca il vetro stesso invece del suo bordo.
+
+			In tutte il testo della toolbar sta dove sta oggi (sotto la fascia sfocata): cambia
+			cosa riempie lo spazio sopra, non dove si legge. La fascia (f) è una simulazione: 30 pt
+			sotto la status bar come in varco, regolabile nel pannello. Nello screenshot la
+			griglia dello sfondo sembra già nitida a circa 64 pt: se è così la fascia è più corta,
+			e B e B2 possono alzare la toolbar.
+
+			Mappatura sul codice di oggi (fattibilità, non piano): tutto sta nel blocco standalone
+			di global.css più i valori che Workspace.astro e TabBar.astro già leggono.
+			  - --top-inset passa da safe-area + 2rem a safe-area + margine (B) o al margine (A, B2);
+			    la toolbar prende in standalone un padding in alto pari a quanto manca alla fine
+			    della fascia.
+			  - Il padding della wallpaper (p-1.5, pb safe-area) diventa un margine unico in
+			    standalone (8 px in B, 0 in A).
+			  - La tab bar in standalone prende il padding dell'indicatore e gli angoli di sotto
+			    calc(raggio dello schermo - margine): token nuovo --radius-screen. iOS non espone il
+			    raggio dello schermo, va fissato (55 pt sugli iPhone recenti con Dynamic Island).
+			  - Il cassetto del menu (top e bottom in Workspace.astro) segue gli stessi valori.
+			  - Safari e desktop non cambiano: il blocco vale solo installato su iOS.
+			Dati: la home vera (pages/welcome/it.md), i sei progetti di featured.json, la mail del
+			contatto. L'iPhone è un 15 Pro / 16: 393 x 852 pt, safe-area 59 e 34 pt.
+
+			Giro 2: B va bene, ma sopra lo spazio pesa di più che sotto. La tab bar di B si stacca dal
+			bordo in basso: 20 pt di sfondo invece di 8 (slider "spazio sotto la tab bar"), il vetro
+			sotto le icone si accorcia di quanto serve per tenerle sopra l'indicatore. Gli angoli di
+			sotto diventano raggio dello schermo meno lo spazio sotto (35 pt con 20).
+			Giro 3: 40 pt sotto la tab bar. Il vetro sotto le icone torna a 6 pt (l'indicatore cade
+			nello spazio vuoto) e gli angoli di sotto tornano a 24 come gli altri: 55 - 40 farebbe
+			15, più stretto degli angoli di sopra.
+			Scelta: B con 40 pt sotto la tab bar, nel codice come safe-area in basso + 6 (40 sugli
+			iPhone con Face ID, 6 su quelli col tasto home). Resta aperto quanto è alta davvero la
+			fascia sfocata: se è più corta di 30 pt, la toolbar può salire.
+		-->
+		<style>
+			@font-face { font-family: 'Geist'; font-weight: 400; src: url(https://cdn.jsdelivr.net/fontsource/fonts/geist@latest/latin-400-normal.woff2) format('woff2'); }
+			@font-face { font-family: 'Geist'; font-weight: 500; src: url(https://cdn.jsdelivr.net/fontsource/fonts/geist@latest/latin-500-normal.woff2) format('woff2'); }
+			@font-face { font-family: 'Departure Mono'; src: url(https://cdn.jsdelivr.net/gh/rektdeckard/departure-mono@main/public/assets/DepartureMono-Regular.woff2) format('woff2'); }
+
+			/* Scuro: i token di @theme in global.css. */
+			:root {
+				--desk: #0a0912;
+				--panel: 14 14 18;
+				--accent: #b59cff;
+				--glow-c: #6e50ff;
+				--on-accent: #140c2b;
+				--live: #7dff9b;
+				--fg: #efedf5;
+				--text: #cbc9d4;
+				--muted: #9c9aa8;
+				--subtle: #908e9b;
+				--surface: rgb(255 255 255 / 0.05);
+				--wall: 0.44;
+				--veil: 255 255 255;
+				--shade: 0 0 0;
+				--rim: 0.12;
+				--tint: 0;
+				--glass-shadow: 0 12px 32px rgb(0 0 0 / 0.35);
+				--stack: drop-shadow(-1.5px 0 2px rgb(0 0 0 / 0.38)) drop-shadow(0 1px 1.5px rgb(0 0 0 / 0.25));
+				--title-glow: 3.5px;
+				--scan: 0.018;
+				--vignette: 0.14;
+				--sans: 'Geist', ui-sans-serif, system-ui, sans-serif;
+				--mono: 'Departure Mono', ui-monospace, monospace;
+				color-scheme: dark;
+			}
+			/* Chiaro: la lavanda fumé. */
+			:root[data-theme='light'] {
+				--desk: #bcb2dc;
+				--panel: 236 232 244;
+				--accent: #5f40d6;
+				--glow-c: #9d85ff;
+				--on-accent: #ffffff;
+				--live: #179a4c;
+				--fg: #17141f;
+				--text: #312d3c;
+				--muted: #504b60;
+				--subtle: #57526a;
+				--surface: rgb(40 25 90 / 0.07);
+				--wall: 0.55;
+				--veil: 40 25 90;
+				--shade: 40 24 90;
+				--rim: 0.55;
+				--tint: 0.3;
+				--glass-shadow: 0 1px 2px rgb(40 25 90 / 0.08), 0 14px 36px rgb(40 25 90 / 0.16);
+				--stack: drop-shadow(-1.5px 0 2px rgb(40 24 90 / 0.24)) drop-shadow(0 1px 1.5px rgb(40 24 90 / 0.16));
+				--title-glow: 2px;
+				--scan: 0.03;
+				--vignette: 0.1;
+				color-scheme: light;
+			}
+
+			* { box-sizing: border-box; }
+			html, body { margin: 0; }
+			body { min-height: 100vh; font-family: var(--sans); font-weight: 380; color: var(--fg); background: #0d0c12; -webkit-font-smoothing: antialiased; display: flex; flex-direction: column; align-items: center; }
+			:root[data-theme='light'] body { background: #d9d4ea; }
+			p, dl, dd { margin: 0; }
+			[hidden] { display: none !important; }
+
+			/* Concept chrome: the variant bar and the tuning panel. Not part of the design. */
+			.switch { position: sticky; top: 0; z-index: 100; width: 100%; display: flex; flex-wrap: wrap; gap: 6px; align-items: center; justify-content: center; padding: 8px 12px; background: #111; color: #aaa; font: 12px/1.4 ui-monospace, Menlo, monospace; }
+			.switch button { font: inherit; border: 0; padding: 5px 9px; border-radius: 6px; background: #262626; color: #eee; cursor: pointer; }
+			.switch button[aria-pressed='true'] { background: #eee; color: #111; }
+			.switch p { flex-basis: 100%; text-align: center; min-height: 1.4em; }
+			body[data-chrome='off'] .switch, body[data-chrome='off'] .tweaks { display: none; }
+			.tweaks { position: fixed; right: 12px; bottom: 12px; z-index: 100; width: 260px; padding: 12px; border-radius: 10px; background: #111; color: #ddd; font: 12px/1.4 ui-monospace, Menlo, monospace; }
+			.tweaks label { display: grid; grid-template-columns: 1fr auto; gap: 2px 8px; margin-bottom: 8px; }
+			.tweaks input { grid-column: 1 / -1; width: 100%; }
+			.tweaks output { color: #fff; }
+			.tweaks p { margin: 8px 0 0; color: #fff; user-select: all; }
+			.tweaks small { display: block; color: #888; margin: -4px 0 8px; }
+
+			/* The phone: an iPhone 15 Pro / 16, 393 x 852 pt, screen corners of about 55 pt. */
+			.device { --bezel: 10px; margin: 24px 0 40px; padding: var(--bezel); border-radius: calc(var(--screen-r) + var(--bezel)); background: #000; box-shadow: 0 30px 80px rgb(0 0 0 / 0.45), inset 0 0 0 1.5px #2a2a30; flex: none; transform-origin: top center; }
+			.screen {
+				/* iOS, fixed: safe areas of the installed app. */
+				--safe-top: 59px;
+				--safe-bottom: 34px;
+				/* Tuned in the panel: the screen's corners, the blur band under the status bar and
+				   B's margin. */
+				--screen-r: 55px;
+				--band: 30px;
+				--m: 8px;
+				/* B: the space between the tab bar and the screen's bottom edge. */
+				--b-bottom: 40px;
+				--tab-h: 64px;
+				position: relative; width: 393px; height: 852px; border-radius: var(--screen-r); overflow: hidden; isolation: isolate;
+				/* The wallpaper on phones: vertical, no point of light, on the fine grid. */
+				background:
+					repeating-linear-gradient(to right, rgb(var(--veil) / 0.03) 0 1px, transparent 1px 48px),
+					repeating-linear-gradient(to bottom, rgb(var(--veil) / 0.03) 0 1px, transparent 1px 48px),
+					linear-gradient(180deg, color-mix(in srgb, var(--accent) calc(var(--wall) * 55%), transparent) 0%, color-mix(in srgb, var(--glow-c) calc(var(--wall) * 45%), transparent) 50%, transparent 100%),
+					var(--desk);
+			}
+			/* The CRT veil: scan lines and the top and bottom vignette, over everything. */
+			.screen::after { content: ''; position: absolute; inset: 0; z-index: 60; pointer-events: none;
+				background:
+					repeating-linear-gradient(to bottom, rgb(var(--veil) / var(--scan)) 0 1px, transparent 1px 3px),
+					linear-gradient(rgb(var(--shade) / var(--vignette)), transparent 25% 75%, rgb(var(--shade) / var(--vignette))); }
+
+			.status { position: absolute; top: 0; left: 0; right: 0; height: var(--safe-top); z-index: 80; display: flex; align-items: center; justify-content: space-between; padding: 4px 34px 0 46px; font: 600 17px/1 -apple-system, system-ui, sans-serif; color: #fff; }
+			:root[data-theme='light'] .status { color: #000; }
+			.status .r { display: flex; gap: 6px; align-items: center; font-size: 15px; }
+			.batt { display: inline-grid; place-items: center; min-width: 27px; height: 13px; border-radius: 4px; background: currentColor; font-size: 10px; }
+			.batt b { color: #000; font-weight: 700; }
+			:root[data-theme='light'] .batt b { color: #fff; }
+			.island { position: absolute; top: 11px; left: 50%; translate: -50% 0; width: 125px; height: 37px; border-radius: 20px; background: #000; z-index: 81; }
+			.homebar { position: absolute; bottom: 8px; left: 50%; translate: -50% 0; width: 140px; height: 5px; border-radius: 3px; background: var(--fg); z-index: 81; }
+
+			/* iOS 26's blur band, simulated: a progressive blur from the top edge to the end of the
+			   band. Not ours to remove; f hides it to see what is under. */
+			.band { position: absolute; top: 0; left: 0; right: 0; height: calc(var(--safe-top) + var(--band)); z-index: 70; pointer-events: none;
+				-webkit-backdrop-filter: blur(6px); backdrop-filter: blur(6px);
+				-webkit-mask-image: linear-gradient(black calc(var(--safe-top) - 6px), transparent); mask-image: linear-gradient(black calc(var(--safe-top) - 6px), transparent); }
+			body[data-band='off'] .band { display: none; }
+
+			/* Guides: the status bar, the end of the blur band, the home indicator zone. */
+			.guides { position: absolute; inset: 0; z-index: 75; pointer-events: none; display: none; }
+			body[data-guides='on'] .guides { display: block; }
+			.guides i { position: absolute; left: 0; right: 0; border-top: 1px dashed rgb(255 80 160 / 0.8); font: 10px/1 ui-monospace, Menlo, monospace; color: rgb(255 120 180); }
+			.guides i span { position: absolute; right: 8px; top: 2px; background: rgb(0 0 0 / 0.6); padding: 1px 3px; border-radius: 3px; }
+			.guides .g1 { top: var(--safe-top); }
+			.guides .g2 { top: calc(var(--safe-top) + var(--band)); }
+			.guides .g3 { bottom: var(--safe-bottom); }
+			.guides .g3 span { top: -14px; }
+
+			/* The window. Every variant sets the same handful of values; the rest is shared.
+			   --win-*: where the window sits; --pane-r-*, --tab-r-*: the corners. The toolbar starts
+			   where the blur band ends, wherever the window starts; the tab bar takes the indicator
+			   zone it covers as padding. */
+			.screen {
+				--win-top: calc(var(--safe-top) + 32px);
+				--win-side: 6px;
+				--win-bottom: var(--safe-bottom);
+				--gap: 6px;
+				--pane-r-top: 24px;
+				--pane-r-bot: 24px;
+				--tab-r-top: 24px;
+				--tab-r-bot: 24px;
+				--tab-pb: 6px;
+			}
+			body[data-base='a'] .screen {
+				--win-top: 0px; --win-side: 0px; --win-bottom: 0px; --gap: 0px; --tab-pb: calc(var(--safe-bottom) - 6px);
+				--pane-r-top: 0px; --pane-r-bot: 0px; --tab-r-top: 0px; --tab-r-bot: 0px;
+			}
+			body[data-base='b'] .screen {
+				--win-top: calc(var(--safe-top) + var(--m)); --win-side: var(--m); --win-bottom: var(--b-bottom); --gap: var(--m);
+				/* Concentric with the screen's corner from the farther edge, the bottom one: with the
+				   side margin the radius would not fit a tab bar this short. */
+				--tab-r-bot: max(24px, calc(var(--screen-r) - var(--b-bottom)));
+				/* What is left of the indicator's zone inside the tab bar, at least the usual 6. */
+				--tab-pb: max(6px, calc(var(--safe-bottom) - var(--b-bottom) - 6px));
+			}
+			body[data-v='b2'] .screen { --win-top: var(--m); --pane-r-top: calc(var(--screen-r) - var(--m)); }
+
+			.win { position: absolute; top: var(--win-top); left: var(--win-side); right: var(--win-side); bottom: var(--win-bottom); display: flex; flex-direction: column; gap: var(--gap); }
+			.glass {
+				position: relative;
+				background-color: rgb(var(--panel) / 0.75);
+				background-image: linear-gradient(rgb(255 255 255 / var(--tint)), rgb(255 255 255 / var(--tint)));
+				-webkit-backdrop-filter: blur(32px) saturate(110%); backdrop-filter: blur(32px) saturate(110%);
+				box-shadow: inset 0 1px 0 rgb(255 255 255 / var(--rim)), inset 0 -1px 0 rgb(255 255 255 / calc(var(--rim) * 0.25)), var(--glass-shadow);
+			}
+			.pane { flex: 1; min-height: 0; display: flex; flex-direction: column; overflow: hidden; border-radius: var(--pane-r-top) var(--pane-r-top) var(--pane-r-bot) var(--pane-r-bot); }
+			/* A: the pane and the tab bar touch, so no shadow between them. */
+			body[data-base='a'] .glass { --glass-shadow: 0 0 transparent; }
+
+			.bar { flex: none; height: 52px; box-sizing: content-box; padding: max(0px, calc(var(--safe-top) + var(--band) + 2px - var(--win-top))) 14px 0 22px; display: flex; align-items: center; font-family: var(--mono); font-size: 14px; color: var(--subtle); }
+			.bar .logo { color: var(--fg); text-shadow: 0 0 var(--title-glow) color-mix(in srgb, var(--accent) 55%, transparent); }
+			.bar .end { margin-left: auto; display: flex; align-items: center; gap: 18px; }
+			.bar .end svg { width: 18px; height: 18px; color: var(--muted); }
+			.bar .lang b { font-weight: 400; color: var(--fg); margin-left: 10px; }
+
+			.scroll { flex: 1; min-height: 0; overflow: auto; overscroll-behavior: none; padding: 26px 22px 40px; scrollbar-width: none; }
+			.who { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 14px; font-family: var(--mono); font-size: 13px; color: var(--muted); }
+			.who b { font-weight: 400; color: var(--fg); font-size: 15.5px; flex-basis: calc(100% - 22px); }
+			.led { display: inline-block; flex: none; width: 7px; height: 7px; border-radius: 9px; background: var(--live); box-shadow: 0 0 5px color-mix(in srgb, var(--live) 75%, transparent); }
+			.title { margin-top: 30px; font-size: 33px; line-height: 1.08; font-weight: 500; letter-spacing: -0.03em; text-shadow: 0 0 var(--title-glow) color-mix(in srgb, var(--accent) 45%, transparent); }
+			.title em { font-style: normal; color: var(--accent); }
+			.intro { margin-top: 26px; font-size: 17px; line-height: 1.7; color: var(--text); }
+			.stack { display: inline-flex; vertical-align: -0.4em; margin: 0 2px; }
+			.stack img { width: 26px; height: 26px; border-radius: 6px; filter: var(--stack); }
+			.stack img + img { margin-left: -6px; }
+			.label { margin-top: 34px; font-family: var(--mono); font-size: 11.5px; letter-spacing: 0.12em; text-transform: uppercase; color: var(--subtle); }
+			.fact { margin-top: 10px; font-size: 16px; line-height: 1.5; color: var(--text); }
+			.chip { display: inline-flex; gap: 12px; align-items: center; margin-top: 12px; padding: 10px 14px; border-radius: 10px; background: var(--surface); font-family: var(--mono); font-size: 14px; color: var(--fg); }
+			.chip svg { width: 16px; height: 16px; color: var(--muted); }
+
+			/* The tab bar: concept M, variant C, as in TabBar.astro. */
+			.tabs { flex: none; display: flex; align-items: stretch; gap: 2px; padding: 6px 6px var(--tab-pb); height: calc(var(--tab-h) - 6px + var(--tab-pb)); border-radius: var(--tab-r-top) var(--tab-r-top) var(--tab-r-bot) var(--tab-r-bot); background-color: rgb(var(--panel) / 0.55); z-index: 5; }
+			.tab { flex: 1; position: relative; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; border-radius: 18px; font-family: var(--mono); font-size: 10.5px; color: var(--subtle); }
+			.tab svg { width: 20px; height: 20px; }
+			.tab[aria-current] { background: var(--surface); color: var(--fg); }
+			.tab.agent { justify-content: flex-end; padding-bottom: 6px; color: var(--accent); }
+			.disc { position: absolute; top: -18px; left: 50%; translate: -50% 0; width: 50px; height: 50px; border-radius: 999px; display: grid; place-items: center; background: var(--accent); color: var(--on-accent); box-shadow: 0 6px 18px color-mix(in srgb, var(--accent) 45%, transparent), 0 0 0 4px var(--desk); }
+			/* The tab row stays 64 px high: the padding below is the indicator's zone. */
+			.tabs > .tab { height: calc(var(--tab-h) - 12px); }
+		</style>
+	</head>
+	<body data-v="x">
+		<div class="switch">
+			<span data-buttons></span>
+			<button data-band-toggle>f fascia</button>
+			<button data-guides-toggle>g guide</button>
+			<button data-theme-toggle>t tema</button>
+			<p data-desc></p>
+		</div>
+
+		<div class="device" data-device>
+			<div class="screen">
+				<div class="island"></div>
+				<div class="status"><span>18:14</span><span class="r">●●●● 5G <span class="batt"><b>80</b></span></span></div>
+				<div class="band" aria-hidden="true"></div>
+				<div class="guides" aria-hidden="true">
+					<i class="g1"><span>status bar 59</span></i>
+					<i class="g2"><span>fine fascia</span></i>
+					<i class="g3"><span>indicatore 34</span></i>
+				</div>
+
+				<div class="win">
+					<main class="glass pane">
+						<div class="bar">
+							<span class="logo">esse.dev</span>
+							<span class="end">
+								<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="4" /><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4" /></svg>
+								<span class="lang">en<b>it</b></span>
+							</span>
+						</div>
+						<div class="scroll">
+							<p class="who"><span class="led"></span><b>Simone Salerno</b>Lead AI Engineer in Yellow Tech · Milano</p>
+							<p class="title">Porto l'AI generativa nelle aziende,<br /><em>dal prototipo alla produzione</em>.</p>
+							<p class="intro">Per conto mio costruisco progetti <span class="stack"><img data-logo="relay" alt="" /><img data-logo="darwin-chess" alt="" /><img data-logo="nexus" alt="" /><img data-logo="motio" alt="" /><img data-logo="varco" alt="" /><img data-logo="floppy" alt="" /></span>, e qui li racconto, anche quelli che si sono fermati.</p>
+							<p class="label">programmo con</p>
+							<p class="fact">Claude Code e Codex, con un solo contesto condiviso</p>
+							<p class="label">nei prodotti</p>
+							<p class="fact">agenti su harness su misura, come quello di questo sito</p>
+							<p class="label">contatti</p>
+							<span class="chip">hello@esse.dev <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect width="14" height="14" x="8" y="8" rx="2" /><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2" /></svg></span>
+						</div>
+					</main>
+
+					<nav class="glass tabs" aria-label="Sezioni">
+						<a class="tab" aria-current="page"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 21v-8a1 1 0 0 0-1-1h-4a1 1 0 0 0-1 1v8" /><path d="M3 10a2 2 0 0 1 .709-1.528l7-5.999a2 2 0 0 1 2.582 0l7 5.999A2 2 0 0 1 21 10v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z" /></svg>Home</a>
+						<a class="tab"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 20a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2h-7.9a2 2 0 0 1-1.69-.9L9.6 3.9A2 2 0 0 0 7.93 3H4a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2Z" /></svg>Progetti</a>
+						<a class="tab agent"><span class="disc"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 6V2H8" /><path d="m8 18-4 4V8a2 2 0 0 1 2-2h12a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2Z" /><path d="M2 12h2" /><path d="M9 11v2" /><path d="M15 11v2" /><path d="M20 12h2" /></svg></span>Agente</a>
+						<a class="tab"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 7v14" /><path d="M3 18a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1h5a4 4 0 0 1 4 4 4 4 0 0 1 4-4h5a1 1 0 0 1 1 1v13a1 1 0 0 1-1 1h-6a3 3 0 0 0-3 3 3 3 0 0 0-3-3z" /></svg>Metodo</a>
+						<a class="tab"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 5h16" /><path d="M4 12h16" /><path d="M4 19h16" /></svg>Menu</a>
+					</nav>
+				</div>
+
+				<div class="homebar"></div>
+			</div>
+		</div>
+
+		<div class="tweaks" data-tweaks>
+			<label>fascia sfocata <output></output><input type="range" data-var="--band" data-unit="px" min="0" max="40" step="1" value="30" /></label>
+			<small>sotto i 59 pt della status bar; 30 è il valore di varco</small>
+			<label>margine (B) <output></output><input type="range" data-var="--m" data-unit="px" min="4" max="16" step="1" value="8" /></label>
+			<label>spazio sotto la tab bar (B) <output></output><input type="range" data-var="--b-bottom" data-unit="px" min="8" max="56" step="1" value="40" /></label>
+			<small>dal bordo dello schermo; era 8 come i lati</small>
+			<label>raggio dello schermo <output></output><input type="range" data-var="--screen-r" data-unit="px" min="40" max="62" step="1" value="55" /></label>
+			<p data-values></p>
+		</div>
+
+		<script>
+			const DESC = {
+				x: 'oggi: finestra a 91 pt, 6 pt ai lati con angoli da 24, sfondo sotto la tab bar',
+				a: 'tutto schermo: il telefono è la finestra, vetro da bordo a bordo, angoli dello schermo',
+				b: 'concentrica: sospesa con un margine unico, subito sotto la status bar, tab bar nella zona dell\'indicatore',
+				b2: 'dal bordo: come B, ma il vetro parte dal bordo in alto e la status bar ci sta sopra'
+			};
+			const KEY = `concept:${location.pathname}`;
+			const root = document.documentElement;
+			const body = document.body;
+			const screen = document.querySelector('.screen');
+			const base = (v) => v.replace(/\d+$/, '');
+			const load = () => { try { return JSON.parse(localStorage.getItem(KEY) || '{}'); } catch { return {}; } };
+			const save = (s) => { try { localStorage.setItem(KEY, JSON.stringify(s)); } catch {} };
+
+			const name = (v) => DESC[v].split(':')[0];
+			const label = (v) => (/\d$/.test(v) ? `${v.slice(-1)} ${base(v).toUpperCase()} ${name(v)}` : `${v.toUpperCase()} ${name(v)}`);
+			document.querySelector('[data-buttons]').innerHTML = Object.keys(DESC).map((v) => `<button data-v="${v}">${label(v)}</button>`).join(' ');
+
+			const pick = (v) => {
+				if (!DESC[v]) return;
+				body.dataset.v = v;
+				body.dataset.base = base(v);
+				document.querySelectorAll('.switch [data-v]').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.v === v)));
+				document.querySelector('[data-desc]').textContent = DESC[v];
+				history.replaceState(null, '', `${location.search}#${v}`);
+			};
+
+			// Logos with a light variant follow the theme, like logoLight on the site.
+			const LOGOS = { relay: 'logo.png', 'darwin-chess': 'logo.svg', nexus: 'logo.svg', motio: 'logo.svg', varco: 'logo.png', floppy: 'logo.png' };
+			const LIGHT = new Set(['darwin-chess', 'nexus', 'motio']);
+			const setLogos = () => {
+				const light = root.dataset.theme === 'light';
+				document.querySelectorAll('[data-logo]').forEach((img) => {
+					const p = img.dataset.logo;
+					img.src = `../../src/content/projects/${p}/${light && LIGHT.has(p) ? 'logo-light.svg' : LOGOS[p]}`;
+				});
+			};
+			const setTheme = (t) => { root.dataset.theme = t; setLogos(); save({ ...load(), theme: t }); };
+			const toggle = (k) => (body.dataset[k] = body.dataset[k] === 'on' ? 'off' : 'on');
+
+			const tweaks = [...document.querySelectorAll('[data-tweaks] input[data-var]')];
+			const showValues = () => {
+				tweaks.forEach((i) => (i.previousElementSibling.textContent = i.value + (i.dataset.unit || '')));
+				document.querySelector('[data-values]').textContent = tweaks.map((i) => `${i.dataset.var}: ${i.value}${i.dataset.unit || ''}`).join('; ');
+			};
+			const applyTweak = (i) => screen.style.setProperty(i.dataset.var, i.value + (i.dataset.unit || ''));
+			const saved = load();
+			tweaks.forEach((i) => {
+				if (saved.tweaks?.[i.dataset.var] != null) i.value = saved.tweaks[i.dataset.var];
+				applyTweak(i);
+				i.addEventListener('input', () => {
+					applyTweak(i);
+					showValues();
+					save({ ...load(), tweaks: Object.fromEntries(tweaks.map((t) => [t.dataset.var, t.value])) });
+				});
+			});
+			showValues();
+
+			// The phone keeps its real size and scales down to fit a smaller window.
+			const device = document.querySelector('[data-device]');
+			const fit = () => {
+				const avail = Math.min(innerWidth - 16, innerHeight - document.querySelector('.switch').offsetHeight - 40);
+				const s = Math.min(1, innerWidth < 500 ? (innerWidth - 16) / 413 : avail / 872);
+				device.style.zoom = s;
+			};
+			addEventListener('resize', fit);
+
+			document.querySelector('.switch').addEventListener('click', (e) => {
+				const b = e.target.closest('button');
+				if (!b) return;
+				if (b.dataset.v) pick(b.dataset.v);
+				else if ('bandToggle' in b.dataset) body.dataset.band = body.dataset.band === 'off' ? 'on' : 'off';
+				else if ('guidesToggle' in b.dataset) toggle('guides');
+				else if ('themeToggle' in b.dataset) setTheme(root.dataset.theme === 'dark' ? 'light' : 'dark');
+			});
+			addEventListener('keydown', (e) => {
+				if (e.metaKey || e.ctrlKey || e.altKey || e.target.closest('input, textarea, select, [contenteditable]')) return;
+				const k = e.key.toLowerCase();
+				if (k === 't') setTheme(root.dataset.theme === 'dark' ? 'light' : 'dark');
+				else if (k === 'p') body.dataset.chrome = body.dataset.chrome === 'off' ? 'on' : 'off';
+				else if (k === 'f') body.dataset.band = body.dataset.band === 'off' ? 'on' : 'off';
+				else if (k === 'g') toggle('guides');
+				else if (/^\d$/.test(k)) pick(`${base(body.dataset.v)}${k}`);
+				else pick(k);
+			});
+
+			root.dataset.theme = saved.theme || 'dark';
+			setLogos();
+			fit();
+			pick(DESC[location.hash.slice(1)] ? location.hash.slice(1) : 'x');
+		</script>
+	</body>
+</html>
