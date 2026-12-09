@@ -11,11 +11,15 @@
  *
  * Spec, paths relative to the spec file:
  *   { "accent": "#ffd166", "prompt": "play the next episode",
- *     "panel": { "kind": "code" | "list", "lines": ["..."] } | { "kind": "image", "image": "x.png" },
+ *     "panel": { "kind": "code" | "list", "lines": ["..."] }
+ *            | { "kind": "image", "image": "x.png", "imageLight": "x-light.png", "padding": 32 },
  *     "out": "cover.webp" }
  * `prompt` is an optional first line of a code or list panel, after a `$` in the accent.
  * A code or list panel is always `TEXT_WIDTH` wide, whatever its text, so the covers read as one
  * family in the list; a line that does not fit stops the render instead of being cut.
+ * An image panel takes `imageLight` for the light cover when the project has the same view in
+ * a light theme, and `padding` (px) to frame a group of screenshots instead of bleeding to the
+ * panel's edge.
  *
  * The spec lives next to the cover (`cover.json`) so the cover can be regenerated; it is not
  * read by the site.
@@ -29,7 +33,9 @@ import { lightAccent } from './light-accent.ts';
 interface Spec {
 	accent?: string;
 	prompt?: string;
-	panel: { kind: 'code' | 'list'; lines: string[] } | { kind: 'image'; image: string };
+	panel:
+		| { kind: 'code' | 'list'; lines: string[] }
+		| { kind: 'image'; image: string; imageLight?: string; padding?: number };
 	out: string;
 }
 
@@ -92,11 +98,14 @@ async function page(spec: Spec, base: string, theme: Theme): Promise<string> {
 	const mono = dataUrl(resolve('src/assets/fonts/DepartureMono-Regular.woff'));
 	let panel: string;
 	if (spec.panel.kind === 'image') {
-		const file = resolve(base, spec.panel.image);
+		const shot = spec.panel;
+		const file = resolve(base, theme === 'light' && shot.imageLight ? shot.imageLight : shot.image);
+		const pad = shot.padding ?? 0;
 		// Scaled to fill the box: a small screenshot grows a little rather than sit tiny.
 		const { width = 1, height = 1 } = await sharp(file).metadata();
-		const scale = Math.min(BOX.width / width, BOX.height / height);
-		panel = `<div class="panel shot"><img src="${dataUrl(file)}" width="${Math.round(width * scale)}" height="${Math.round(height * scale)}" alt=""></div>`;
+		const scale = Math.min((BOX.width - 2 * pad) / width, (BOX.height - 2 * pad) / height);
+		// The corner follows the padding, so a padded frame stays concentric with what it holds.
+		panel = `<div class="panel shot" style="padding: ${pad}px; border-radius: ${22 + pad}px"><img src="${dataUrl(file)}" width="${Math.round(width * scale)}" height="${Math.round(height * scale)}" alt=""></div>`;
 	} else {
 		const kind = spec.panel.kind;
 		const prompt = spec.prompt

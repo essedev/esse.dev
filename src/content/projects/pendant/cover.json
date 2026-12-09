@@ -2,7 +2,9 @@
 	"accent": "#ff5a47",
 	"panel": {
 		"kind": "image",
-		"image": "cover-panel.png"
+		"image": "cover-panel.png",
+		"imageLight": "cover-panel-light.png",
+		"padding": 32
 	},
 	"out": "cover.webp"
 }

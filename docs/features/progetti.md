@@ -78,7 +78,7 @@ which stopped the day Nexus restarted.
   2026-12-09: pendant is its successor, and the entry says so.
 - pendant (2026-12-09): the iOS app that streams the Omi pendant's audio to Nexus instead of
   Omi's cloud; the DIY ESP32-S3 pendant, designed and never built, is in `previously`. Public
-  repo; the cover is a panel of the simulator's demo screens.
+  repo; the cover is a padded panel of the simulator's demo screens, dark and light.
 - webshard (2026-12-09): self-hosted artifacts for any HTML, with comments on the spot and an
   agent closing the review loop. Public repo; the cover is its README screenshot, a fictional
   page. A showcase candidate once it has been used with a client.
@@ -138,7 +138,9 @@ Both are files in the project's folder, declared in `meta.json` (`logo`, `cover`
   heading and the excerpt say them right below, translated, while text in an image stays in
   one language. A designed cover is one panel (code, a list or a screenshot) centered on the
   accent's glow, inside the 16:9 crop of mobile. A small screenshot goes in a panel rather
-  than full bleed, which would blow it up. A code or list panel has one width for every
+  than full bleed, which would blow it up. Several phone screenshots go side by side in one padded panel
+  (`padding`), with the light theme's screens in the light cover (`imageLight`) when the app has
+  them, as pendant does. A code or list panel has one width for every
   cover (`TEXT_WIDTH` in the script, about 42 characters a line), so they read as one family in
   the list; a longer line stops the render.
 - **Screenshots only from demo data.** No real personal data, no client or company names,
