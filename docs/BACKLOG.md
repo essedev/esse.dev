@@ -6,14 +6,11 @@ Open work nobody is about to start, by area and in no order. A milestone in
 
 ## Pages
 
-- The photo for the about page and its position: today it would open the "Scrivimi" column
-  (#43).
 - Rereading with Simone the method's lines and proofs (#41) and the projects' `now` lines
   (#42).
 - List height: it should fit in 900 px (`.claude/rules/workspace-ui.md`), today it needs
   about 1,000 and on short screens it scrolls. Left like this by Simone at the close of
   M15; to be picked up again if the showcase or the single pages grow.
-
 - The project page shows a `/releases` link for every entry with a repo, even when the repo
   has no release (darwin-chess, mcpbelt, Local LLM Experiments).
 - `tests/e2e/navigation.spec.ts`, "a vertical swipe in it scrolls the list": it fails about one

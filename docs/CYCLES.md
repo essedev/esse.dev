@@ -7,80 +7,10 @@ session and the next. High-level planning lives in `docs/ROADMAP.md`.
 Older cycles are in `docs/archive/` (Cycles 1-6 in `CYCLES-1-6.md`, 7-8 in
 `CYCLES-7-8.md`, 9-10 in `CYCLES-9-10.md`, 11-12 in `CYCLES-11-12.md`, 13-14 in
 `CYCLES-13-14.md`, 15-16 in `CYCLES-15-16.md`, 17-18 in `CYCLES-17-18.md`, 19-20 in
-`CYCLES-19-20.md`, 21-22 in `CYCLES-21-22.md`, 23-24 in `CYCLES-23-24.md`).
+`CYCLES-19-20.md`, 21-22 in `CYCLES-21-22.md`, 23-24 in `CYCLES-23-24.md`, 25-26 in
+`CYCLES-25-26.md`).
 
 ---
-
-## Cycle 25 - Agent states and error pages from concept G (2026-10-06)
-
-What the visitor sees while waiting and when something breaks (`3a9964a` .. `e39bf1c`),
-from concept G (`docs/concepts/concept-g-stati.html`, #24).
-
-- **Agent at work:** the only wait state was "thinking", gone at the first token, and errors
-  arrived raw in English. A status line under the answer now follows the real phase (Jev,
-  thinking, reasoning, the tool at work, writing, retry with countdown), read by
-  `phaseOf` in `src/agent/phase.ts` from what the client already receives; the phase decodes
-  from block glyphs into the word (`AgentStatus.svelte`). The streamed text is born in the
-  accent and cools to the text color (`phosphor.ts`).
-- **Recovery states:** a resumed conversation, a dropped and restored connection, and errors
-  by kind (`errorKind`: provider, timeout, aborted, internal) in the visitor's language,
-  with the raw text under "details". E2E in `tests/e2e/agent-states.spec.ts` against a fake
-  socket (`routeWebSocket`), with no model calls.
-- **Edge states:** a message sent during an answer waits under it, marked as queued
-  (`view.queued`), with the status line above it; a socket that never opens says so after
-  8 s; before hydration the field is already in place, disabled (`AgentFallback.astro`, the
-  `client:only` fallback), with a `<noscript>` line; a conversation that expires with the
-  page open comes back empty. Cloudflare's own error pages (a Worker that throws outside
-  Astro) stay as they are: custom error rules need a paid plan.
-- **Reduced motion:** the global `animation: none; transition: none` turned off everything,
-  colors and phosphor included. Now only displacement stops and gets an equivalent that
-  stays put (icons glow, the error number keeps a still fringe, the drawer fades), #25;
-  `tests/e2e/motion.spec.ts` checks both sides.
-- **Favicon:** the tilde of Departure Mono in place of the cursor, same style, from concept H
-  (A), #26; `pnpm favicons` regenerated the set in `public/`.
-- **404:** the number as a disturbed CRT signal; the catch-all computes on the Worker the
-  pages closest to the wrong path (`src/lib/suggest.ts`, edit distance on routes and slugs)
-  and offers the list search (`?q=` with the words of the path) and the agent (`?ask=`).
-- **500:** it did not exist (Astro's default page). `src/pages/500.astro`, on the Worker,
-  logs the error with the `cf-ray` id and shows only that id to quote, with the digits full
-  of snow: same family as the 404, the noise says the fault is on the site's side.
-- **Next step:** the Open items of the ROADMAP and the production secrets for
-  `draft_message`.
-
-## Cycle 26 - A light theme, and more light in the dark one (2026-10-08)
-
-The site in two themes, then the project images and the dark theme to match (`90fc3bb` ..
-`7615ce6`), from concepts I, J and K (`docs/concepts/`).
-
-- **Light theme (#27):** the same lab by day, from concept I, variant C: muted violet
-  wallpaper, lilac grey glass (the first version, white glass on lavender paper, read as too
-  white), accent `#5f40d6`, minimum text grey `#57526a` at 4.7:1 where the glass is
-  lightest. The CRT veil turns into print. The light values override the `@theme` ones under
-  `:root[data-theme='light']`; the white and black written by hand go through variables
-  (`--veil-rgb`, `--shade-rgb`, `--glass-edge`), so the dark theme does not move.
-- **Choice of theme:** it follows the system until the visitor picks one with the toggle in
-  the toolbar; a pick equal to the system's is not saved. `src/scripts/theme-init.js`, inline
-  in the head, sets `data-theme` before the first paint, with its CSP hash computed in
-  `astro.config.mjs` from the same file; `src/scripts/theme.ts` flips it and updates
-  `theme-color`. The sun and moon are pixel icons (`ui/PixelIcon.astro`), 1 px cells on a 15
-  grid from concept J, variant B (the 2 px cells were coarser than Departure Mono): the one
-  exception to "icons only Lucide".
-- **Project images in both themes (#28):** `render-logo.ts` and `render-cover.ts` write a
-  `-light` variant next to every logo and designed cover, the accent darkened in OKLCH
-  (`scripts/light-accent.ts`), declared as `logoLight` and `cover.srcLight`. The first light
-  cover stood 1.01:1 against the pane and the tiles melted into the list: the ground goes to
-  a mid lavender, the tiles take the bright accent's tint. App icons, screenshots and OG
-  images stay single.
-- **Dark theme (#27):** more light from concept K, variant A: the desk to `#0a0912`, the
-  wallpaper's veil and point of light doubled, the surfaces unchanged.
-- **Finishing touches:** the home's suggestions always below the intro (two columns ended
-  halfway down a tall pane); the Turnstile widget drawn in the site's theme.
-- **Tests:** `tests/e2e/theme.spec.ts`: system theme, toggle that survives a reload, back to
-  the system, logo and cover of the theme.
-- **CLAUDE.md:** the two themes in the design system; gotcha of an edited `meta.json`
-  invisible in dev (`.astro/data-store.json`).
-- **Next step:** unchanged, the Open items of the ROADMAP and the production secrets for
-  `draft_message`.
 
 ## Cycle 27 - Agent mail, Safari's bars, the home, a tab bar on phones (2026-10-08 / 2026-10-12)
 
@@ -451,4 +381,46 @@ Two new project entries, the showcase changed to hold them, and what followed fr
   Search Console, ended on a 404; the old slug is now in `formerSlugs`.
 - **Open**, both in the BACKLOG: the `/releases` link shown even for repos with no release,
   and an E2E test of the mobile menu that fails now and then under the full suite.
+- **Next step:** unchanged from Cycle 34.
+
+## Cycle 40 - pendant and webshard, one tile for every logo, a periwinkle light theme (2026-11-30 / 2026-12-09)
+
+The installed iPhone app reworked, two new projects and what their images brought up, then the
+About portrait and a cooler light theme (`daf66a0` .. `1c3e5c7`).
+
+- **Installed iPhone app** (`daf66a0`, `374727e`, #47): installed on iOS the window started
+  2rem under the status bar, leaving a strip of wallpaper, and the tab bar sat on the home
+  indicator. From concept V (`docs/concepts/concept-v-app-installata.html`), variant B: the
+  window starts just under the status bar with its toolbar below iOS 26's blur band, keeps
+  8px at the sides and above the tab bar, and stands off the bottom by the indicator's zone
+  plus 6px, through `--win-side`, `--win-bottom`, `--win-gap` and `--toolbar-inset`, which
+  change only in the iOS install. Changelog entry `2026-11-30-app-iphone`.
+- **pendant and webshard** (`61f7a38`): pendant, the iOS app that streams the Omi pendant's
+  audio to Nexus, is Watch OS's successor as Nexus's voice channel: Watch OS is archived and
+  points to it, and the Nexus entry links it. webshard, self-hosted artifacts for any HTML with
+  comments on the spot. Changelog entry `2026-12-09-webshard-pendant`.
+- **Covers** (`789b223`, `aa04942`): an image panel takes `padding`, to frame a group of phone
+  screens, and `imageLight`, so the light cover shows the app's own light theme; pendant uses
+  both, with a glow in the app's orange.
+- **Logos** (`e19ca2e`, `d5e0bc3`): app icons were used as they came, so pendant showed square
+  and Floppy, Varco and Copilota rounder than the rest. `render-logo.ts --icon` cuts an icon to
+  its opaque body and clips it to the shared tile; the PNG icons of Copilota, Floppy, Portsage,
+  Relay and Varco became SVG on the tile, webshard's mark moved onto it, and
+  `tests/unit/logos.test.ts` compares every logo's silhouette with the tile. The concepts that
+  show logos follow; the rules are in `docs/features/progetti.md`.
+- **Now** (`e580c2d`): December's note `2026-12-pendant-webshard`; November's said Nexus
+  answered from the watch, which never happened, and is fixed.
+- **SEO** (`43f7acf`): the Person JSON-LD names the handle (`alternateName`), the role and the
+  employer, and the portrait once there is one: a common name needs more than `sameAs` to
+  resolve to one person.
+- **About portrait** (`d48bf75`, `146db78`, #43): the photo opens the contacts column, its
+  background in the site's own tint. Changelog entry `2026-12-09-ritratto`.
+- **Periwinkle light theme** (`1c3e5c7`, #49): the lilac greys had more red than green and read
+  pink. From concept I, round 2, variant D1: blue-grey glass, a blue-indigo wallpaper veil
+  (`--wall-tint`), the accent unchanged so the mark is the same in both themes, the minimum grey
+  at 5.7:1, the browser bars measured again. Light covers, logos and the portrait rendered
+  again. Changelog entry `2026-12-09-tema-chiaro`.
+- **Tooling** (`ac22547`): `check-prose` v2 exempts itself and `docs/archive`, `docs/concepts`
+  by default, so `.prose-allow` lost those lines.
+- **Domain** (`ec05566`): Search Console's change of address from `simonesalerno.it` is done.
 - **Next step:** unchanged from Cycle 34.

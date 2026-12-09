@@ -1,8 +1,8 @@
 # Decisions
 
 Decisions that bind the future and had a real alternative that was rejected. Numbered
-entries, citable as `#N`; status: `proposed`, `active`, `superseded by #M`,
-`absorbed into <doc>`. What was done lives in `docs/CYCLES.md`.
+entries, citable as `#N`; status: `proposed`, `active`, `partly superseded
+by #M`, `superseded by #M`, `absorbed into <doc>`. What was done lives in `docs/CYCLES.md`.
 
 The basic structural choices (JSON content with no DB, hand-rolled i18n, derived slug
 map, OG at build time) are explained in `docs/ARCHITECTURE.md`; those on the visual
@@ -313,41 +313,24 @@ tilde (B, reads better at 16 px but leaves the logo's pixel language) and Geist 
 
 ## #27 - A light theme, chosen by the system or by a toggle
 
-**Status:** active (Cycle 26); its lilac palette replaced by #49
+**Status:** active (Cycle 26), partly superseded by #49
 
-The site gets a light theme: the same lab by day, at dusk. A muted violet wallpaper, the
-glass a lilac grey and never white, ink almost black with a violet cast, the accent down to
-`#5f40d6` and the minimum text grey to `#57526a` (4.7:1 where the glass is lightest,
-measured), `live` to `#179a4c`. From concept I (`docs/concepts/concept-i-chiaro.html`),
-variant C: the first version, white glass on lavender paper (X), read as too white, the
-violet only in the wallpaper; rejected all lilac (A, list and pane one tone) and violet
-structure with a white pane (B). The dark theme gets more light in the same cycle, from
-concept K (`docs/concepts/concept-k-scuro.html`), variant A: the surfaces stay, the desk
-goes to `#0a0912` and the wallpaper's veil and point of light double (`--wall` 0.44,
-`--wall-light` 0.32), so the glass shows more violet; the minimum grey still holds 4.67:1
-where the light is strongest. Rejected: lifting the surfaces too, toward violet (B) or
-graphite (C). The Turnstile widget takes the site's theme when it is drawn. The CRT veil
-stays and turns into print: dark scan lines, a lighter vignette, a thinner glow, the error
-number's fringe in `multiply` instead of `screen`. The dark values stay the tokens' own in
-`@theme`; the light ones override them under `:root[data-theme='light']`, and the white and
-black that were written by hand (grid, scan lines, glass edge, vignette, LED, covers) now go
-through variables (`--veil-rgb`, `--shade-rgb`, `--glass-edge`...), so the dark theme did
-not move.
+The site gets a light theme, the same lab by day. Its palette is periwinkle (from #49): cool
+blue-grey glass, never white, ink almost black with a blue cast, the accent `#5f40d6` so the
+mark does not change, the minimum text grey measured where the glass is lightest. The CRT
+veil stays and turns into print (dark scan lines, a lighter vignette, a thinner glow). The
+dark theme got more light in the same cycle (concept K, variant A): the surfaces stay, the
+wallpaper's veil and point of light double; rejected, lifting the surfaces too.
 
-The theme follows the system until the visitor picks one with the toggle in the toolbar,
-next to the languages; a pick equal to the system's is not saved, so the site goes back to
-following it. `data-theme` is set before the first paint by `src/scripts/theme-init.js`, inline
-in the head, or a light screen would flash dark: Astro does not hash inline scripts, so
-`astro.config.mjs` computes the hash from the same file. The toggle's sun and moon are drawn
-in pixels (`ui/PixelIcon.astro`): 1 px cells on a 15 grid, the grain of Departure Mono next to
-them, filled, the moon from two clean pixel circles (concept J, variant B; the first version,
-2 px cells on a 9 grid, was coarser than the text and stepped unevenly), the logic of the
-favicon (#26): the one exception to "icons only Lucide", so that the toggle
-reads as part of the toolbar's mono rather than as one more line icon. On hover the sun's rays take
-turns and the moon's star twinkles, by opacity, so with reduced motion too (#25). Rejected:
-only `prefers-color-scheme` (no way to pick on a shared screen), a three-state toggle with
-"system" (one more state to explain for a choice the two-state one already undoes),
-`light-dark()` on every token (it does not cover the channel variables like `--veil-rgb`).
+The theme follows the system until the visitor picks one with the toolbar's toggle; a pick
+equal to the system's is not saved, so the site goes back to following it. The theme is set
+before the first paint, or a light screen would flash dark. The toggle's sun and moon are
+pixel icons in the grain of Departure Mono (concept J, variant B), the one exception to
+"icons only Lucide", so the toggle reads as part of the toolbar's mono. Rejected: only
+`prefers-color-scheme` (no way to pick on a shared screen), a three-state toggle with
+"system" (one more state for a choice the two-state one already undoes), `light-dark()` on
+every token (it does not cover the channel variables). How it is built: ARCHITECTURE,
+Themes.
 
 ## #28 - Project images in both themes, from the render scripts
 
@@ -359,7 +342,7 @@ The logos made by `scripts/render-logo.ts` and the designed covers made by
 light logo is a light tile tinted with the bright accent, stronger than the dark one, with a
 hairline; the glyph on it in the accent darkened to the lightness of the site's light accent
 (`scripts/light-accent.ts`, OKLCH, hue kept); a mark stays as it is. The light cover puts
-the same panel, almost white, on a mid lavender ground a step under the glass, with the
+the same panel, almost white, on a mid ground a step under the glass, with the
 darkened accent: the first version, panel and ground both near the glass's tone, stood
 1.01:1 against the pane and melted into it, the tiles too. Both scripts always write both,
 and `render-logo.ts --light` reads an existing logo back from its SVG, since the arguments
@@ -610,14 +593,14 @@ wrong.
 Chosen with Simone on `docs/concepts/concept-u-chi-sono.html`, variant A for the path. The
 second paragraph told five steps in one sentence; now the frontmatter holds `lead`, `path`
 (steps oldest first with `when`, title, note and an optional published project, the same
-steps in every language, checked at build) and `certification`, shown as a badge. `when`
-is a year or a word ("poi", "oggi") where the texts give no year: dates are not made up.
-The agent reads lead, steps and certification as text from its index. The photo is
-`photo: image()`, one file for every language, in its natural colors with the glass edge
-of the covers; until there is one the page shows none, and for now it opens the "Scrivimi"
-column (A1, position still open). Rejected: the photo beside the title (A, first round),
-the lilac and monitor treatments, the photo as a business card with the prose untouched
-(B), a large portrait with the path as a horizontal strip (C).
+steps in every language, checked at build) and `certification`, shown as a badge. `when` is
+a year or a word ("poi", "oggi") where the texts give no year: dates are not made up. The
+agent reads lead, steps and certification as text from its index. The photo is `photo:
+image()`, one file for every language, in its natural colors with the glass edge of the
+covers; it opens the contacts column (A1), and without one the page shows none. Rejected:
+the photo beside the title (A, first round), the lilac and monitor treatments, the photo as
+a business card with the prose untouched (B), a large portrait with the path as a horizontal
+strip (C).
 
 ## #44 - Writing exists only while it has a published article
 

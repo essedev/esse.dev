@@ -244,10 +244,10 @@ accent, the mobile menu fades), while color, opacity and redrawn strokes keep ru
   `--radius-control`, `--radius-panel`, `--radius-card`, `--radius-window`, `--radius-edge`
   (the pane on a phone, close to the screen's corners). Shared classes: `.led`, `.kbd`,
   `.label`, `.chip`, `.ulink`, `.caret`.
-- **Themes** (`docs/DECISIONS.md` #27): dark and light. The `@theme` values are the dark
-  ones; `:root[data-theme='light']` overrides them, and the values that were white or black
-  by hand (grid, scan lines, glass edge, vignette) are channel variables (`--veil-rgb`,
-  `--shade-rgb`, `--glass-edge`) that the light theme flips. What changes shape rather than
+- **Themes** (`docs/DECISIONS.md` #27, the light palette #49): dark and light. The `@theme`
+  values are the dark ones; `:root[data-theme='light']` overrides them, and the values that
+  were white or black by hand (grid, scan lines, glass edge, vignette) are channel variables
+  (`--veil-rgb`, `--shade-rgb`, `--glass-edge`) that the light theme flips. What changes shape rather than
   color uses the `light:` variant. The theme follows the system until the visitor picks one
   with the toggle in the toolbar (`src/scripts/theme.ts`, choice in `localStorage`, not
   saved when it equals the system's); `src/scripts/theme-init.js`, inline in the head, sets

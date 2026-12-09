@@ -3,7 +3,7 @@
 Current state of the project: the milestones about to be done, in order. The rest of the open
 work is in `docs/BACKLOG.md`, what is closed in `docs/CYCLES.md`.
 
-Last update: 2026-11-26 (Cycle 39: tags cleaned up, out of M16)
+Last update: 2026-12-09 (Cycle 40: pendant and webshard, the light theme periwinkle)
 
 ## Context
 
