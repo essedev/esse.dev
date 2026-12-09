@@ -25,7 +25,7 @@ mobile drawer (`data-drawer`) in `src/scripts/workspace.ts`.
   in the content. The level above is computed from the `crumbs` in `Workspace.astro`.
 - Tokens in `@theme` (`src/styles/global.css`): a hand-written value in a component is a
   mistake.
-- Two themes (DECISIONS #27): the `@theme` values are the dark, `:root[data-theme='light']`
+- Two themes (DECISIONS #27, palette #49): the `@theme` values are the dark, `:root[data-theme='light']`
   overrides them; `data-theme` is set before paint by `src/scripts/theme-init.js` (its CSP
   hash is computed in `astro.config.mjs`) and switched by `src/scripts/theme.ts`. A new
   color gets both values; what changes shape uses the `light:` variant. A project image with
