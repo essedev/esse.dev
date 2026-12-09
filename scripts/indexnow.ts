@@ -5,6 +5,7 @@
  *
  * Usage: pnpm indexnow (after a deploy)
  */
+import process from 'node:process';
 
 const HOST = 'esse.dev';
 const KEY = '6fae06202e70d055b6b268613dc9ba6f';
