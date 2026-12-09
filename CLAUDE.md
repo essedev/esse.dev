@@ -29,6 +29,8 @@ README.it.md in the same commit. Language rules and glossary in `docs/CONVENTION
   (real calls via OpenRouter, after a build; outside `test:ci`). `--models a,b` compares them,
   `--neutral` tests opaque option names, `--max-cost` caps the spend. Rerun if questions,
   thresholds or the model change.
+- `pnpm indexnow` - sends the live sitemap's URLs to Bing and the other IndexNow engines
+  (`scripts/indexnow.ts`, key in `public/<key>.txt`); run it after a release.
 - `pnpm favicons` - regenerates the favicons in `public/` from
   `scripts/generate-favicons.ts`.
 - `pnpm pwa-screenshots` - recaptures the manifest's screenshots (`public/pwa/`) from a build

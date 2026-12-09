@@ -21,6 +21,7 @@
 		"test:ci": "vitest run && playwright test",
 		"generate-types": "wrangler types --env-file .dev.vars.example",
 		"eval:decision": "node --experimental-strip-types scripts/eval-decision.ts",
+		"indexnow": "node --experimental-strip-types scripts/indexnow.ts",
 		"favicons": "node --experimental-strip-types scripts/generate-favicons.ts",
 		"pwa-screenshots": "node --experimental-strip-types scripts/pwa-screenshots.ts"
 	},

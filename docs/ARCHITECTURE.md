@@ -118,7 +118,8 @@ an `xml-stylesheet` instruction points to `/sitemap.css`, CSS applied to the XML
 XSLT, which Chrome removes. That stylesheet is a prerendered endpoint that reads the color
 tokens of both themes out of `global.css` (light from the system's preference, since the
 toggle cannot reach an XML document) and takes Departure Mono's URL from the Fonts API, so
-no color is copied and no font file is duplicated.
+no color is copied and no font file is duplicated. Bing and the other IndexNow engines get the sitemap's
+URLs pushed by `pnpm indexnow` after a release (Google does not take part: Search Console).
 
 ## i18n: translated routes and slugs, pure logic
 
