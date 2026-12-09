@@ -107,6 +107,9 @@
 		--wall: 0.44;
 		/* A single point of light, at the top left: it shows through the list's glass. */
 		--wall-light: 0.32;
+		/* The color of the veil and of the point of light: the accent in the dark; in the light
+		   a bluer indigo, so the wallpaper stays cool while the accent keeps the site's violet. */
+		--wall-tint: var(--color-accent);
 		--glass-blur: 32px;
 		--glass-sat: 110%;
 		--glass-tint: 0;
@@ -133,37 +136,38 @@
 		--fringe-blend: screen;
 	}
 
-	/* Light mode: the same lab by day, at dusk (concept I, variant C). Smoky lavender: the
-	   wallpaper a muted violet, the glass a lilac grey and never white, ink almost black with
-	   a violet cast, the accent deepened to violet to hold the contrast. The CRT
+	/* Light mode: the same lab by day (concept I, variant D1, DECISIONS #49). Periwinkle: the
+	   wallpaper a cool blue-indigo, the glass a blue-grey and never white, ink almost black with
+	   a blue cast, the accent the site's violet deepened to hold the contrast. The lilac of the
+	   first light theme (variant C) read pink: its greys had more red than green. The CRT
 	   veil stays but turns into print: dark scan lines, a lighter vignette, a thinner glow.
 	   The theme is `data-theme` on <html>, set before the first paint by the script in the
 	   head of Layout.astro: the visitor's choice, or the system's. */
 	:root[data-theme='light'] {
 		color-scheme: light;
 
-		--color-desk: #bcb2dc;
-		--color-frame: #e6e2f2;
-		--color-bg: #e9e5f1;
-		--color-panel: #ece8f4;
-		--color-surface: rgb(40 25 90 / 0.07);
-		--color-hover: rgb(40 25 90 / 0.1);
-		--color-line: #cfc9de;
-		--color-fg: #17141f;
-		--color-text: #312d3c;
-		--color-muted: #504b60;
-		/* 4.7:1 on the glass where the wallpaper's point of light is strongest (measured). */
-		--color-subtle: #57526a;
+		--color-desk: #aeb6da;
+		--color-frame: #e2e6f4;
+		--color-bg: #e5e8f2;
+		--color-panel: #e8ebf5;
+		--color-surface: rgb(25 35 90 / 0.07);
+		--color-hover: rgb(25 35 90 / 0.1);
+		--color-line: #c8cde2;
+		--color-fg: #13151f;
+		--color-text: #2c3040;
+		--color-muted: #4a5064;
+		/* 5.7:1 on the glass where the wallpaper's point of light is strongest (measured). */
+		--color-subtle: #525870;
 		--color-accent: #5f40d6;
 		--color-on-accent: #ffffff;
 		--color-live: #179a4c;
 		--color-danger: #c43d2e;
-		--color-status-completed: #17141f;
-		--color-status-idea: #504b60;
-		--color-status-archived: #a9a2bd;
-		--color-glow: #9d85ff;
-		--color-bar-top: #9282cc;
-		--color-bar-bottom: #a79cc9;
+		--color-status-completed: #13151f;
+		--color-status-idea: #4a5064;
+		--color-status-archived: #a2a8bf;
+		--color-glow: #8a95ff;
+		--color-bar-top: #838bce;
+		--color-bar-bottom: #99a2c8;
 
 		--crt-title-glow: 2px;
 		--crt-accent-glow: 4px;
@@ -172,19 +176,20 @@
 
 		--wall: 0.55;
 		--wall-light: 0.4;
+		--wall-tint: #4f55e0;
 		--glass-sat: 140%;
 		--glass-tint: 0.3;
 		--glass-rim: 0.55;
-		--glass-shadow: 0 1px 2px rgb(40 25 90 / 0.08), 0 14px 36px rgb(40 25 90 / 0.16);
+		--glass-shadow: 0 1px 2px rgb(25 35 90 / 0.08), 0 14px 36px rgb(25 35 90 / 0.16);
 		--glass-accent: 26%;
 		--glass-edge: 0.1;
 
-		--veil-rgb: 40 25 90;
-		--shade-rgb: 40 24 90;
+		--veil-rgb: 25 35 90;
+		--shade-rgb: 25 34 90;
 		--led-lift: rgb(255 255 255 / 0.95);
-		--logo-shadow: 0 8px 18px rgb(60 40 130 / 0.22);
-		--stack-shadow: drop-shadow(-1.5px 0 2px rgb(40 24 90 / 0.24))
-			drop-shadow(0 1px 1.5px rgb(40 24 90 / 0.16));
+		--logo-shadow: 0 8px 18px rgb(40 50 130 / 0.22);
+		--stack-shadow: drop-shadow(-1.5px 0 2px rgb(25 34 90 / 0.24))
+			drop-shadow(0 1px 1.5px rgb(25 34 90 / 0.16));
 		--fringe-blend: multiply;
 	}
 
@@ -916,12 +921,12 @@
 		repeating-linear-gradient(to bottom, rgb(var(--veil-rgb) / 0.03) 0 1px, transparent 1px 48px),
 		radial-gradient(
 			22% 26% at 14% 6%,
-			color-mix(in srgb, var(--color-accent) calc(var(--wall-light) * 100%), transparent),
+			color-mix(in srgb, var(--wall-tint) calc(var(--wall-light) * 100%), transparent),
 			transparent 70%
 		),
 		linear-gradient(
 			var(--wall-angle, 135deg),
-			color-mix(in srgb, var(--color-accent) calc(var(--wall) * 55%), transparent) 0%,
+			color-mix(in srgb, var(--wall-tint) calc(var(--wall) * 55%), transparent) 0%,
 			color-mix(in srgb, var(--color-glow) calc(var(--wall) * 45%), transparent) 50%,
 			transparent 100%
 		),

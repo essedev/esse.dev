@@ -30,8 +30,8 @@ import { lightAccent } from './light-accent.ts';
 type Theme = 'dark' | 'light';
 
 const DARK_TILE = '#121019';
-/** The light tile: a step lighter than the light theme's lilac glass. */
-const LIGHT_TILE = '#f4f1fa';
+/** The light tile: a step lighter than the light theme's blue-grey glass. */
+const LIGHT_TILE = '#f1f3fa';
 
 const MIME: Record<string, string> = {
 	'.svg': 'image/svg+xml',
@@ -76,7 +76,7 @@ function tileSvg(content: string, accent: string, tile: string, theme: Theme): s
 	const [from, to] = theme === 'light' ? [0.34, 0.16] : [0.24, 0.08];
 	const hairline =
 		theme === 'light'
-			? '\n\t<rect x="0.5" y="0.5" width="127" height="127" rx="27.5" fill="none" stroke="#2e1c6e" stroke-opacity="0.12"/>'
+			? '\n\t<rect x="0.5" y="0.5" width="127" height="127" rx="27.5" fill="none" stroke="#1c2a6e" stroke-opacity="0.12"/>'
 			: '';
 	return `<svg xmlns="http://www.w3.org/2000/svg" width="128" height="128" viewBox="0 0 128 128">
 	<defs>
@@ -131,7 +131,7 @@ async function iconSvg(file: string, overscan: number, theme: Theme): Promise<st
 	const o = Math.round(128 * overscan * 100) / 100;
 	const hairline =
 		theme === 'light'
-			? '\n\t<rect x="0.5" y="0.5" width="127" height="127" rx="27.5" fill="none" stroke="#2e1c6e" stroke-opacity="0.12"/>'
+			? '\n\t<rect x="0.5" y="0.5" width="127" height="127" rx="27.5" fill="none" stroke="#1c2a6e" stroke-opacity="0.12"/>'
 			: '';
 	return `<svg xmlns="http://www.w3.org/2000/svg" width="128" height="128" viewBox="0 0 128 128">
 	<defs>

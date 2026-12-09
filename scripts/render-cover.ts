@@ -54,18 +54,18 @@ const THEME = {
 		text: '#cbc9d4',
 		muted: '#9c9aa8'
 	},
-	// The light ground is a mid lavender, a step under the lilac glass: on the glass's own
+	// The light ground is a mid periwinkle, a step under the blue-grey glass: on the glass's own
 	// tone the cover melted into the pane (1.01:1).
 	light: {
-		ground: '#c9bfe6',
-		glow: 'color-mix(in srgb, #9d85ff 16%, transparent)',
+		ground: '#bdc4e6',
+		glow: 'color-mix(in srgb, #8a95ff 16%, transparent)',
 		accentGlow: 16,
-		scan: 'rgb(40 25 90 / 0.03)',
-		panel: 'rgb(244 241 250 / 0.9)',
-		edge: 'rgb(40 25 90 / 0.08)',
-		shadow: 'rgb(40 25 90 / 0.2)',
-		text: '#312d3c',
-		muted: '#504b60'
+		scan: 'rgb(25 35 90 / 0.03)',
+		panel: 'rgb(241 243 251 / 0.9)',
+		edge: 'rgb(25 35 90 / 0.08)',
+		shadow: 'rgb(25 35 90 / 0.2)',
+		text: '#2c3040',
+		muted: '#4a5064'
 	}
 } as const;
 

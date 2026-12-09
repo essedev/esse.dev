@@ -5,8 +5,8 @@
 			<stop offset="1" stop-color="#2f6bff" stop-opacity="0.16"/>
 		</linearGradient>
 	</defs>
-	<rect width="128" height="128" rx="28" fill="#f4f1fa"/>
+	<rect width="128" height="128" rx="28" fill="#f1f3fa"/>
 	<rect width="128" height="128" rx="28" fill="url(#t)"/>
-	<rect x="0.5" y="0.5" width="127" height="127" rx="27.5" fill="none" stroke="#2e1c6e" stroke-opacity="0.12"/>
+	<rect x="0.5" y="0.5" width="127" height="127" rx="27.5" fill="none" stroke="#1c2a6e" stroke-opacity="0.12"/>
 	<image x="19" y="19" width="90" height="90" preserveAspectRatio="xMidYMid meet" href="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjggOCA0OCA0OCI+PHBhdGggZmlsbD0iIzBlMTcyNiIgZD0iTTggNTZWMjJhMTQgMTQgMCAwIDEgMTQtMTRoMjBhMTQgMTQgMCAwIDEgMTQgMTR2MjBhMTQgMTQgMCAwIDEtMTQgMTRaIi8+PHBhdGggZmlsbD0iIzJmNmJmZiIgZD0iTTggNTZWMzhsMTggMThaIi8+PC9zdmc+Cg=="/>
 </svg>

@@ -313,7 +313,7 @@ tilde (B, reads better at 16 px but leaves the logo's pixel language) and Geist 
 
 ## #27 - A light theme, chosen by the system or by a toggle
 
-**Status:** active (Cycle 26)
+**Status:** active (Cycle 26); its lilac palette replaced by #49
 
 The site gets a light theme: the same lab by day, at dusk. A muted violet wallpaper, the
 glass a lilac grey and never white, ink almost black with a violet cast, the accent down to
@@ -696,3 +696,19 @@ read by the agent and the workspace search, never offered as filters. Rejected: 
 tags and pruning them by hand (they grow back with every new entry, nothing checks them),
 dropping tags altogether (the kind of project and the language are the filters visitors
 use).
+
+## #49 - The light theme turns periwinkle: cool greys, the accent's violet kept
+
+**Status:** active, implemented
+
+The lilac light theme of #27 read pink: its greys had more red than green (`#e9e5f1`,
+`#bcb2dc`) and the glass's 140% saturation pushed them. The light theme is now periwinkle,
+cool like the dark one: greys with green at least equal to red (glass `#e5e8f2`, desk
+`#aeb6da`), ink almost black with a blue cast, the wallpaper's veil and point of light in a
+bluer indigo (`--wall-tint` `#4f55e0`, the accent in the dark). The accent stays `#5f40d6`,
+so the site's violet is the same mark in both themes; the minimum grey `#525870` holds 5.7:1
+where the glass is lightest (measured). The browser bars, the light covers and logos (from
+the render scripts) and the portrait's background follow. From concept I
+(`docs/concepts/concept-i-chiaro.html`), round 2, variant D1. Rejected: D, the same surfaces
+with an indigo accent (the mark would change between themes), slate greys with violet only
+in the accent (E) and warm stone (F), both further from the dark theme's cool light.
