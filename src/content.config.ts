@@ -255,8 +255,10 @@ const about = defineCollection({
 				})
 			),
 			certification: z.string().min(1).optional(),
-			/** The portrait, one file shared by every language. */
-			photo: image().optional()
+			/** The portrait, one file shared by every language: on the light theme's background. */
+			photo: image().optional(),
+			/** The same portrait on a dark background, shown in the dark theme. */
+			photoDark: image().optional()
 		})
 });
 

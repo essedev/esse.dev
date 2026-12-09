@@ -131,6 +131,17 @@ const proofsOf = (m: (typeof method)[number]) =>
 	});
 const now = section === 'now' ? await getNow(lang) : [];
 const about = section === 'about' ? await getPage('about', lang) : null;
+// The portrait in each theme: the dark one when there is one, the light one alone otherwise.
+const photo = about?.data.photo;
+const photoDark = about?.data.photoDark;
+const portraits = photo
+	? photoDark
+		? [
+				{ image: photoDark, theme: 'light:hidden' },
+				{ image: photo, theme: 'hidden light:block' }
+			]
+		: [{ image: photo, theme: '' }]
+	: [];
 const contact = section === 'about' ? await getPage('contact', lang) : null;
 const AboutBody = about ? (await render(about)).Content : null;
 const privacy = section === 'privacy' ? await getPage('privacy', lang) : null;
@@ -672,15 +683,15 @@ const ogSection = section === 'projects' ? 'projects' : section === 'articles' ?
 						aria-labelledby="contact"
 						class="flex flex-col gap-4 xl:sticky xl:top-[clamp(1.5rem,3vw,3.5rem)] xl:self-start xl:pt-2"
 					>
-						{about.data.photo && (
+						{portraits.map(({ image, theme }) => (
 							<Image
-								src={about.data.photo}
+								src={image}
 								alt={AUTHOR_NAME}
 								widths={[304, 608]}
 								sizes="19rem"
-								class="mb-4 aspect-[4/5] w-full rounded-[var(--radius-panel)] object-cover"
+								class={`mb-4 aspect-[4/5] w-full rounded-[var(--radius-panel)] object-cover ${theme}`}
 							/>
-						)}
+						))}
 						<h2 id="contact" class="label">
 							{contact.data.title}
 						</h2>

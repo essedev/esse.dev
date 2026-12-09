@@ -20,6 +20,7 @@ path:
     note: "Con il team: l'architettura delle soluzioni AI per i clienti, il metodo, le piattaforme interne."
 certification: "Claude Certified Architect - Foundations, Anthropic"
 photo: "./photo.webp"
+photoDark: "./photo-dark.webp"
 ---
 
 Il resto del tempo lo passo a costruire cose mie, che trovi tra i [progetti](/it/progetti), e a capire cosa di nuovo nell'AI regge davvero in produzione. Come lavoro con gli agenti l'ho scritto nel [metodo](/it/metodo).
