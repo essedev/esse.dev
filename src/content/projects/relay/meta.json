@@ -8,7 +8,7 @@
 	"repo": "https://github.com/essedev/relay",
 	"license": "MIT",
 	"install": "brew install --cask essedev/relay/relay-terminal",
-	"logo": "./logo.png",
+	"logo": "./logo.svg",
 	"cover": {
 		"src": "./cover.webp",
 		"focus": "top"

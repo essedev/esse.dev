@@ -148,17 +148,22 @@ Both are files in the project's folder, declared in `meta.json` (`logo`, `cover`
   looked at before it is saved. Dark interfaces where the project has a dark mode.
 - **Cover file**: WebP, at least 1600 px wide, at most 300 KB; it is cropped to 21:9 on
   desktop and 16:9 on mobile around `focus` (`top`, `center`, `bottom`).
-- **Logo file**: always a tile, so the list reads as one row of icons and the logo stands out
-  over a bright cover. An app icon that already is a tile (Relay, Copilota, Portsage) is used
-  as it is, square and without margin; a free mark (pgbee, Zeno, Nexus, Budokan, Motio, darwin-chess, piezo) goes on the
-  shared tile with `scripts/render-logo.ts <mark-file> <accent>`; a project without a mark gets
-  a Lucide glyph on the same tile (`render-logo.ts <lucide-name> <accent>`). Never a template
-  favicon (Vite, Astro) and never the logo of a third party.
+- **Logo file**: always the same tile, a 128 square with the corner of `scripts/render-logo.ts`
+  (28) and no margin, so the list reads as one row of icons and the logo stands out over a
+  bright cover; `tests/unit/logos.test.ts` compares every logo's silhouette with it. A free mark
+  (pgbee, Zeno, Nexus, Budokan, Motio, darwin-chess, piezo, webshard) goes on the shared tile
+  with `scripts/render-logo.ts <mark-file> <accent>`; a project without a mark gets a Lucide
+  glyph on the same tile (`render-logo.ts <lucide-name> <accent>`). An app's own icon (Relay,
+  Copilota, Portsage, Floppy, Varco, pendant) is never used as it comes, since iOS draws it full
+  bleed and macOS with its own corner, margin and shadow: `render-logo.ts --icon <icon-file>`
+  cuts it to its opaque body and clips it to the tile, `--overscan` enlarging it when its corner
+  is rounder (0.02 for the macOS ones). Never a template favicon (Vite, Astro) and never the logo
+  of a third party.
 - **Two themes** (DECISIONS #28): a logo from `render-logo.ts` and a designed cover from
   `render-cover.ts` have a light variant next to them (`logo-light.svg`, `cover-light.webp`),
-  written by the same script and declared as `logoLight` and `cover.srcLight`. An app icon
-  that is its own tile, a screenshot and the generated cover have one only, unless the project
-  renders the same view in both themes (Varco's map from its `design/og.html`, Floppy's landing,
+  written by the same script and declared as `logoLight` and `cover.srcLight`. An app
+  icon has one only unless the app has a light one too (`--icon-light`, as pendant); a screenshot
+  and the generated cover have one only, unless the project renders the same view in both themes (Varco's map from its `design/og.html`, Floppy's landing,
   darwin-chess's Live page, Motio's site).
 - **Text in a cover**: Varco's cover is its share image, title in Italian included, by
   Simone's choice (2026-10-27); pgbee's is a frame of its video, with the English caption;

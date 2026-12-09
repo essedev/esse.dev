@@ -9,7 +9,7 @@
 	"site": "https://floppy.esse.dev",
 	"license": "MIT, AGPL-3.0 (server)",
 	"install": "brew install --cask essedev/floppy/floppy",
-	"logo": "./logo.png",
+	"logo": "./logo.svg",
 	"cover": {
 		"src": "./cover.webp",
 		"srcLight": "./cover-light.webp",

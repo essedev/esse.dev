@@ -7,7 +7,7 @@
 	"stack": ["Tauri", "React"],
 	"repo": "https://github.com/essedev/portsage",
 	"install": "brew install essedev/portsage/portsage",
-	"logo": "./logo.png",
+	"logo": "./logo.svg",
 	"cover": {
 		"src": "./cover.webp",
 		"focus": "top"
