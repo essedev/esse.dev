@@ -1,4 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024" width="1024" height="1024">
+  <clipPath id="tile"><rect width="1024" height="1024" rx="224"/></clipPath>
+  <g clip-path="url(#tile)">
   <!-- Pendant app icon, dark appearance. -->
   <linearGradient id="ground" x1="0" y1="0" x2="0.4" y2="1">
     <stop offset="0" stop-color="#1a1c20"/>
@@ -20,4 +22,5 @@
   <circle cx="512" cy="512" r="276" fill="url(#face)"/>
   <circle cx="512" cy="512" r="78" fill="url(#glow)"/>
   <circle cx="512" cy="512" r="30" fill="#ff5a47"/>
+  </g>
 </svg>

@@ -1,4 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024" width="1024" height="1024">
+  <clipPath id="tile"><rect width="1024" height="1024" rx="224"/></clipPath>
+  <g clip-path="url(#tile)">
   <!-- Pendant app icon, light: the pendant as the Omi render shows it, grey disc with the LED at the centre in a clear ring (concept-c-icona.html, C). -->
   <linearGradient id="ground" x1="0" y1="0" x2="0.3" y2="1">
     <stop offset="0" stop-color="#f1f1ef"/>
@@ -20,4 +22,7 @@
   <circle cx="512" cy="512" r="276" fill="url(#face)"/>
   <circle cx="512" cy="512" r="78" fill="url(#glow)"/>
   <circle cx="512" cy="512" r="30" fill="#e5402f"/>
+  </g>
+  <!-- The hairline render-logo.ts draws on light tiles, so the tile holds its edge on the light theme. -->
+  <rect x="4" y="4" width="1016" height="1016" rx="220" fill="none" stroke="#2e1c6e" stroke-opacity="0.12" stroke-width="8"/>
 </svg>
