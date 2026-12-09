@@ -597,10 +597,11 @@ steps in every language, checked at build) and `certification`, shown as a badge
 a year or a word ("poi", "oggi") where the texts give no year: dates are not made up. The
 agent reads lead, steps and certification as text from its index. The photo is `photo:
 image()`, one file for every language, in its natural colors with the glass edge of the
-covers; it opens the contacts column (A1), and without one the page shows none. Rejected:
+covers; it opens the contacts column (A1), and without one the page shows none. An optional
+`photoDark`, the same portrait on a dark ground, replaces it in the dark theme. Rejected:
 the photo beside the title (A, first round), the lilac and monitor treatments, the photo as
 a business card with the prose untouched (B), a large portrait with the path as a horizontal
-strip (C).
+strip (C), one portrait for both themes (on the dark page it was the brightest block).
 
 ## #44 - Writing exists only while it has a published article
 

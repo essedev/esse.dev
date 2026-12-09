@@ -386,7 +386,7 @@ Two new project entries, the showcase changed to hold them, and what followed fr
 ## Cycle 40 - pendant and webshard, one tile for every logo, a periwinkle light theme (2026-11-30 / 2026-12-09)
 
 The installed iPhone app reworked, two new projects and what their images brought up, then the
-About portrait and a cooler light theme (`daf66a0` .. `1c3e5c7`).
+About portrait and a cooler light theme, IndexNow for Bing (`daf66a0` .. `200c5e1`).
 
 - **Installed iPhone app** (`daf66a0`, `374727e`, #47): installed on iOS the window started
   2rem under the status bar, leaving a strip of wallpaper, and the tab bar sat on the home
@@ -414,7 +414,11 @@ About portrait and a cooler light theme (`daf66a0` .. `1c3e5c7`).
   employer, and the portrait once there is one: a common name needs more than `sameAs` to
   resolve to one person.
 - **About portrait** (`d48bf75`, `146db78`, #43): the photo opens the contacts column, its
-  background in the site's own tint. Changelog entry `2026-12-09-ritratto`.
+  background in the site's own tint. Changelog entry `2026-12-09-ritratto`. Then a dark version
+  (`200c5e1`): on the dark theme the light portrait was the brightest block of the page, so
+  `photoDark` shows the same portrait on a dark slate-violet there; both were cut again with a
+  clean matte (rembg) instead of the color mask, which left halos in the hair. Changelog entry
+  `2026-12-09-foto-scura`.
 - **Periwinkle light theme** (`1c3e5c7`, #49): the lilac greys had more red than green and read
   pink. From concept I, round 2, variant D1: blue-grey glass, a blue-indigo wallpaper veil
   (`--wall-tint`), the accent unchanged so the mark is the same in both themes, the minimum grey
@@ -422,5 +426,10 @@ About portrait and a cooler light theme (`daf66a0` .. `1c3e5c7`).
   again. Changelog entry `2026-12-09-tema-chiaro`.
 - **Tooling** (`ac22547`): `check-prose` v2 exempts itself and `docs/archive`, `docs/concepts`
   by default, so `.prose-allow` lost those lines.
-- **Domain** (`ec05566`): Search Console's change of address from `simonesalerno.it` is done.
+- **Domain** (`ec05566`, `485e809`): Search Console's change of address from `simonesalerno.it`
+  is done; Bing Webmaster Tools has `esse.dev` with its sitemap, and no site move tool any
+  more: the 301 is enough.
+- **IndexNow** (`8008a66`, `4ac561d`): the key file at the root proves the site is ours, and
+  `pnpm indexnow` pushes the live sitemap's URLs to Bing and the other IndexNow engines after a
+  release. Google does not take part.
 - **Next step:** unchanged from Cycle 34.

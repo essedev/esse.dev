@@ -88,8 +88,8 @@ the headline (`*...*` marks the accent) and the introduction, where `{projects}`
 logos of the featured projects of `featured.json`, are composed with components, which
 Markdown cannot do. The home's method card shows the `quote` of the note named in `featured.json`
 (`method`, #41). The about page works the same way: `lead`, the steps of `path` and the
-`certification` are frontmatter, composed into a timeline, with an optional `photo` (#43);
-the agent's index joins them back into text.
+`certification` are frontmatter, composed into a timeline, with an optional `photo` and its
+dark-theme version `photoDark` (#43); the agent's index joins them back into text.
 
 The listing pages carry their own data. The projects page groups by status (#40); a method
 note lists its `proofs` (#41); the Now page (#42) joins the latest hand-written note, each
