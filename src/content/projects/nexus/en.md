@@ -34,6 +34,7 @@ The assistant does more than read the data. It manages it while I talk to it, an
 
 - Automations on a schedule or on an event, including agents that start from a prompt.
 - Meeting transcription, reading documents and images, and web search, as generic abilities any type of data can use.
+- The day's conversations reach it from the pendant I wear, through [pendant](/en/projects/pendant), and are transcribed there.
 - An MCP server, so any coding agent can read and write my data.
 - The chats with coding agents and the projects' commits get there on their own, linked to the right project: a project's activity comes from that.
 - Sensitive changes go through my approval, and I choose how much the agent may do on its own.

@@ -1,12 +1,11 @@
 ---
 slug: "watch-os"
 title: "Watch OS"
-excerpt: "Un firmware mio per uno smartwatch ESP32-S3: premi un tasto, parli, e risponde l'agente di Nexus."
+excerpt: "Un firmware mio per uno smartwatch ESP32-S3, pensato per premere un tasto, parlare e sentire rispondere l'agente di Nexus."
 previously:
   - name: "Watch OS in C"
     year: 2026
     note: "La prima versione, in C su ESP-IDF: launcher, Wi-Fi, batteria, ora e impostazioni. Si era fermata prima dell'app vocale."
-now: "Premi un tasto, parli, e risponde l'agente di Nexus."
 ---
 
 Uno smartwatch Waveshare con un ESP32-S3 e uno schermo AMOLED da 2 pollici. L'idea è un orologio che fa solo da interfaccia, microfono e altoparlante: trascrizione, modello, tool e voce stanno su [Nexus](/it/progetti/nexus), e il watch è un suo canale vocale.
@@ -21,4 +20,4 @@ Push-to-talk invece di una parola d'attivazione: meno batteria e nessuna attivaz
 
 ## A che punto è
 
-La UI è pronta e va provata al polso. Poi viene l'energia (sospensione e risveglio dal tasto), poi la voce end-to-end con Nexus, poi gli aggiornamenti via Wi-Fi.
+È fermo dal 6 ottobre: la UI è pronta, la voce fino a Nexus non ci è mai arrivata. Il giorno dopo è partito quello che ne ha preso il posto, [pendant](/it/progetti/pendant): invece di un orologio da tenere premuto per parlare, il ciondolo Omi che ascolta la giornata e la manda a Nexus.

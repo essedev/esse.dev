@@ -1,12 +1,11 @@
 ---
 slug: "watch-os"
 title: "Watch OS"
-excerpt: "My own firmware for an ESP32-S3 smartwatch: press a button, speak, and the Nexus agent answers."
+excerpt: "My own firmware for an ESP32-S3 smartwatch, meant for pressing a button, speaking and hearing the Nexus agent answer."
 previously:
   - name: "Watch OS in C"
     year: 2026
     note: "The first version, in C on ESP-IDF: launcher, Wi-Fi, battery, time and settings. It had stopped before the voice app."
-now: "Press a button, speak, and Nexus's agent answers."
 ---
 
 A Waveshare smartwatch with an ESP32-S3 and a 2-inch AMOLED screen. The idea is a watch that only acts as interface, microphone and speaker: transcription, model, tools and voice live on [Nexus](/en/projects/nexus), and the watch is one of its voice channels.
@@ -21,4 +20,4 @@ Push-to-talk instead of a wake word: less battery and no accidental triggers. Au
 
 ## Where it stands
 
-The UI is done and needs a try on the wrist. Next comes power (sleep and wake from the button), then voice end to end with Nexus, then updates over Wi-Fi.
+It has been still since October 6: the UI is done, the voice never made it to Nexus. The next day the project that took its place started, [pendant](/en/projects/pendant): instead of a watch you hold down to speak, the Omi pendant that listens to the day and sends it to Nexus.

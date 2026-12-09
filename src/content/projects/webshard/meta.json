@@ -1,0 +1,16 @@
+{
+	"status": "in-progress",
+	"published": true,
+	"created": "2026-11-01",
+	"updated": "2026-12-09",
+	"tags": ["devtools", "agents", "typescript"],
+	"stack": ["Cloudflare Workers", "R2", "D1", "Durable Objects"],
+	"repo": "https://github.com/essedev/webshard",
+	"license": "MIT",
+	"logo": "./logo.svg",
+	"logoLight": "./logo-light.svg",
+	"cover": {
+		"src": "./cover.webp",
+		"focus": "top"
+	}
+}

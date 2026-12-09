@@ -1,0 +1,17 @@
+{
+	"status": "in-progress",
+	"published": true,
+	"created": "2026-10-07",
+	"updated": "2026-12-09",
+	"tags": ["voice", "swift"],
+	"stack": ["SwiftUI", "Core Bluetooth", "ActivityKit", "Opus"],
+	"repo": "https://github.com/essedev/pendant",
+	"license": "MIT",
+	"logo": "./logo.svg",
+	"logoLight": "./logo-light.svg",
+	"cover": {
+		"src": "./cover.webp",
+		"srcLight": "./cover-light.webp",
+		"focus": "center"
+	}
+}

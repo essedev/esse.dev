@@ -34,6 +34,7 @@ L'assistente non si limita a leggere i dati. Li gestisce mentre ci parlo, e fa e
 
 - Automazioni a orario o a evento, compresi agenti che partono da un prompt.
 - Trascrizione delle riunioni, lettura di documenti e immagini e ricerca web, come capacità generiche che ogni tipo di dato può usare.
+- Le conversazioni della giornata ci arrivano dal ciondolo che porto addosso, con [pendant](/it/progetti/pendant), e vengono trascritte lì.
 - Un server MCP, così qualunque coding agent può leggere e scrivere nei miei dati.
 - Le chat con i coding agent e i commit dei progetti arrivano lì da soli, collegati al progetto giusto: l'attività di un progetto la ricavo da quello.
 - Le modifiche delicate passano da una mia approvazione, e scelgo io quanto l'agente può fare da solo.

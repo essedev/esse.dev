@@ -74,7 +74,14 @@ which stopped the day Nexus restarted.
 - Edge Lab (repo `printor`): where an LLM gives a real edge in trading, a harness built to
   resist self-deception.
 - Media Hub (repo `home-media`): the home server and the TV app (see below).
-- Watch OS: firmware for a smartwatch that is a voice client of an agent.
+- Watch OS: firmware for a smartwatch that is a voice client of an agent. Archived on
+  2026-12-09: pendant is its successor, and the entry says so.
+- pendant (2026-12-09): the iOS app that streams the Omi pendant's audio to Nexus instead of
+  Omi's cloud; the DIY ESP32-S3 pendant, designed and never built, is in `previously`. Public
+  repo; the cover is a panel of the simulator's demo screens.
+- webshard (2026-12-09): self-hosted artifacts for any HTML, with comments on the spot and an
+  agent closing the review loop. Public repo; the cover is its README screenshot, a fictional
+  page. A showcase candidate once it has been used with a client.
 - IDKCraft: a voxel game in Kotlin, with IDKCraft Studio generating pixel-art textures
   via image models, with reference images to keep the style.
 - Local LLM Experiments, a single item on local LLMs: Local LLM Eval, LLM Dash and, since
