@@ -26,5 +26,6 @@ Open work nobody is about to start, by area and in no order. A milestone in
 
 - `esse.dev` is the main one; `simonesalerno.it` and `www` redirect to it with a 301 that keeps
   the path (Cloudflare Redirect Rule, live). Search Console is done: property `esse.dev` with its
-  sitemap, and Change of address from `simonesalerno.it`. Keep the redirect and the domain for at
+  sitemap, and Change of address from `simonesalerno.it`. Bing Webmaster Tools too: `esse.dev` with its sitemap
+  (its Site Move tool no longer exists, the 301 is enough), and IndexNow after a release. Keep the redirect and the domain for at
   least a year. `essedev.it` is not renewed: no redirect to maintain.
