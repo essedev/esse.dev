@@ -1,5 +1,5 @@
 ---
-import { Image } from 'astro:assets';
+import { getImage, Image } from 'astro:assets';
 import { ArrowRight, Copy, Check, BotMessageSquare } from '@lucide/astro';
 import CoverIcon from '../../components/detail/CoverIcon.astro';
 import Page from '../../components/Page.astro';
@@ -62,9 +62,19 @@ const quote = quoted?.text.quote ? splitEmphasis(quoted.text.quote) : null;
 const number = (i: number) => String(i + 1).padStart(2, '0');
 
 const origin = Astro.site!.origin;
+const about = await getPage('about', lang);
+const portrait = about.data.photo
+	? new URL((await getImage({ src: about.data.photo, width: 608, format: 'jpeg' })).src, origin)
+			.href
+	: undefined;
 const jsonLd = [
 	websiteJsonLd({ origin, lang, description: site.description }),
-	personJsonLd({ origin, sameAs: socialLinks(contact.data.links) })
+	personJsonLd({
+		origin,
+		sameAs: socialLinks(contact.data.links),
+		jobTitle: site.title,
+		image: portrait
+	})
 ];
 const card =
 	'group bg-surface/60 hover:bg-hover flex flex-col overflow-hidden rounded-[var(--radius-card)] transition-colors';

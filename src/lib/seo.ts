@@ -78,13 +78,33 @@ export function websiteJsonLd(params: {
 	};
 }
 
+/**
+ * The author's identity beyond the name, for search engines: the handle the profiles share
+ * and the employer, so a common name resolves to one person and to this site.
+ */
+export const AUTHOR = {
+	alternateName: 'essedev',
+	worksFor: { name: 'Yellow Tech', url: 'https://yellowtech.it' }
+} as const;
+
 /** The `Person` JSON-LD of the author. */
-export function personJsonLd(params: { origin: string; sameAs: string[] }): JsonLd {
+export function personJsonLd(params: {
+	origin: string;
+	sameAs: string[];
+	/** The role, as the site's title states it. */
+	jobTitle?: string;
+	/** The portrait's absolute URL. */
+	image?: string;
+}): JsonLd {
 	return {
 		'@context': 'https://schema.org',
 		'@type': 'Person',
 		name: AUTHOR_NAME,
+		alternateName: AUTHOR.alternateName,
 		url: params.origin,
+		...(params.jobTitle ? { jobTitle: params.jobTitle } : {}),
+		worksFor: { '@type': 'Organization', ...AUTHOR.worksFor },
+		...(params.image ? { image: params.image } : {}),
 		...(params.sameAs.length ? { sameAs: params.sameAs } : {})
 	};
 }

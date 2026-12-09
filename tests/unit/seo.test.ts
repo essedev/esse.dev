@@ -134,6 +134,22 @@ describe('JSON-LD builders', () => {
 		expect(ld.inLanguage).toBe('en');
 	});
 
+	it('personJsonLd ties the name to the handle, the role and the employer', () => {
+		const ld = personJsonLd({
+			origin,
+			sameAs: [],
+			jobTitle: 'Lead AI Engineer',
+			image: `${origin}/_astro/me.jpg`
+		});
+		expect(ld).toMatchObject({
+			alternateName: 'essedev',
+			jobTitle: 'Lead AI Engineer',
+			image: `${origin}/_astro/me.jpg`,
+			worksFor: { '@type': 'Organization', name: 'Yellow Tech' }
+		});
+		expect(personJsonLd({ origin, sameAs: [] })).not.toHaveProperty('image');
+	});
+
 	it('personJsonLd omits sameAs when there are no socials', () => {
 		expect(personJsonLd({ origin, sameAs: [] })).not.toHaveProperty('sameAs');
 		expect(personJsonLd({ origin, sameAs: ['https://x.com/essedotdev/'] }).sameAs).toEqual([
