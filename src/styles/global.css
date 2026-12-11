@@ -1459,3 +1459,23 @@ body::after,
 		}
 	}
 }
+
+/* Proposals under review (DECISIONS #50): each rule applies only while its proposal is on in
+   `pnpm dev`. Accepting one moves the rule where it belongs, dropping one deletes it. Outside
+   any layer, so they win over the utilities they change. */
+
+/* p19 a: the composer on a solid surface, the text under it no longer reads through. */
+:root[data-proposals~='p19-a'] [data-agent-composer] {
+	background: var(--color-panel);
+	backdrop-filter: none;
+}
+/* p19 b: the glass kept, with a denser veil and a stronger blur. */
+:root[data-proposals~='p19-b'] [data-agent-composer] {
+	background: color-mix(in srgb, var(--color-panel) 82%, transparent);
+	backdrop-filter: blur(48px) saturate(1.2);
+}
+/* p57 a: a thicker focus ring for low-vision keyboard users. */
+:root[data-proposals~='p57'] :focus-visible {
+	outline-width: 2px;
+	outline-offset: 3px;
+}

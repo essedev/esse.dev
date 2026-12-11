@@ -1142,7 +1142,10 @@
 				onclose={() => (sheet = null)}
 			/>
 		{/if}
-		<div class="glass rounded-[var(--radius-panel)] bg-surface/40 px-3 pt-3 pb-2.5">
+		<div
+			data-agent-composer
+			class="glass rounded-[var(--radius-panel)] bg-surface/40 px-3 pt-3 pb-2.5"
+		>
 			{#if rail.length}
 				<div class="mb-2.5 flex flex-wrap gap-1.5 border-b border-line/60 pb-2.5" data-agent-rail>
 					{#each rail as child (child.id)}
