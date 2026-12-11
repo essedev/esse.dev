@@ -32,6 +32,9 @@ let snap: Snapshot;
 const marks = new Map<Element, Mark[]>();
 // How many elements each proposal marks on this page.
 const found = new Map<string, number>();
+// This page as the view serves it, with the source marks of the dev server: in the live page
+// the dev toolbar has taken them off the elements.
+let served: Document | null = null;
 
 // Per-viewer conveniences only: the choices live in the repo.
 const pref = {
@@ -341,12 +344,13 @@ function addMark(target: Element, proposal: Proposal, change: Change | null) {
 }
 
 /** The repo-relative source files of an element: its own, its ancestors' and its children's. */
-function sourcesOf(target: Element) {
+function sourcesOf(target: Element | null) {
 	const files = new Set<string>();
 	const add = (node: Element | null) => {
 		const file = node?.getAttribute('data-astro-source-file');
-		if (file?.startsWith(snap.cwd)) files.add(file.slice(snap.cwd.length + 1));
+		if (file?.startsWith('@root/')) files.add(file.slice('@root/'.length));
 	};
+	if (!target) return files;
 	for (let node: Element | null = target; node; node = node.parentElement) add(node);
 	for (const child of target.querySelectorAll('[data-astro-source-file]')) add(child);
 	return files;
@@ -358,10 +362,10 @@ const isContent = (file: string) => file.startsWith('src/content/');
  * The proposals in the view that changed an element: those that touch one of its source
  * files, else those that touch content (Markdown has no source mark), else all of them.
  */
-function blame(target: Element, change: Change | null): Proposal[] {
+function blame(source: Element | null, change: Change | null): Proposal[] {
 	const applied = snap.proposals.filter((p) => snap.applied[p.id]);
 	const variantOf = (p: Proposal) => p.variants[snap.applied[p.id]];
-	const sources = sourcesOf(target);
+	const sources = sourcesOf(source);
 	const bySource = applied.filter((p) => variantOf(p).files.some((f) => sources.has(f)));
 	if (bySource.length) return bySource;
 	const byText = change ? textOwners(applied, change) : [];
@@ -393,14 +397,18 @@ function textOwners(applied: Proposal[], change: Change): Proposal[] {
 /** Marks what the view changes on this page against the base, and the anchors of styles. */
 async function markPage() {
 	const applied = snap.proposals.filter((p) => snap.applied[p.id]);
-	if (!applied.length) return;
 	const [current, base] = await Promise.all([
 		api.page(location.pathname),
-		api.page(`/__proposals/base?path=${encodeURIComponent(location.pathname)}`)
+		applied.length
+			? api.page(`/__proposals/base?path=${encodeURIComponent(location.pathname)}`)
+			: null
 	]);
+	served = current;
+	if (!base) return;
 	for (const change of diffDocuments(current, base)) {
 		const target = resolvePath(document.body, change.path);
-		for (const p of blame(target, change)) addMark(target, p, change);
+		const source = resolvePath(current.body, change.path);
+		for (const p of blame(source, change)) addMark(target, p, change);
 	}
 	markAnchors();
 }
@@ -420,11 +428,7 @@ function markAnchors() {
 
 /** The proposals that are off but touch this page: its source files, or its content folder. */
 function touchesPage(p: Proposal) {
-	const sources = new Set<string>();
-	for (const node of document.querySelectorAll('[data-astro-source-file]')) {
-		const file = node.getAttribute('data-astro-source-file')!;
-		if (file.startsWith(snap.cwd)) sources.add(file.slice(snap.cwd.length + 1));
-	}
+	const sources = sourcesOf(served?.body ?? null);
 	const segments = location.pathname.split('/').filter(Boolean);
 	return Object.values(p.variants).some((v) =>
 		v.files.some((f) => {
