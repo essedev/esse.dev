@@ -5,7 +5,7 @@
  * this page and the others sit in a panel at the bottom right. A choice composes a new view on
  * the server, which checks it out, and the page reloads.
  */
-import { diffDocuments, resolvePath, wordDiff, type Change } from './diff';
+import { diffDocuments, pathOf, resolvePath, wordDiff, type Change } from './diff';
 import type { Choices, Conflict, Proposal, ReviewState } from './git';
 
 interface Snapshot extends ReviewState {
@@ -142,6 +142,7 @@ details summary { cursor: pointer; color: #a8a29e; margin-top: 10px; }
 const MARK_CSS = `
 [data-proposal-mark] { outline: 1.5px dashed #f59e0b !important; outline-offset: 3px; }
 [data-proposal-mark]:hover { outline-style: solid !important; }
+[data-proposal-off] { outline: 1.5px dotted #a8a29e !important; }
 html[data-proposals-hide-marks] [data-proposal-mark] { outline: none !important; }
 `;
 
@@ -244,7 +245,7 @@ function status(p: Proposal) {
 			{ class: 'warn' },
 			`Not in the view: it changes the same lines as ${conflict.with.join(', ') || 'another proposal'} (${conflict.files.join(', ')}). Needs a resolution: pnpm review resolve ${[...conflict.with.map((w) => `${w}-${snap.applied[w]}`), `${p.id}-${conflict.letter}`].join(' ')}`
 		);
-	const parts = [on ? `${on.toUpperCase()}: ${p.variants[on].description}` : p.group];
+	const parts = [on ? `${on.toUpperCase()}: ${p.variants[on].description}` : 'Off: the original'];
 	if (p.requires.length) parts.push(`requires ${p.requires.join(', ')}`);
 	if (on && !snap.choices[p.id]) parts.push('on because another proposal requires it');
 	return el('span', {}, parts.join(' · '));
@@ -341,6 +342,47 @@ function addMark(target: Element, proposal: Proposal, change: Change | null) {
 	marks.set(target, list);
 	found.set(proposal.id, (found.get(proposal.id) ?? 0) + 1);
 	target.setAttribute('data-proposal-mark', list.map((m) => m.proposal.id).join(' '));
+	// Dotted while every proposal it carries is off: it shows where one can be turned back on.
+	target.toggleAttribute(
+		'data-proposal-off',
+		list.every((m) => !snap.applied[m.proposal.id])
+	);
+}
+
+// Where each proposal was seen acting, by page, as paths from the body: an off proposal
+// changes nothing to compare, so its place comes from the last time it was on.
+type Seen = Record<string, Record<string, number[][]>>;
+const seenKey = () => `seen:${snap.review}`;
+const readSeen = (): Seen => JSON.parse(pref.get(seenKey()) ?? '{}') as Seen;
+
+/** Records where the proposals in the view act on this page. */
+function rememberMarks() {
+	const seen = readSeen();
+	const here = new Map<string, number[][]>();
+	for (const [target, list] of marks)
+		for (const { proposal } of list)
+			if (snap.applied[proposal.id] && target.isConnected)
+				here.set(proposal.id, [...(here.get(proposal.id) ?? []), pathOf(target, document.body)]);
+	for (const [id, paths] of here) seen[id] = { ...seen[id], [location.pathname]: paths };
+	pref.set(seenKey(), JSON.stringify(seen));
+}
+
+/** Marks where the proposals that are off acted on this page; true when it found new ones. */
+function markOff() {
+	let added = false;
+	const seen = readSeen();
+	for (const p of snap.proposals) {
+		if (snap.applied[p.id] || p.scope === 'site') continue;
+		for (const path of seen[p.id]?.[location.pathname] ?? []) {
+			// Only a full match: inside an island the element appears once it has rendered.
+			const target = resolvePath(document.body, path);
+			if (pathOf(target, document.body).length !== path.length) continue;
+			if (marks.get(target)?.some((m) => m.proposal.id === p.id)) continue;
+			addMark(target, p, null);
+			added = true;
+		}
+	}
+	return added;
 }
 
 /** The repo-relative source files of an element: its own, its ancestors' and its children's. */
@@ -568,11 +610,14 @@ async function start() {
 		scheduled = true;
 		window.setTimeout(() => {
 			scheduled = false;
-			markAnchors();
+			if (markAnchors()) rememberMarks();
+			markOff();
 		}, 300);
 	}).observe(document.body, { childList: true, subtree: true });
 
 	await markPage();
+	rememberMarks();
+	markOff();
 	mountPanel(root);
 
 	addEventListener('keydown', (event) => {

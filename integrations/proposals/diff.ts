@@ -68,7 +68,8 @@ export function lcsPairs<T>(a: T[], b: T[], same: (x: T, y: T) => boolean): [num
 	return pairs;
 }
 
-function pathOf(el: Element, body: Element): number[] {
+/** The child indexes that lead from a body to an element. */
+export function pathOf(el: Element, body: Element): number[] {
 	const path: number[] = [];
 	for (let node = el; node !== body && node.parentElement; node = node.parentElement)
 		path.unshift([...node.parentElement.children].indexOf(node));
