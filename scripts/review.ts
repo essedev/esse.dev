@@ -17,6 +17,7 @@ import { existsSync, mkdirSync, readFileSync, symlinkSync, writeFileSync } from 
 import { connect } from 'node:net';
 import { dirname, join, resolve } from 'node:path';
 import {
+	assertClean,
 	baseOf,
 	compose,
 	ensureReview,
@@ -105,6 +106,15 @@ async function start(name: string) {
 	const baseDir = ensureWorktree('base', base);
 	git(baseDir, ['checkout', '--quiet', '--detach', base]);
 	const viewDir = ensureWorktree('view', base);
+	// The view starts on its composition: the dev server loads this repo's integration once,
+	// and one written after it starts would not run.
+	assertClean(viewDir);
+	git(viewDir, [
+		'checkout',
+		'--quiet',
+		'--detach',
+		compose(root, name, readState(root, name).choices).commit
+	]);
 	const ports = await freePorts();
 	const baseUrl = `http://localhost:${ports.base}`;
 	for (const [dir, role] of [
@@ -269,7 +279,10 @@ function sync() {
 	setBase(root, review, newBase);
 	const baseDir = worktreeDir(root, 'base');
 	if (existsSync(baseDir)) git(baseDir, ['checkout', '--quiet', '--detach', newBase]);
-	console.log(`Base moved to ${newBase.slice(0, 7)}; reload the view to recompose it.`);
+	console.log(
+		`Base moved to ${newBase.slice(0, 7)}. The view recomposes on the next toggle; restart ` +
+			`the review (stop, start ${review}) when the base changed the review's own code.`
+	);
 }
 
 switch (command) {
