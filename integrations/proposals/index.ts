@@ -12,7 +12,6 @@ import { join } from 'node:path';
 import {
 	assertClean,
 	changesTo,
-	git,
 	moveHead,
 	worktreeDir,
 	writeChanges,
@@ -110,7 +109,6 @@ function snapshot(root: string, config: ReviewConfig, extra: object = {}) {
 		review: config.review,
 		cwd: process.cwd(),
 		baseCwd: worktreeDir(root, 'base'),
-		baseCommit: git(worktreeDir(root, 'base'), ['rev-parse', 'HEAD']),
 		proposals: listProposals(root, config.review),
 		...state,
 		...extra
@@ -182,8 +180,12 @@ export default function reviewIntegration(): AstroIntegration {
 	return {
 		name: 'proposals',
 		hooks: {
-			'astro:config:setup': ({ command, injectScript }) => {
-				if (command !== 'dev' || config?.role !== 'view') return;
+			'astro:config:setup': ({ command, injectScript, updateConfig }) => {
+				if (command !== 'dev' || !config) return;
+				// The boot screen names the commit read when the server started, which a swap of
+				// the view's files leaves behind: view and base would differ there by chance.
+				updateConfig({ vite: { define: { 'import.meta.env.BUILD_COMMIT': '"review"' } } });
+				if (config.role !== 'view') return;
 				injectScript('page', `import '/integrations/proposals/overlay.ts';`);
 			},
 			'astro:server:setup': ({ server, logger }) => {

@@ -13,9 +13,8 @@ interface Snapshot extends ReviewState {
 	/** The view and base worktrees, to read the dev server's source paths. */
 	cwd: string;
 	baseCwd: string;
-	/** The commits the view and the base have checked out, which the pages print. */
+	/** The view's composed commit. */
 	commit: string;
-	baseCommit: string;
 	proposals: Proposal[];
 	/** What is in the view: the choices and the proposals they require. */
 	applied: Choices;
@@ -55,14 +54,13 @@ const pref = {
 };
 
 // Both servers write into the markup what differs between them by construction: absolute
-// paths of their own worktree (sources, images), the commit they run (the boot screen) and
-// Vite's dependency hashes (island URLs). One placeholder each, or those elements would differ.
+// paths of their own worktree (sources, images) and Vite's dependency hashes (island URLs).
+// One placeholder each, or those elements would differ. The commit the boot screen names is
+// the same on both already (index.ts).
 const neutral = (html: string) => {
 	let out = html;
 	for (const dir of [snap.cwd, snap.baseCwd])
 		out = out.split(dir).join('@root').split(encodeURIComponent(dir)).join('@root');
-	for (const commit of [snap.commit, snap.baseCommit])
-		out = out.split(commit).join('@commit').split(commit.slice(0, 7)).join('@commit');
 	out = out.replace(/([?&])v=[0-9a-f]{8}\b/g, '$1v=@');
 	return new DOMParser().parseFromString(out, 'text/html');
 };
