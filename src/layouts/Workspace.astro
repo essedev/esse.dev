@@ -68,7 +68,11 @@ const up =
 	<a href="#main-content" class="skip-link">
 		{t('skipToContent')}
 	</a>
-	<div class="wallpaper h-(--screen-h) px-(--win-side) pt-(--top-inset) pb-(--win-bottom) lg:p-3">
+	<div class="wallpaper h-(--screen-h) px-(--win-side) pt-(--top-inset) pb-(--win-bottom) lg:relative lg:p-3">
+		{/* The city (src/scripts/city): drawn over the wallpaper on a wide screen in the dark
+		    theme, and hidden until its first frame. Absolute in the wallpaper, not fixed: it is
+		    not one more full-screen layer for the installed app to account for (DECISIONS #47). */}
+		<canvas data-city-canvas aria-hidden="true" class="city"></canvas>
 		<div
 			data-workspace
 			data-view={view}
@@ -84,7 +88,7 @@ const up =
 				    field and the menus, which are in the content, still blur. */}
 				<div
 					data-pane-glass
-					class="bg-panel/75 lg:bg-panel/48 pointer-events-none absolute inset-0 -z-10"
+					class="bg-panel/75 lg:bg-panel/(--glass-veil) pointer-events-none absolute inset-0 -z-10"
 				></div>
 				<Toolbar lang={lang} path={path} crumbs={crumbs} up={up} t={t}>
 					<slot name="actions" slot="actions" />
@@ -109,7 +113,7 @@ const up =
 				id="sidebar"
 				data-drawer-panel
 				tabindex="-1"
-				class="glass bg-panel/75 lg:bg-panel/48 touch-pan-y outline-none invisible fixed inset-x-(--win-side) top-[calc(var(--top-inset)+var(--toolbar-inset)+3.5rem)] bottom-[calc(var(--win-bottom)+var(--win-gap)+4.375rem+var(--fixed-bottom))] z-50 flex translate-y-[calc(100%+6rem)] flex-col overflow-hidden rounded-[var(--radius-edge)] lg:rounded-[var(--radius-card)] group-data-[drawer=open]/ws:visible group-data-[drawer=open]/ws:translate-y-0 lg:visible lg:relative lg:inset-auto lg:order-1 lg:z-auto lg:translate-y-0"
+				class="glass bg-panel/75 lg:bg-panel/(--glass-veil) touch-pan-y outline-none invisible fixed inset-x-(--win-side) top-[calc(var(--top-inset)+var(--toolbar-inset)+3.5rem)] bottom-[calc(var(--win-bottom)+var(--win-gap)+4.375rem+var(--fixed-bottom))] z-50 flex translate-y-[calc(100%+6rem)] flex-col overflow-hidden rounded-[var(--radius-edge)] lg:rounded-[var(--radius-card)] group-data-[drawer=open]/ws:visible group-data-[drawer=open]/ws:translate-y-0 lg:visible lg:relative lg:inset-auto lg:order-1 lg:z-auto lg:translate-y-0"
 			>
 				<Sidebar lang={lang} nav={nav} current={current} social={social} t={t} />
 			</aside>
@@ -135,4 +139,5 @@ const up =
 <script>
 	import '../scripts/boot';
 	import '../scripts/workspace';
+	import '../scripts/city';
 </script>
