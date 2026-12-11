@@ -16,8 +16,18 @@ export interface Change {
 
 // Not content: they change between renders, or nobody sees them.
 const SKIP = new Set(['SCRIPT', 'STYLE', 'TEMPLATE', 'NOSCRIPT', 'LINK', 'META']);
-// Attributes that differ between two renders of the same markup (island ids and props).
-const NOISY = new Set(['uid', 'props', 'opts', 'ssr', 'client', 'before-hydration-url']);
+// Attributes that differ between two renders of the same markup: island ids and props, and
+// the dev server's source locations, which move with every line added above them.
+const NOISY = new Set([
+	'uid',
+	'props',
+	'opts',
+	'ssr',
+	'client',
+	'before-hydration-url',
+	'data-astro-source-file',
+	'data-astro-source-loc'
+]);
 // The smallest elements worth a mark: an inline change marks the block that holds it.
 const INLINE = new Set(['SPAN', 'EM', 'STRONG', 'B', 'I', 'CODE', 'SMALL', 'BR', 'WBR', 'SVG']);
 

@@ -121,25 +121,25 @@ toggle cannot reach an XML document) and takes Departure Mono's URL from the Fon
 no color is copied and no font file is duplicated. Bing and the other IndexNow engines get the sitemap's
 URLs pushed by `pnpm indexnow` after a release (Google does not take part: Search Console).
 
-## Proposals under review: a dev-only overlay (#50)
+## Proposals under review: branches and an overlay (#50)
 
-`src/proposals.ts` lists the changes under review (id, what, why, who found it, variants,
-`element` or `site` scope). The code carries each one by its id and asks
-`chosen(id)` from `src/lib/proposals.ts`: in a build always null, in `pnpm dev` the variant
-saved in `.proposals.json` (gitignored). `content.ts` and `site.ts` pick a variant content
-file (`it.p23.md`, `it.p20.json`) the same way, and the layout writes the proposals on into
-`<html data-proposals>` for styles and client scripts (`isOn(id)`).
+A review is a base commit (`refs/review/<review>/base`) and a branch per proposal variant,
+`review/<review>/p23-a`. The first commit of a branch says what the proposal is in its
+trailers (`Proposal-Group`, `-Scope`, `-Why`, `-From`, `-Variant`, `-Anchor`), so nothing on
+main lists the proposals. `integrations/proposals/git.ts` reads them and composes a view: the
+base with each chosen branch merged in memory, required ones first; a merge that conflicts
+goes through a resolution branch for those variants, or stays out and is reported.
 
-The integration `integrations/proposals/` exists only in `pnpm dev`. A middleware records
-which proposals a render asked and writes them into the page; the endpoint `/__proposals`
-saves the choices and renders a page with one proposal forced on or off, through a
-temporary override in the state file (one render at a time). The overlay compares the
-current render with the other one (`diff.ts`: children matched by tag with a longest common
-subsequence), marks the changed elements with a dashed outline and shows on hover what the
-proposal is, why, the original against the proposal and a control per variant. A change the
-markup does not show (a style, a behavior) is marked through its `anchor` selector. The
-proposals of the whole site sit in the panel at the bottom right, with all on, all off and
-saved combinations. Every choice reloads the page.
+`pnpm review start <name>` (`scripts/review.ts`) keeps three worktrees in `<repo>-review/`:
+`base` and `view` run a dev server each (:4323 and :4322), `author` is where proposals are
+written. The integration in `astro.config.mjs` does nothing outside a view worktree; there
+it injects the overlay and serves `/__proposals`, which saves the choices (in the git
+common dir, `review/<name>.json`), composes, checks out and waits for the watcher to go
+quiet before the page reloads. The overlay compares the page with the base server's
+(`diff.ts`: children matched by tag with a longest common subsequence, worktree paths
+neutralized), marks each change and blames it on the proposals that touch one of the
+element's source files (`data-astro-source-file`, written by Astro in dev), else on those that
+touch content. A style the markup does not show is marked through its `Proposal-Anchor`.
 
 ## i18n: translated routes and slugs, pure logic
 

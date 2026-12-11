@@ -43,5 +43,5 @@ vite.config.ts.timestamp-*
 /coverage
 .playwright-mcp/
 
-# The review overlay's choices (DECISIONS #50): local to each checkout.
-/.proposals.json
+# What `pnpm review start` writes in a review worktree (DECISIONS #50).
+.review.json

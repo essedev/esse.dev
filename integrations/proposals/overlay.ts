@@ -1,12 +1,23 @@
 /**
- * The review overlay of the proposals (DECISIONS #50), injected in every page of `pnpm dev`.
- * It marks the elements a proposal changes, with its controls on hover, and keeps the
- * proposals of the whole site in a panel at the bottom right. Choices are saved by the dev
- * server in `.proposals.json`, so they hold on every page and across restarts.
+ * The review overlay (DECISIONS #50), injected in every page of a review's view worktree. It
+ * compares the page with the same page on the base server, marks what changed and tells which
+ * proposal changed it, with its controls on hover; the proposals of the whole site, those of
+ * this page and the others sit in a panel at the bottom right. A choice composes a new view on
+ * the server, which checks it out, and the page reloads.
  */
-import { proposals, type Proposal } from '../../src/proposals';
-import type { Choices, ProposalState } from '../../src/lib/proposals';
 import { diffDocuments, resolvePath, wordDiff, type Change } from './diff';
+import type { Choices, Conflict, Proposal, ReviewState } from './git';
+
+interface Snapshot extends ReviewState {
+	review: string;
+	/** The view and base worktrees, to read the dev server's source paths. */
+	cwd: string;
+	baseCwd: string;
+	proposals: Proposal[];
+	/** What is in the view: the choices and the proposals they require. */
+	applied: Choices;
+	conflicts: Conflict[];
+}
 
 interface Mark {
 	proposal: Proposal;
@@ -14,12 +25,12 @@ interface Mark {
 	change: Change | null;
 }
 
-const byId = new Map(proposals.map((p) => [p.id, p]));
+let snap: Snapshot;
 const marks = new Map<Element, Mark[]>();
-// How many elements each proposal marks on this page: above zero, it is "on this page".
+// How many elements each proposal marks on this page.
 const found = new Map<string, number>();
 
-// Per-viewer conveniences only: the choices live on the server.
+// Per-viewer conveniences only: the choices live in the repo.
 const pref = {
 	get: (key: string) => {
 		try {
@@ -37,21 +48,32 @@ const pref = {
 	}
 };
 
+// Both servers write absolute paths of their own worktree into the markup (sources, images):
+// one placeholder for both, or every element would differ.
+const neutral = (html: string) => {
+	let out = html;
+	for (const dir of [snap.cwd, snap.baseCwd])
+		out = out.split(dir).join('@root').split(encodeURIComponent(dir)).join('@root');
+	return new DOMParser().parseFromString(out, 'text/html');
+};
+
 const api = {
-	state: async (): Promise<ProposalState> => (await fetch('/__proposals/state')).json(),
-	save: async (next: Partial<ProposalState>) => {
+	state: async (): Promise<Snapshot> => {
+		const response = await fetch('/__proposals/state');
+		if (!response.ok) throw new Error(`/__proposals/state: ${(await response.json()).error}`);
+		return response.json();
+	},
+	save: async (next: Partial<ReviewState>) => {
 		const response = await fetch('/__proposals/state', {
 			method: 'POST',
 			headers: { 'content-type': 'application/json' },
 			body: JSON.stringify(next)
 		});
-		if (!response.ok) throw new Error(`/__proposals/state: ${response.status}`);
+		if (!response.ok) throw new Error(`/__proposals/state: ${(await response.json()).error}`);
 	},
-	render: async (id: string, variant: string | null) => {
-		const params = new URLSearchParams({ path: location.pathname, id, variant: variant ?? '' });
-		const response = await fetch(`/__proposals/render?${params}`);
-		if (!response.ok) throw new Error(`/__proposals/render: ${response.status}`);
-		return new DOMParser().parseFromString(await response.text(), 'text/html');
+	page: async (url: string) => {
+		const response = await fetch(url, { headers: { accept: 'text/html' } });
+		return neutral(await response.text());
 	}
 };
 
@@ -62,7 +84,7 @@ const CSS = `
 * { box-sizing: border-box; font: 12px/1.45 ui-monospace, SFMono-Regular, Menlo, monospace; }
 .panel, .chip { position: fixed; z-index: 2147483646; color: #e7e5e4; background: #1c1917;
 	border: 1px solid #44403c; border-radius: 8px; box-shadow: 0 12px 32px rgb(0 0 0 / 0.35); }
-.panel { right: 16px; bottom: 16px; width: 360px; max-height: min(70vh, 640px); display: flex;
+.panel { right: 16px; bottom: 16px; width: 380px; max-height: min(72vh, 680px); display: flex;
 	flex-direction: column; }
 .panel.closed { width: auto; }
 .panel.closed .body, .panel.closed .foot { display: none; }
@@ -77,6 +99,7 @@ h3 { margin: 10px 0 4px; font-weight: 700; color: #a8a29e; text-transform: upper
 .row .name { cursor: default; }
 .row .name.jump { cursor: pointer; text-decoration: underline dotted #78716c; }
 .row .meta { grid-column: 1 / -1; color: #a8a29e; }
+.warn { color: #fca5a5; }
 .id { color: #fbbf24; margin-right: 6px; }
 .seg { display: inline-flex; border: 1px solid #57534e; border-radius: 6px; overflow: hidden; }
 .seg button { all: unset; padding: 2px 8px; cursor: pointer; color: #d6d3d1; }
@@ -88,11 +111,13 @@ h3 { margin: 10px 0 4px; font-weight: 700; color: #a8a29e; text-transform: upper
 .btn:hover, .seg button:hover { background: #292524; }
 .seg button[aria-pressed='true']:hover { background: #f59e0b; }
 .count { color: #a8a29e; }
-.chip { width: 340px; padding: 10px; display: none; }
+.busy .body, .busy .foot { opacity: 0.5; pointer-events: none; }
+.chip { width: 360px; padding: 10px; display: none; max-height: 70vh; overflow: auto; }
 .chip.open { display: block; }
 .chip .item + .item { margin-top: 10px; padding-top: 10px; border-top: 1px solid #44403c; }
 .chip .top { display: flex; flex-direction: column; align-items: flex-start; gap: 6px; }
-.label { margin-top: 6px; color: #a8a29e; font-size: 10px; text-transform: uppercase; letter-spacing: 0.06em; }
+.label { margin-top: 6px; color: #a8a29e; font-size: 10px; text-transform: uppercase;
+	letter-spacing: 0.06em; }
 .chip .why { color: #a8a29e; margin: 6px 0; }
 .chip .variant { color: #d6d3d1; margin: 4px 0 0; }
 .diff { margin-top: 6px; padding: 6px; background: #0c0a09; border-radius: 6px;
@@ -106,7 +131,6 @@ details summary { cursor: pointer; color: #a8a29e; margin-top: 10px; }
 
 const MARK_CSS = `
 [data-proposal-mark] { outline: 1.5px dashed #f59e0b !important; outline-offset: 3px; }
-[data-proposal-mark][data-proposal-off] { outline-color: #a8a29e !important; }
 [data-proposal-mark]:hover { outline-style: solid !important; }
 html[data-proposals-hide-marks] [data-proposal-mark] { outline: none !important; }
 `;
@@ -124,23 +148,45 @@ function el<K extends keyof HTMLElementTagNameMap>(
 	return node;
 }
 
-let state: ProposalState = { choices: {} };
+let panelRoot: HTMLElement | null = null;
 
-async function choose(id: string, variant: string | null) {
-	const choices: Choices = { ...state.choices };
-	if (variant) choices[id] = variant;
-	else delete choices[id];
-	await api.save({ choices });
-	location.reload();
+async function save(next: Partial<ReviewState>) {
+	panelRoot?.classList.add('busy');
+	try {
+		await api.save(next);
+		location.reload();
+	} catch (error) {
+		panelRoot?.classList.remove('busy');
+		alert((error as Error).message);
+	}
 }
 
-/** The control that switches a proposal between its original and its variants. */
+/** Turns a proposal to a variant or off; off also turns off the proposals grown on it. */
+function choose(id: string, variant: string | null) {
+	const choices: Choices = { ...snap.choices };
+	if (variant) choices[id] = variant;
+	else {
+		const drop = new Set([id]);
+		for (let grew = true; grew;) {
+			grew = false;
+			for (const p of snap.proposals)
+				if (!drop.has(p.id) && p.requires.some((r) => drop.has(r))) {
+					drop.add(p.id);
+					grew = true;
+				}
+		}
+		for (const d of drop) delete choices[d];
+	}
+	void save({ choices });
+}
+
+/** The control that switches a proposal between the original and its variants. */
 function segmented(p: Proposal) {
-	const current = state.choices[p.id] ?? null;
+	const current = snap.applied[p.id] ?? null;
 	const options: [string | null, string, string][] = [
 		[null, 'orig', 'The original'],
-		...Object.entries(p.variants).map(
-			([letter, what]) => [letter, letter.toUpperCase(), what] as [string, string, string]
+		...Object.values(p.variants).map(
+			(v) => [v.letter, v.letter.toUpperCase(), v.description] as [string, string, string]
 		)
 	];
 	return el(
@@ -151,11 +197,27 @@ function segmented(p: Proposal) {
 			button.setAttribute('aria-pressed', String(current === value));
 			button.addEventListener('click', (event) => {
 				event.stopPropagation();
-				if (current !== value) void choose(p.id, value);
+				if (current !== value) choose(p.id, value);
 			});
 			return button;
 		})
 	);
+}
+
+/** What a proposal's state says in a line: its variant, what it needs, why it is out. */
+function status(p: Proposal) {
+	const on = snap.applied[p.id];
+	const conflict = snap.conflicts.find((c) => c.id === p.id);
+	if (conflict)
+		return el(
+			'span',
+			{ class: 'warn' },
+			`Not in the view: it changes the same lines as ${conflict.with.join(', ') || 'another proposal'} (${conflict.files.join(', ')}). Needs a resolution: pnpm review resolve ${[...conflict.with.map((w) => `${w}-${snap.applied[w]}`), `${p.id}-${conflict.letter}`].join(' ')}`
+		);
+	const parts = [on ? `${on.toUpperCase()}: ${p.variants[on].description}` : p.group];
+	if (p.requires.length) parts.push(`requires ${p.requires.join(', ')}`);
+	if (on && !snap.choices[p.id]) parts.push('on because another proposal requires it');
+	return el('span', {}, parts.join(' · '));
 }
 
 /** Original and proposal: inline word diff for an edit, the two texts in full for a rewrite. */
@@ -181,7 +243,6 @@ function diffView(change: Change) {
 }
 
 function proposalItem(p: Proposal, change: Change | null) {
-	const on = state.choices[p.id];
 	const item = el(
 		'div',
 		{ class: 'item' },
@@ -191,8 +252,8 @@ function proposalItem(p: Proposal, change: Change | null) {
 			el('span', {}, el('span', { class: 'id' }, p.id), p.title),
 			segmented(p)
 		),
-		el('div', { class: 'why' }, `${p.why} (${p.from.join(', ')})`),
-		el('div', { class: 'variant' }, on ? `${on.toUpperCase()}: ${p.variants[on]}` : 'Original')
+		el('div', { class: 'why' }, `${p.why}${p.from.length ? ` (${p.from.join(', ')})` : ''}`),
+		el('div', { class: 'variant' }, status(p))
 	);
 	if (change && change.before !== change.after) item.append(diffView(change));
 	return item;
@@ -207,14 +268,13 @@ function mountChip(root: ShadowRoot) {
 	const place = () => {
 		if (!anchor) return;
 		const rect = anchor.getBoundingClientRect();
-		const width = 340;
+		const width = 360;
 		const left = Math.min(Math.max(8, rect.right - width), innerWidth - width - 8);
 		const below = rect.bottom + 8;
 		const top = below + chip.offsetHeight > innerHeight ? rect.top - chip.offsetHeight - 8 : below;
 		chip.style.left = `${left}px`;
 		chip.style.top = `${Math.max(8, top)}px`;
 	};
-
 	const show = (target: Element) => {
 		clearTimeout(hideTimer);
 		if (anchor === target && chip.classList.contains('open')) return;
@@ -251,36 +311,56 @@ function addMark(target: Element, proposal: Proposal, change: Change | null) {
 	marks.set(target, list);
 	found.set(proposal.id, (found.get(proposal.id) ?? 0) + 1);
 	target.setAttribute('data-proposal-mark', list.map((m) => m.proposal.id).join(' '));
-	// Grey when every proposal on it shows its original.
-	if (list.every((m) => !state.choices[m.proposal.id]))
-		target.setAttribute('data-proposal-off', '');
-	else target.removeAttribute('data-proposal-off');
 }
 
-/** Marks what the proposals the page asked change, comparing renders with and without each. */
-async function markRenders(used: string[]) {
-	// The page as the server renders it now: the live DOM has the scripts' changes on top.
-	let current: Document | null = null;
-	for (const id of used) {
-		const p = byId.get(id);
-		if (!p || p.scope !== 'element') continue;
-		current ??= await api.render(p.id, state.choices[p.id] ?? null);
-		const other = await api.render(p.id, state.choices[p.id] ? null : firstVariant(p));
-		for (const change of diffDocuments(current, other)) {
-			// The chip reads original then proposal: with the proposal off, the page is the original.
-			const oriented = state.choices[p.id]
-				? change
-				: { ...change, before: change.after, after: change.before };
-			addMark(resolvePath(document.body, change.path), p, oriented);
-		}
+/** The repo-relative source files of an element: its own, its ancestors' and its children's. */
+function sourcesOf(target: Element) {
+	const files = new Set<string>();
+	const add = (node: Element | null) => {
+		const file = node?.getAttribute('data-astro-source-file');
+		if (file?.startsWith(snap.cwd)) files.add(file.slice(snap.cwd.length + 1));
+	};
+	for (let node: Element | null = target; node; node = node.parentElement) add(node);
+	for (const child of target.querySelectorAll('[data-astro-source-file]')) add(child);
+	return files;
+}
+
+const isContent = (file: string) => file.startsWith('src/content/');
+
+/**
+ * The proposals in the view that changed an element: those that touch one of its source
+ * files, else those that touch content (Markdown has no source mark), else all of them.
+ */
+function blame(target: Element): Proposal[] {
+	const applied = snap.proposals.filter((p) => snap.applied[p.id]);
+	const filesOf = (p: Proposal) => p.variants[snap.applied[p.id]].files;
+	const sources = sourcesOf(target);
+	const bySource = applied.filter((p) => filesOf(p).some((f) => sources.has(f)));
+	if (bySource.length) return bySource;
+	const byContent = applied.filter((p) => filesOf(p).some(isContent));
+	return byContent.length ? byContent : applied;
+}
+
+/** Marks what the view changes on this page against the base, and the anchors of styles. */
+async function markPage() {
+	const applied = snap.proposals.filter((p) => snap.applied[p.id]);
+	if (!applied.length) return;
+	const [current, base] = await Promise.all([
+		api.page(location.pathname),
+		api.page(`/__proposals/base?path=${encodeURIComponent(location.pathname)}`)
+	]);
+	for (const change of diffDocuments(current, base)) {
+		const target = resolvePath(document.body, change.path);
+		for (const p of blame(target)) addMark(target, p, change);
 	}
+	markAnchors();
 }
 
-/** Marks the anchors of the proposals the markup does not show; true when it found new ones. */
+/** Marks the anchors of the proposals in the view; true when it found new ones. */
 function markAnchors() {
 	let added = false;
-	for (const p of proposals)
-		if (p.anchor && p.scope === 'element')
+	for (const p of snap.proposals)
+		if (p.anchor && snap.applied[p.id])
 			for (const target of document.querySelectorAll(p.anchor))
 				if (!marks.get(target)?.some((m) => m.proposal.id === p.id)) {
 					addMark(target, p, null);
@@ -289,17 +369,34 @@ function markAnchors() {
 	return added;
 }
 
+/** The proposals that are off but touch this page: its source files, or its content folder. */
+function touchesPage(p: Proposal) {
+	const sources = new Set<string>();
+	for (const node of document.querySelectorAll('[data-astro-source-file]')) {
+		const file = node.getAttribute('data-astro-source-file')!;
+		if (file.startsWith(snap.cwd)) sources.add(file.slice(snap.cwd.length + 1));
+	}
+	const segments = location.pathname.split('/').filter(Boolean);
+	return Object.values(p.variants).some((v) =>
+		v.files.some((f) => {
+			if (sources.has(f)) return true;
+			const folder = /^src\/content\/[^/]+\/([^/]+)\//.exec(f)?.[1];
+			return folder !== undefined && segments.includes(folder);
+		})
+	);
+}
+
 function mountPanel(root: ShadowRoot) {
 	const panel = el('div', { class: 'panel' });
+	panelRoot = panel;
 	if (pref.get('open') === '0') panel.classList.add('closed');
 	root.append(panel);
 
-	const onCount = Object.keys(state.choices).length;
 	const count = el('span', { class: 'count' });
 	const head = el(
 		'div',
 		{ class: 'head', title: 'Alt+Shift+P hides the overlay' },
-		el('span', { class: 'title' }, 'Proposals'),
+		el('span', { class: 'title' }, `Review: ${snap.review}`),
 		count
 	);
 	head.addEventListener('click', () => {
@@ -318,28 +415,44 @@ function mountPanel(root: ShadowRoot) {
 			name.addEventListener('click', () =>
 				jump.scrollIntoView({ block: 'center', behavior: 'smooth' })
 			);
-		const on = state.choices[p.id];
 		return el(
 			'div',
 			{ class: 'row' },
 			name,
 			segmented(p),
-			el('span', { class: 'meta' }, on ? `${on.toUpperCase()}: ${p.variants[on]}` : p.group)
+			el('span', { class: 'meta' }, status(p))
 		);
 	};
+	const firstMark = (p: Proposal) =>
+		[...marks].find(([, list]) => list.some((m) => m.proposal.id === p.id))?.[0];
 
-	const site = proposals.filter((p) => p.scope === 'site');
-	const here = el('div', {}, el('div', { class: 'empty' }, 'Comparing renders…'));
-	const elsewhere = el('div');
+	const site = snap.proposals.filter((p) => p.scope === 'site');
+	const elements = snap.proposals.filter((p) => p.scope === 'element');
+	const here = elements.filter((p) => found.get(p.id) || (!snap.applied[p.id] && touchesPage(p)));
+	const others = elements.filter((p) => !here.includes(p));
+	const details = el('details', {}, el('summary', {}, `Other pages (${others.length})`));
+	for (const [group, list] of Map.groupBy(others, (p) => p.group))
+		details.append(el('h3', {}, group), ...list.map((p) => row(p, firstMark(p))));
+
+	const unattributed = elements.filter(
+		(p) => snap.applied[p.id] && !found.get(p.id) && here.includes(p)
+	);
 	const body = el(
 		'div',
 		{ class: 'body' },
 		el('h3', {}, 'Whole site'),
 		...(site.length ? site.map((p) => row(p)) : [el('div', { class: 'empty' }, 'None')]),
 		el('h3', {}, 'This page'),
-		here,
-		elsewhere
+		...(here.length
+			? here.map((p) => row(p, firstMark(p)))
+			: [el('div', { class: 'empty' }, 'None')]),
+		details
 	);
+	if (unattributed.length)
+		console.info(
+			'[review] on but no visible change here:',
+			unattributed.map((p) => p.id)
+		);
 
 	const hideMarks = el('button', { type: 'button', class: 'btn' }, 'Marks');
 	hideMarks.setAttribute('aria-pressed', String(pref.get('marks') !== '0'));
@@ -350,65 +463,39 @@ function mountPanel(root: ShadowRoot) {
 		document.documentElement.toggleAttribute('data-proposals-hide-marks', !visible);
 	});
 	const allOn = el('button', { type: 'button', class: 'btn' }, 'All on');
-	allOn.addEventListener('click', async () => {
-		await api.save({
+	allOn.addEventListener('click', () =>
+		save({
 			choices: Object.fromEntries(
-				proposals.map((p) => [p.id, state.choices[p.id] ?? firstVariant(p)])
+				snap.proposals.map((p) => [p.id, snap.choices[p.id] ?? firstVariant(p)])
 			)
-		});
-		location.reload();
-	});
+		})
+	);
 	const allOff = el('button', { type: 'button', class: 'btn' }, 'All off');
-	allOff.addEventListener('click', async () => {
-		await api.save({ choices: {} });
-		location.reload();
-	});
+	allOff.addEventListener('click', () => save({ choices: {} }));
 
-	const presets = state.presets ?? {};
+	const presets = snap.presets ?? {};
 	const select = el('select', { title: 'Saved combinations' });
 	select.append(
 		el('option', { value: '' }, 'Presets…'),
 		...Object.keys(presets).map((name) => el('option', { value: name }, name))
 	);
-	select.addEventListener('change', async () => {
-		if (!select.value) return;
-		await api.save({ choices: presets[select.value] });
-		location.reload();
+	select.addEventListener('change', () => {
+		if (select.value) void save({ choices: presets[select.value] });
 	});
-	const save = el('button', { type: 'button', class: 'btn' }, 'Save as…');
-	save.addEventListener('click', async () => {
+	const saveAs = el('button', { type: 'button', class: 'btn' }, 'Save as…');
+	saveAs.addEventListener('click', () => {
 		const name = prompt('Name of this combination');
-		if (!name) return;
-		await api.save({ presets: { ...presets, [name]: state.choices } });
-		location.reload();
+		if (name) void save({ presets: { ...presets, [name]: snap.choices } });
 	});
 
-	panel.append(head, body, el('div', { class: 'foot' }, hideMarks, allOn, allOff, select, save));
-
-	/** Splits the element proposals between this page (those with a mark) and the others. */
-	const refresh = (final: boolean) => {
-		const onPage = proposals.filter((p) => p.scope === 'element' && found.get(p.id));
-		const others = proposals.filter((p) => p.scope === 'element' && !found.get(p.id));
-		const firstMark = (p: Proposal) =>
-			[...marks].find(([, list]) => list.some((m) => m.proposal.id === p.id))?.[0];
-		here.replaceChildren(
-			...onPage.map((p) => row(p, firstMark(p))),
-			...(onPage.length
-				? []
-				: [el('div', { class: 'empty' }, final ? 'None' : 'Comparing renders…')])
-		);
-		const details = el('details', {}, el('summary', {}, `Other pages (${others.length})`));
-		for (const [group, list] of Map.groupBy(others, (p) => p.group))
-			details.append(el('h3', {}, group), ...list.map((p) => row(p)));
-		elsewhere.replaceChildren(details);
-		count.textContent = `${onCount}/${proposals.length} on · ${onPage.length} here`;
-	};
-	refresh(false);
-	return { refresh };
+	const on = Object.keys(snap.applied).length;
+	const out = snap.conflicts.length ? ` · ${snap.conflicts.length} out` : '';
+	count.textContent = `${on}/${snap.proposals.length} on · ${here.length} here${out}`;
+	panel.append(head, body, el('div', { class: 'foot' }, hideMarks, allOn, allOff, select, saveAs));
 }
 
 async function start() {
-	state = await api.state();
+	snap = await api.state();
 	document.head.append(el('style', {}, MARK_CSS));
 	if (pref.get('marks') === '0')
 		document.documentElement.setAttribute('data-proposals-hide-marks', '');
@@ -418,30 +505,21 @@ async function start() {
 	const root = host.attachShadow({ mode: 'open' });
 	root.append(el('style', {}, CSS));
 	document.body.append(host);
-
-	const used = JSON.parse(
-		document.getElementById('proposals-used')?.textContent ?? '[]'
-	) as string[];
-	for (const id of used)
-		if (!byId.has(id)) console.warn(`[proposals] ${id} is in the code but not in src/proposals.ts`);
-
-	const panel = mountPanel(root);
 	mountChip(root);
-	// Islands render their markup after the page: their anchors show up later. Throttled, not
-	// debounced: some pages change the DOM without pause (status, timers).
+
+	// Islands render their markup after the page: anchors inside them show up later.
 	let scheduled = false;
 	new MutationObserver(() => {
 		if (scheduled) return;
 		scheduled = true;
 		window.setTimeout(() => {
 			scheduled = false;
-			if (markAnchors()) panel.refresh(true);
+			markAnchors();
 		}, 300);
 	}).observe(document.body, { childList: true, subtree: true });
-	markAnchors();
-	await markRenders(used);
-	markAnchors();
-	panel.refresh(true);
+
+	await markPage();
+	mountPanel(root);
 
 	addEventListener('keydown', (event) => {
 		if (event.altKey && event.shiftKey && event.code === 'KeyP') {
@@ -451,4 +529,4 @@ async function start() {
 	});
 }
 
-start().catch((error: Error) => console.error('[proposals]', error));
+start().catch((error: Error) => console.error('[review]', error));

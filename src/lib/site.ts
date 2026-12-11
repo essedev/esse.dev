@@ -1,7 +1,5 @@
-import { getCollection, type CollectionEntry } from 'astro:content';
+import { getEntry, type CollectionEntry } from 'astro:content';
 import { languageCodes } from './config';
-import { variantsOf } from './content';
-import { pickVariant } from './proposals';
 
 /**
  * The site texts per language, from the `site` collection (`src/content.config.ts`). The
@@ -17,12 +15,10 @@ export type Translate = (key: UiKey) => string;
 
 /** The site texts of one language. */
 export async function getSite(lang: string): Promise<SiteText> {
-	const entries = await getCollection('site');
-	const entry = entries.find((e) => e.id === lang);
+	const entry = await getEntry('site', lang);
 	if (!entry)
 		throw new Error(`content/site/${lang}.json mancante (lingue: ${languageCodes.join(', ')})`);
-	// A proposal under review can bring its own copy of the texts (`it.p20.json`, DECISIONS #50).
-	return pickVariant(entry, variantsOf(entries, lang)).data;
+	return entry.data;
 }
 
 /** A translator for a language: `const t = await translator('it'); t('back')`. */

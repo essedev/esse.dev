@@ -1,0 +1,281 @@
+/**
+ * `pnpm review`: the review mode's commands (DECISIONS #50). A review is a base commit and a
+ * branch per proposal variant; two worktrees next to the repo serve the base and the view,
+ * a third is where proposals are written.
+ *
+ *   pnpm review start <name>       worktrees and dev servers (view :4322, base :4323)
+ *   pnpm review stop               stops the two dev servers
+ *   pnpm review list               proposals, what is on, what is out
+ *   pnpm review edit p23-a [--on p19-a]  the author worktree on a variant's branch
+ *   pnpm review resolve p6-a p60-a the branch that joins variants touching the same lines
+ *   pnpm review accept p23 [b]     the variant's commits onto main, its branches deleted
+ *   pnpm review drop p23           its branches deleted
+ *   pnpm review sync               every branch rebased on main, the base moved there
+ */
+import { spawnSync } from 'node:child_process';
+import { existsSync, readFileSync, symlinkSync, writeFileSync } from 'node:fs';
+import { join, resolve } from 'node:path';
+import {
+	baseOf,
+	compose,
+	ensureReview,
+	git,
+	listProposals,
+	readState,
+	repoRoot,
+	setBase,
+	worktreeDir,
+	writeState
+} from '../integrations/proposals/git.ts';
+
+const PORTS = { view: Number(process.env.REVIEW_PORT ?? 4322), base: 0 };
+PORTS.base = PORTS.view + 1;
+
+const root = repoRoot(process.cwd());
+const currentFile = join(
+	resolve(root, git(root, ['rev-parse', '--git-common-dir'])),
+	'review',
+	'current'
+);
+const [command, ...args] = process.argv.slice(2);
+
+function fail(message: string): never {
+	console.error(message);
+	process.exit(1);
+}
+
+function current(): string {
+	if (!existsSync(currentFile)) fail('No review started: pnpm review start <name>');
+	return readFileSync(currentFile, 'utf8').trim();
+}
+
+const run = (cwd: string, cmd: string, cmdArgs: string[]) => {
+	const result = spawnSync(cmd, cmdArgs, { cwd, stdio: 'inherit' });
+	if (result.status !== 0) fail(`${cmd} ${cmdArgs.join(' ')} failed in ${cwd}`);
+};
+
+/** A worktree of the review on a commit, with its dependencies and the local secrets. */
+function ensureWorktree(role: 'view' | 'base' | 'author', commit: string) {
+	const dir = worktreeDir(root, role);
+	if (!existsSync(dir)) git(root, ['worktree', 'add', '--detach', dir, commit]);
+	if (!existsSync(join(dir, 'node_modules')))
+		run(dir, 'pnpm', ['install', '--frozen-lockfile', '--prefer-offline']);
+	const secrets = join(root, '.dev.vars');
+	if (existsSync(secrets) && !existsSync(join(dir, '.dev.vars')))
+		symlinkSync(secrets, join(dir, '.dev.vars'));
+	return dir;
+}
+
+async function waitFor(url: string) {
+	for (let i = 0; i < 120; i++) {
+		try {
+			if ((await fetch(url)).status < 500) return;
+		} catch {
+			// Not listening yet.
+		}
+		await new Promise((r) => setTimeout(r, 500));
+	}
+	fail(`${url} did not answer in a minute: pnpm exec astro dev logs, in its worktree`);
+}
+
+async function start(name: string) {
+	if (!name) fail('pnpm review start <name>');
+	const base = ensureReview(root, name);
+	writeFileSync(currentFile, `${name}\n`);
+	const baseDir = ensureWorktree('base', base);
+	git(baseDir, ['checkout', '--quiet', '--detach', base]);
+	const viewDir = ensureWorktree('view', base);
+	const baseUrl = `http://localhost:${PORTS.base}`;
+	for (const [dir, role] of [
+		[baseDir, 'base'],
+		[viewDir, 'view']
+	] as const) {
+		writeFileSync(join(dir, '.review.json'), JSON.stringify({ review: name, role, baseUrl }));
+		run(dir, 'pnpm', ['exec', 'astro', 'dev', '--port', String(PORTS[role])]);
+	}
+	await waitFor(`${baseUrl}/`);
+	await waitFor(`http://localhost:${PORTS.view}/`);
+	console.log(`Review "${name}": http://localhost:${PORTS.view} (base on ${baseUrl})`);
+}
+
+function stop() {
+	for (const role of ['view', 'base'] as const) {
+		const dir = worktreeDir(root, role);
+		if (existsSync(dir))
+			spawnSync('pnpm', ['exec', 'astro', 'dev', 'stop'], { cwd: dir, stdio: 'inherit' });
+	}
+}
+
+function list() {
+	const review = current();
+	const state = readState(root, review);
+	const view = compose(root, review, state.choices);
+	console.log(`Review "${review}", base ${baseOf(root, review).slice(0, 7)}`);
+	for (const p of listProposals(root, review)) {
+		const on = view.applied[p.id];
+		const letters = Object.keys(p.variants).join('/');
+		const needs = p.requires.length ? ` requires ${p.requires.join(', ')}` : '';
+		console.log(`${on ? `[${on}]` : '[ ]'} ${p.id} (${letters}) ${p.title}${needs}`);
+	}
+	for (const c of view.conflicts)
+		console.log(
+			`OUT ${c.id}-${c.letter}: same lines as ${c.with.join(', ')} in ${c.files.join(', ')}`
+		);
+}
+
+const branchOf = (review: string, name: string) => `review/${review}/${name}`;
+const exists = (ref: string) => {
+	try {
+		git(root, ['rev-parse', '--verify', '--quiet', ref]);
+		return true;
+	} catch {
+		return false;
+	}
+};
+
+function edit(name: string, on?: string) {
+	const review = current();
+	if (!/^p\d+-[a-z]$/.test(name ?? '')) fail('pnpm review edit p23-a [--on p19-a]');
+	const branch = branchOf(review, name);
+	const dir = ensureWorktree('author', baseOf(root, review));
+	if (git(dir, ['status', '--porcelain']))
+		fail(`${dir} has uncommitted changes: commit or discard them first`);
+	if (!exists(branch)) {
+		const from = on ? branchOf(review, on) : baseOf(root, review);
+		if (on && !exists(from)) fail(`${from} does not exist`);
+		git(dir, ['checkout', '--quiet', '-b', branch, from]);
+	} else git(dir, ['checkout', '--quiet', branch]);
+	console.log(`${dir} is on ${branch}. Commit there; the first commit's message is the proposal:
+  ${name.split('-')[0]}: <title>
+
+  <body>
+
+  Proposal-Group: <area>
+  Proposal-Scope: element | site
+  Proposal-Why: <the problem>
+  Proposal-From: <who found it>
+  Proposal-Variant: <what this variant does>
+  Proposal-Anchor: <CSS selector, for a change the markup does not show>`);
+}
+
+function resolveConflict(names: string[]) {
+	const review = current();
+	if (names.length < 2) fail('pnpm review resolve p6-a p60-a');
+	const sorted = [...names].sort();
+	const branch = branchOf(review, sorted.join('+'));
+	const dir = ensureWorktree('author', baseOf(root, review));
+	if (git(dir, ['status', '--porcelain'])) fail(`${dir} has uncommitted changes`);
+	git(dir, ['checkout', '--quiet', '-B', branch, branchOf(review, sorted[0])]);
+	const merge = spawnSync(
+		'git',
+		['merge', '--no-ff', '--no-edit', ...sorted.slice(1).map((n) => branchOf(review, n))],
+		{ cwd: dir, stdio: 'inherit' }
+	);
+	console.log(
+		merge.status === 0
+			? `${branch} merged without conflicts: nothing to resolve.`
+			: `Resolve the conflicts in ${dir}, then: git add -A && git commit --no-edit`
+	);
+}
+
+function removeProposal(review: string, id: string) {
+	for (const ref of git(root, [
+		'for-each-ref',
+		'--format=%(refname:short)',
+		`refs/heads/review/${review}/`
+	]).split('\n')) {
+		const name = ref.split('/').at(-1) ?? '';
+		if (name.split('+').some((part) => part.startsWith(`${id}-`))) git(root, ['branch', '-D', ref]);
+	}
+	const state = readState(root, review);
+	delete state.choices[id];
+	for (const preset of Object.values(state.presets)) delete preset[id];
+	writeState(root, review, state);
+}
+
+function accept(id: string, letter = 'a') {
+	const review = current();
+	const branch = branchOf(review, `${id}-${letter}`);
+	if (!exists(branch)) fail(`${branch} does not exist`);
+	if (git(root, ['branch', '--show-current']) !== 'main') fail(`${root} is not on main`);
+	if (git(root, ['status', '--porcelain', '--untracked-files=no']))
+		fail(`${root} has uncommitted changes`);
+	run(root, 'git', ['cherry-pick', `${baseOf(root, review)}..${branch}`]);
+	removeProposal(review, id);
+	console.log(`${id}-${letter} is on main. pnpm review sync moves the other proposals onto it.`);
+}
+
+function sync() {
+	const review = current();
+	const oldBase = baseOf(root, review);
+	const newBase = git(root, ['rev-parse', 'main']);
+	if (oldBase === newBase) return console.log('The base is main already.');
+	const dir = ensureWorktree('author', oldBase);
+	if (git(dir, ['status', '--porcelain'])) fail(`${dir} has uncommitted changes`);
+	const proposals = listProposals(root, review);
+	const tips = new Map<string, { old: string; now: string }>();
+	const refs = git(root, [
+		'for-each-ref',
+		'--format=%(refname:short) %(objectname)',
+		`refs/heads/review/${review}/`
+	])
+		.split('\n')
+		.filter(Boolean)
+		.map((line) => line.split(' '));
+	// Required proposals first, so a branch grown on another moves onto its new tip.
+	const order = (ref: string) => {
+		const id = ref.split('/').at(-1)!.split('-')[0];
+		return proposals.find((p) => p.id === id)?.requires.length ?? 99;
+	};
+	for (const [ref, oid] of refs.sort((a, b) => order(a[0]) - order(b[0]))) {
+		const id = ref.split('/').at(-1)!.split('-')[0];
+		const requires = proposals.find((p) => p.id === id)?.requires ?? [];
+		const parent = [...tips.entries()].find(([r]) =>
+			requires.some((req) => r.endsWith(`/${req}-a`))
+		);
+		const [onto, upstream] = parent ? [parent[1].now, parent[1].old] : [newBase, oldBase];
+		const result = spawnSync('git', ['rebase', '--quiet', '--onto', onto, upstream, ref], {
+			cwd: dir,
+			stdio: 'inherit'
+		});
+		if (result.status !== 0) {
+			spawnSync('git', ['rebase', '--abort'], { cwd: dir });
+			fail(`${ref} does not rebase cleanly on main: rebase it by hand in ${dir}, then sync again`);
+		}
+		tips.set(ref, { old: oid, now: git(root, ['rev-parse', ref]) });
+	}
+	git(dir, ['checkout', '--quiet', '--detach', newBase]);
+	setBase(root, review, newBase);
+	const baseDir = worktreeDir(root, 'base');
+	if (existsSync(baseDir)) git(baseDir, ['checkout', '--quiet', '--detach', newBase]);
+	console.log(`Base moved to ${newBase.slice(0, 7)}; reload the view to recompose it.`);
+}
+
+switch (command) {
+	case 'start':
+		await start(args[0]);
+		break;
+	case 'stop':
+		stop();
+		break;
+	case 'list':
+		list();
+		break;
+	case 'edit':
+		edit(args[0], args[1] === '--on' ? args[2] : undefined);
+		break;
+	case 'resolve':
+		resolveConflict(args);
+		break;
+	case 'accept':
+		accept(args[0], args[1]);
+		break;
+	case 'drop':
+		removeProposal(current(), args[0]);
+		break;
+	case 'sync':
+		sync();
+		break;
+	default:
+		fail(readFileSync(new URL(import.meta.url), 'utf8').split('*/')[0]);
+}

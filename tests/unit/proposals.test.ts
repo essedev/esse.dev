@@ -1,92 +1,125 @@
+import { execFileSync } from 'node:child_process';
 import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { lcsPairs, wordDiff } from '../../integrations/proposals/diff';
 import {
-	chosen,
-	effectiveChoices,
-	parseVariantKey,
-	pickVariant,
-	proposalTokens,
-	resetUsed,
-	usedProposals
-} from '../../src/lib/proposals';
-import { proposals } from '../../src/proposals';
+	compose,
+	ensureReview,
+	git,
+	listProposals,
+	parseResolutionName,
+	parseTrailers,
+	parseVariantName
+} from '../../integrations/proposals/git';
 
-describe('parseVariantKey', () => {
-	it('reads a proposal without a letter as its variant a', () => {
-		expect(parseVariantKey('it.p23')).toEqual({ base: 'it', proposal: 'p23', variant: 'a' });
+describe('branch names', () => {
+	it('reads a variant branch', () => {
+		expect(parseVariantName('p23-b')).toEqual({ id: 'p23', letter: 'b' });
+		expect(parseVariantName('p23')).toBeNull();
 	});
 
-	it('reads the letter of another variant', () => {
-		expect(parseVariantKey('en.p7-b')).toEqual({ base: 'en', proposal: 'p7', variant: 'b' });
-	});
-
-	it('leaves an original alone', () => {
-		expect(parseVariantKey('it')).toBeNull();
-		expect(parseVariantKey('it.draft')).toBeNull();
+	it('reads a resolution branch as the variants it joins', () => {
+		expect(parseResolutionName('p6-a+p60-a')).toEqual(['p6-a', 'p60-a']);
+		expect(parseResolutionName('p6-a')).toBeNull();
 	});
 });
 
-describe('effectiveChoices', () => {
-	it('puts the override on top of the saved choices', () => {
-		expect(
-			effectiveChoices({ choices: { p1: 'a', p2: 'b' }, override: { p1: null, p3: 'a' } })
-		).toEqual({ p2: 'b', p3: 'a' });
+describe('parseTrailers', () => {
+	it('reads the last paragraph of a commit message', () => {
+		const message =
+			'p7: The email opens the mail app\n\nBody.\n\nProposal-Group: Home\nProposal-Scope: element';
+		expect(parseTrailers(message)).toEqual({
+			'Proposal-Group': 'Home',
+			'Proposal-Scope': 'element'
+		});
 	});
 });
 
-// The state file is read from the working directory, as the dev server does from the repo root.
-describe('choices from the state file', () => {
-	const cwd = process.cwd();
-	let dir: string;
-	beforeEach(() => {
-		dir = mkdtempSync(join(tmpdir(), 'proposals-'));
-		process.chdir(dir);
-		resetUsed();
-	});
-	afterEach(() => {
-		process.chdir(cwd);
-		rmSync(dir, { recursive: true });
-	});
-	const save = (state: object) => writeFileSync('.proposals.json', JSON.stringify(state));
+// A real repository in a temp dir: the composition is git's merge, not a model of it.
+describe('compose', () => {
+	let repo: string;
+	const write = (file: string, text: string) => writeFileSync(join(repo, file), text);
+	const commit = (message: string) => {
+		git(repo, ['add', '-A']);
+		git(repo, ['commit', '--quiet', '-m', message]);
+	};
+	const branch = (name: string, from: string, file: string, text: string, trailers = '') => {
+		git(repo, ['checkout', '--quiet', '-b', `review/r/${name}`, from]);
+		write(file, text);
+		commit(`${name.split('+')[0].split('-')[0]}: change ${name}\n\n${trailers}`);
+	};
+	const read = (commitish: string, file: string) => git(repo, ['show', `${commitish}:${file}`]);
 
-	it('shows the originals without a state file', () => {
-		expect(chosen('p1')).toBeNull();
-		expect(proposalTokens()).toBeUndefined();
+	beforeAll(() => {
+		repo = mkdtempSync(join(tmpdir(), 'review-'));
+		git(repo, ['init', '--quiet', '-b', 'main']);
+		git(repo, ['config', 'user.email', 'test@example.com']);
+		git(repo, ['config', 'user.name', 'Test']);
+		write('a.txt', 'one\ntwo\nthree\nfour\nfive\nsix\nseven\n');
+		write('b.txt', 'b\n');
+		commit('base');
+		ensureReview(repo, 'r');
+		branch('p1-a', 'main', 'b.txt', 'b by p1\n', 'Proposal-Group: Home\nProposal-Variant: first');
+		branch('p1-b', 'main', 'b.txt', 'b by p1 b\n', 'Proposal-Variant: second');
+		branch('p2-a', 'main', 'a.txt', 'one\nTWO\nthree\nfour\nfive\nsix\nseven\n');
+		branch('p3-a', 'main', 'a.txt', 'one\ntwo by p3\nthree\nfour\nfive\nsix\nseven\n');
+		// p4 is grown on p2: it requires it.
+		branch('p4-a', 'review/r/p2-a', 'a.txt', 'one\nTWO\nthree\nfour\nfive\nsix\nSEVEN\n');
+		git(repo, ['checkout', '--quiet', 'main']);
+	});
+	afterAll(() => rmSync(repo, { recursive: true }));
+
+	it('reads proposals, variants and requirements from the branches', () => {
+		const proposals = listProposals(repo, 'r');
+		expect(proposals.map((p) => p.id)).toEqual(['p1', 'p2', 'p3', 'p4']);
+		const p1 = proposals[0];
+		expect(Object.keys(p1.variants)).toEqual(['a', 'b']);
+		expect(p1.group).toBe('Home');
+		expect(p1.variants.b.description).toBe('second');
+		expect(proposals[3].requires).toEqual(['p2']);
 	});
 
-	it('picks the variant that is on, and records every proposal it asked', () => {
-		save({ choices: { p2: 'b' } });
-		const variants = [
-			{ proposal: 'p1', variant: 'a', value: 'p1a' },
-			{ proposal: 'p2', variant: 'a', value: 'p2a' },
-			{ proposal: 'p2', variant: 'b', value: 'p2b' }
-		];
-		expect(pickVariant('original', variants)).toBe('p2b');
-		expect(usedProposals()).toEqual(['p1', 'p2']);
+	it('merges the chosen variants, each alone or together', () => {
+		const view = compose(repo, 'r', { p1: 'b', p2: 'a' });
+		expect(view.conflicts).toEqual([]);
+		expect(read(view.commit, 'b.txt')).toBe('b by p1 b');
+		expect(read(view.commit, 'a.txt')).toContain('TWO');
 	});
 
-	it('names each proposal on and its variant for the styles', () => {
-		save({ choices: { p19: 'b' }, override: { p57: 'a' } });
-		expect(proposalTokens()).toBe('p19 p19-b p57 p57-a');
+	it('brings in a required proposal', () => {
+		const view = compose(repo, 'r', { p4: 'a' });
+		expect(view.applied).toEqual({ p2: 'a', p4: 'a' });
+		expect(read(view.commit, 'a.txt')).toContain('SEVEN');
 	});
 
-	it('fails on a broken state file instead of showing the originals', () => {
-		writeFileSync('.proposals.json', '{ broken');
-		expect(() => chosen('p1')).toThrow();
+	it('leaves out a proposal that meets another on the same lines, and says why', () => {
+		const view = compose(repo, 'r', { p2: 'a', p3: 'a' });
+		expect(view.applied).toEqual({ p2: 'a' });
+		expect(view.conflicts).toEqual([{ id: 'p3', letter: 'a', with: ['p2'], files: ['a.txt'] }]);
 	});
-});
 
-describe('the registry', () => {
-	it('has unique ids, each with at least variant a', () => {
-		const ids = proposals.map((p) => p.id);
-		expect(new Set(ids).size).toBe(ids.length);
-		for (const p of proposals) {
-			expect(p.id).toMatch(/^p\d+$/);
-			expect(Object.keys(p.variants)).toContain('a');
-		}
+	it('joins them through their resolution branch once it exists', () => {
+		branch(
+			'p2-a+p3-a',
+			'review/r/p2-a',
+			'a.txt',
+			'one\nTWO by p3\nthree\nfour\nfive\nsix\nseven\n'
+		);
+		git(repo, ['checkout', '--quiet', 'main']);
+		const view = compose(repo, 'r', { p2: 'a', p3: 'a' });
+		expect(view.conflicts).toEqual([]);
+		expect(read(view.commit, 'a.txt')).toContain('TWO by p3');
+		// Each alone still applies on its own.
+		expect(read(compose(repo, 'r', { p3: 'a' }).commit, 'a.txt')).toContain('two by p3');
+	});
+
+	it('does not touch the checked-out files', () => {
+		compose(repo, 'r', { p1: 'a' });
+		expect(execFileSync('git', ['status', '--porcelain'], { cwd: repo, encoding: 'utf8' })).toBe(
+			''
+		);
 	});
 });
 

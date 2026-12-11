@@ -110,14 +110,16 @@ Secrets in `.dev.vars` (excluded from git, template in `.dev.vars.example`), rea
 
 ## Proposals under review
 
-- A change to judge on the page before deciding is a proposal (DECISIONS #50): an entry in
-  `src/proposals.ts` and its id in the code, `chosen('p23')` in a page or component, a file
-  `<lang>.p23.md` (`.p23-b` for variant b) next to the content, a style under
-  `:root[data-proposals~='p23']`, `isOn('p23')` in a client script. `pnpm dev` shows the
-  overlay; a build always renders the original. A content variant is a full copy of its
-  file and keeps its slug.
-- Accepting one: keep the variant, remove the branch, the copy or the selector and the entry;
-  `rg -n "p23\b"` finds them in the code, `rg --files | rg "\.p23"` the content copies. Dropping one: delete them.
+- A change to judge on the page before deciding is a proposal (DECISIONS #50): a branch per
+  variant, written as plain code. `pnpm review start <name>` serves the review (view on
+  :4322 with the overlay, base on :4323); `pnpm review edit p23-a` puts the author worktree
+  (`../esse.dev-review/author`) on that branch, with the commit format printed. `--on p19-a`
+  grows it on another proposal, which it then requires.
+- A proposal out of the view because it changes the same lines as another: `pnpm review
+resolve p6-a p60-a`, resolve the conflict once in the author worktree, commit.
+- `pnpm review accept p23 [b]` cherry-picks onto main (clean, on main); then `pnpm review
+sync` rebases the others. Never commit in the view or base worktrees: the overlay checks
+  out over them.
 
 ## i18n and routing
 

@@ -1,26 +1,43 @@
 /**
- * The review mode of the proposals (DECISIONS #50), as an Astro integration. In `pnpm dev` it
- * adds the overlay to every page, a middleware that tells the overlay which proposals the page
- * asked, and the `/__proposals` endpoint that saves the choices and renders a page with one
- * proposal forced on or off. A build only warns about the proposals still open.
+ * The review mode (DECISIONS #50), as an Astro integration. It does nothing unless the dev
+ * server runs in a review worktree started by `pnpm review start`, which writes
+ * `.review.json` there. In the view worktree it adds the overlay to every page and the
+ * `/__proposals` endpoint, which composes the chosen proposals and checks the result out;
+ * the base worktree serves the original to compare with.
  */
 import type { AstroIntegration } from 'astro';
-import { readFileSync, writeFileSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
 import type { IncomingMessage, ServerResponse } from 'node:http';
-import { STATE_FILE, type ProposalState } from '../../src/lib/proposals';
-import { proposals } from '../../src/proposals';
+import { join } from 'node:path';
+import {
+	checkout,
+	worktreeDir,
+	compose,
+	listProposals,
+	readState,
+	repoRoot,
+	writeState,
+	type Choices,
+	type ReviewState
+} from './git.ts';
 
-const readState = (): ProposalState => {
-	try {
-		return JSON.parse(readFileSync(STATE_FILE, 'utf8')) as ProposalState;
-	} catch (error) {
-		if ((error as NodeJS.ErrnoException).code === 'ENOENT') return { choices: {} };
-		throw error;
-	}
+// Vite is not a direct dependency: its dev server's type comes from Astro's hook.
+type ViteDevServer = Parameters<
+	NonNullable<AstroIntegration['hooks']['astro:server:setup']>
+>[0]['server'];
+
+/** What `pnpm review start` writes in a review worktree. */
+export interface ReviewConfig {
+	review: string;
+	role: 'view' | 'base';
+	/** The base worktree's dev server, for the view to compare with. */
+	baseUrl: string;
+}
+
+const readConfig = (): ReviewConfig | null => {
+	const path = join(process.cwd(), '.review.json');
+	return existsSync(path) ? (JSON.parse(readFileSync(path, 'utf8')) as ReviewConfig) : null;
 };
-
-const writeState = (state: ProposalState) =>
-	writeFileSync(STATE_FILE, `${JSON.stringify(state, null, '\t')}\n`);
 
 const readBody = async (req: IncomingMessage) => {
 	let body = '';
@@ -34,80 +51,104 @@ const send = (res: ServerResponse, status: number, body: string, type = 'applica
 	res.end(body);
 };
 
-// One render at a time: the override lives in the shared state file for its length.
-let rendering: Promise<unknown> = Promise.resolve();
-
-/**
- * The page at `path`, rendered by this dev server with one proposal forced to a variant, or
- * off with an empty one. The overlay compares it with the page as it is.
- */
-async function renderWith(origin: string, path: string, id: string, variant: string | null) {
-	const run = rendering.then(async () => {
-		const saved = readState();
-		writeState({ ...saved, override: { [id]: variant } });
-		try {
-			const response = await fetch(new URL(path, origin), { headers: { accept: 'text/html' } });
-			return await response.text();
-		} finally {
-			writeState(saved);
+/** Resolves once the watcher has been quiet for a while: Astro has taken the new files in. */
+function settled(server: ViteDevServer, quiet = 300, max = 5000) {
+	return new Promise<void>((done) => {
+		let timer = setTimeout(finish, quiet);
+		const limit = setTimeout(finish, max);
+		const bump = () => {
+			clearTimeout(timer);
+			timer = setTimeout(finish, quiet);
+		};
+		server.watcher.on('all', bump);
+		function finish() {
+			clearTimeout(timer);
+			clearTimeout(limit);
+			server.watcher.off('all', bump);
+			done();
 		}
 	});
-	rendering = run.catch(() => undefined);
-	return run;
 }
 
-async function handle(req: IncomingMessage, res: ServerResponse) {
-	const url = new URL(req.url ?? '/', `http://${req.headers.host}`);
-	if (url.pathname === '/state' && req.method === 'GET')
-		return send(res, 200, JSON.stringify(readState()));
-	if (url.pathname === '/state' && req.method === 'POST') {
-		const next = (await readBody(req)) as Partial<ProposalState>;
-		const state = { ...readState(), ...next };
-		delete state.override;
-		writeState(state);
-		return send(res, 200, JSON.stringify(state));
-	}
-	if (url.pathname === '/render' && req.method === 'GET') {
-		const path = url.searchParams.get('path');
-		const id = url.searchParams.get('id');
-		if (!path?.startsWith('/') || !id) return send(res, 400, '{"error":"path and id"}');
-		const html = await renderWith(
-			`http://${req.headers.host}`,
-			path,
-			id,
-			url.searchParams.get('variant') || null
-		);
-		return send(res, 200, html, 'text/html');
-	}
-	send(res, 404, '{"error":"not found"}');
+/** The view's state for the overlay: proposals, choices, what made it in and what did not. */
+function snapshot(root: string, config: ReviewConfig, extra: object = {}) {
+	const state = readState(root, config.review);
+	return {
+		review: config.review,
+		cwd: process.cwd(),
+		baseCwd: worktreeDir(root, 'base'),
+		proposals: listProposals(root, config.review),
+		...state,
+		...extra
+	};
 }
 
-/** The proposals' review mode: the overlay in `pnpm dev`, a warning in a build. */
-export default function proposalsIntegration(): AstroIntegration {
+function endpoint(server: ViteDevServer, config: ReviewConfig) {
+	const root = repoRoot(process.cwd());
+	// One composition at a time: each checks out over the previous one.
+	let queue: Promise<unknown> = Promise.resolve();
+
+	const apply = (choices: Choices) => {
+		const run = queue.then(async () => {
+			const view = compose(root, config.review, choices);
+			const wait = settled(server);
+			checkout(process.cwd(), view.commit);
+			await wait;
+			return view;
+		});
+		queue = run.catch(() => undefined);
+		return run;
+	};
+
+	return async (req: IncomingMessage, res: ServerResponse) => {
+		const url = new URL(req.url ?? '/', `http://${req.headers.host}`);
+		if (url.pathname === '/state' && req.method === 'GET') {
+			const state = readState(root, config.review);
+			const view = compose(root, config.review, state.choices);
+			return send(res, 200, JSON.stringify(snapshot(root, config, view)));
+		}
+		if (url.pathname === '/state' && req.method === 'POST') {
+			const next = (await readBody(req)) as Partial<ReviewState>;
+			const state = { ...readState(root, config.review), ...next };
+			writeState(root, config.review, state);
+			const view = await apply(state.choices);
+			return send(res, 200, JSON.stringify(snapshot(root, config, view)));
+		}
+		if (url.pathname === '/base' && req.method === 'GET') {
+			const path = url.searchParams.get('path');
+			if (!path?.startsWith('/')) return send(res, 400, '{"error":"path"}');
+			const response = await fetch(new URL(path, config.baseUrl), {
+				headers: { accept: 'text/html' }
+			});
+			return send(res, response.status, await response.text(), 'text/html');
+		}
+		send(res, 404, '{"error":"not found"}');
+	};
+}
+
+/** The review mode: the overlay in a review's view worktree, nothing anywhere else. */
+export default function reviewIntegration(): AstroIntegration {
+	const config = readConfig();
 	return {
 		name: 'proposals',
 		hooks: {
-			'astro:config:setup': ({ command, addMiddleware, injectScript }) => {
-				if (command !== 'dev') return;
-				addMiddleware({
-					entrypoint: new URL('./middleware.ts', import.meta.url),
-					order: 'pre'
-				});
+			'astro:config:setup': ({ command, injectScript }) => {
+				if (command !== 'dev' || config?.role !== 'view') return;
 				injectScript('page', `import '/integrations/proposals/overlay.ts';`);
 			},
 			'astro:server:setup': ({ server, logger }) => {
+				if (config?.role !== 'view') return;
+				const handle = endpoint(server, config);
+				// On start the worktree shows the saved choices, whatever was checked out before.
+				const root = repoRoot(process.cwd());
+				const view = compose(root, config.review, readState(root, config.review).choices);
+				checkout(process.cwd(), view.commit);
 				server.middlewares.use('/__proposals', (req, res) => {
 					handle(req, res).catch((error: Error) => {
 						logger.error(`/__proposals${req.url}: ${error.stack ?? error.message}`);
 						send(res, 500, JSON.stringify({ error: error.message }));
 					});
 				});
-			},
-			'astro:build:done': ({ logger }) => {
-				if (proposals.length)
-					logger.warn(
-						`${proposals.length} proposals under review (${proposals.map((p) => p.id).join(', ')}): the build shows the originals.`
-					);
 			}
 		}
 	};

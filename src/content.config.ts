@@ -373,8 +373,6 @@ const site = defineCollection({
 					linkCopied: text,
 					commandCopied: text,
 					emailCopied: text,
-					/** The label of the button that copies the email next to its link. */
-					copyEmail: text,
 					agentPrivacyNote: text,
 					privacyUpdated: text,
 					changelogSite: text,

@@ -2,7 +2,6 @@ import { getCollection, type CollectionEntry } from 'astro:content';
 import { featured, languageCodes, tagIds } from './config';
 import { orderFeaturedFirst } from './featured';
 import type { FormerSlugMap, SlugMap } from './i18n';
-import { parseVariantKey, pickVariant, type Variant } from './proposals';
 
 /**
  * The only access to content for pages and endpoints. It joins the shared meta of each
@@ -76,46 +75,22 @@ type TextEntry =
 	| CollectionEntry<'nowTexts'>
 	| CollectionEntry<'changelogTexts'>;
 
-interface Joined<M, E> {
-	id: string;
-	meta: M;
-	texts: Record<string, E>;
-	/** The texts of proposals under review (`it.p23.md`), by language: only in `pnpm dev`. */
-	variants: Record<string, Variant<E>[]>;
-}
-
 function join<M extends object, E extends TextEntry>(
 	kind: string,
 	metas: { id: string; data: M }[],
 	texts: E[],
 	{ drafts = false }: { drafts?: boolean } = {}
-): Joined<M, E>[] {
-	const byId = new Map<string, Joined<M, E>>(
-		metas.map((m) => [m.id, { id: m.id, meta: m.data, texts: {}, variants: {} }])
+): { id: string; meta: M; texts: Record<string, E> }[] {
+	const byId = new Map(
+		metas.map((m) => [m.id, { id: m.id, meta: m.data, texts: {} as Record<string, E> }])
 	);
-	const variants: E[] = [];
 	for (const text of texts) {
 		const [id, lang] = text.id.split('/');
-		if (parseVariantKey(lang)) {
-			variants.push(text);
-			continue;
-		}
 		const item = byId.get(id);
 		if (!item) throw new Error(`${kind}/${id}/${lang}.md senza meta.json`);
 		if (!languageCodes.includes(lang))
 			throw new Error(`${kind}/${id}/${lang}.md: lingua sconosciuta`);
 		item.texts[lang] = text;
-	}
-	// A build never reads a proposal's text (DECISIONS #50).
-	for (const text of import.meta.env.DEV ? variants : []) {
-		const [id, key] = text.id.split('/');
-		const { base, proposal, variant } = parseVariantKey(key)!;
-		const original = byId.get(id)?.texts[base];
-		if (!original) throw new Error(`${kind}/${id}/${key}.md: no ${base}.md to be a variant of`);
-		// The routes come from the original's slug: a variant cannot move the page.
-		if ('slug' in original.data && 'slug' in text.data && original.data.slug !== text.data.slug)
-			throw new Error(`${kind}/${id}/${key}.md: a variant keeps the slug of ${base}.md`);
-		(byId.get(id)!.variants[base] ??= []).push({ proposal, variant, value: text });
 	}
 	// Without the `published` field (method, now, changelog) an entry is always published.
 	const published = [...byId.values()].filter(
@@ -256,10 +231,6 @@ function loadAll() {
 
 let cache: ReturnType<typeof loadAll> | null = null;
 
-// The text of an item in a language: the original, or the variant of a proposal that is on.
-const textOf = <M, E>(item: Joined<M, E>, lang: string): E =>
-	pickVariant(item.texts[lang], item.variants[lang] ?? []);
-
 function load() {
 	cache ??= loadAll();
 	return cache;
@@ -269,10 +240,7 @@ function load() {
 export async function getProjects(lang: string): Promise<Project[]> {
 	const { projects } = await load();
 	return projects
-		.map((p) => {
-			const entry = textOf(p, lang);
-			return { id: p.id, lang, meta: p.meta, text: entry.data, entry };
-		})
+		.map((p) => ({ id: p.id, lang, meta: p.meta, text: p.texts[lang].data, entry: p.texts[lang] }))
 		.sort(
 			(a, b) =>
 				b.meta.created.localeCompare(a.meta.created) || a.text.title.localeCompare(b.text.title)
@@ -283,10 +251,7 @@ export async function getProjects(lang: string): Promise<Project[]> {
 export async function getArticles(lang: string): Promise<Article[]> {
 	const { articles } = await load();
 	return articles
-		.map((a) => {
-			const entry = textOf(a, lang);
-			return { id: a.id, lang, meta: a.meta, text: entry.data, entry };
-		})
+		.map((a) => ({ id: a.id, lang, meta: a.meta, text: a.texts[lang].data, entry: a.texts[lang] }))
 		.sort((a, b) => b.meta.date.localeCompare(a.meta.date));
 }
 
@@ -300,10 +265,13 @@ export async function getShowcase(lang: string): Promise<Project[]> {
 export async function getMethod(lang: string): Promise<MethodEntry[]> {
 	const { method } = await load();
 	return method
-		.map((m) => {
-			const entry = textOf(m, lang);
-			return { id: m.id, lang, order: m.meta.order, text: entry.data, entry };
-		})
+		.map((m) => ({
+			id: m.id,
+			lang,
+			order: m.meta.order,
+			text: m.texts[lang].data,
+			entry: m.texts[lang]
+		}))
 		.sort((a, b) => a.order - b.order);
 }
 
@@ -317,8 +285,8 @@ export async function getNow(lang: string): Promise<NowEntry[]> {
 			lang,
 			date: n.meta.date,
 			project: n.meta.project ? byId.get(n.meta.project) : undefined,
-			title: textOf(n, lang).data.title,
-			entry: textOf(n, lang)
+			title: n.texts[lang].data.title,
+			entry: n.texts[lang]
 		}))
 		.sort((a, b) => b.date.localeCompare(a.date));
 }
@@ -370,15 +338,6 @@ export async function getWelcome(
 	return { page, projects };
 }
 
-/** The proposals' variants of a per-language entry (`it.p5` for `it`), in `pnpm dev` only. */
-export function variantsOf<E extends { id: string }>(entries: E[], lang: string): Variant<E>[] {
-	if (!import.meta.env.DEV) return [];
-	return entries.flatMap((e) => {
-		const key = parseVariantKey(e.id);
-		return key?.base === lang ? [{ proposal: key.proposal, variant: key.variant, value: e }] : [];
-	});
-}
-
 /** A single page (welcome, about, contact) in one language. */
 export async function getPage<C extends 'welcome' | 'about' | 'contact' | 'privacy'>(
 	collection: C,
@@ -387,7 +346,7 @@ export async function getPage<C extends 'welcome' | 'about' | 'contact' | 'priva
 	const entries = await getCollection(collection);
 	const entry = entries.find((e) => e.id === lang);
 	if (!entry) throw new Error(`pages/${collection}/${lang}.md mancante`);
-	return pickVariant(entry, variantsOf(entries, lang)) as CollectionEntry<C>;
+	return entry as CollectionEntry<C>;
 }
 
 /** The changelog in one language, most recent first. */
@@ -399,8 +358,8 @@ export async function getChangelog(lang: string): Promise<ChangelogEntry[]> {
 			lang,
 			date: c.meta.date,
 			area: c.meta.area,
-			title: textOf(c, lang).data.title,
-			entry: textOf(c, lang)
+			title: c.texts[lang].data.title,
+			entry: c.texts[lang]
 		}))
 		.sort((a, b) => b.date.localeCompare(a.date) || b.id.localeCompare(a.id));
 }

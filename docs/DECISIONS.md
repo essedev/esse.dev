@@ -697,20 +697,22 @@ the render scripts) and the portrait's background follow. From concept I
 with an indigo accent (the mark would change between themes), slate greys with violet only
 in the accent (E) and warm stone (F), both further from the dark theme's cool light.
 
-## #50 - Proposals under review live next to the original, toggled by a dev-only overlay
+## #50 - Proposals under review are git branches, composed into a view of the site
 
 **Status:** active, implemented
 
-A review produces many small changes to judge on the page, one by one and in combination.
-Each proposal has an id (`p23`) and its change sits beside the original: a branch on
-`chosen('p23')` in a page or component, a content file `<lang>.p23.md` (or `.p23-b` for a
-second variant) next to the text, a style under `:root[data-proposals~='p23']`. Only
-`pnpm dev` shows them, from the choices the overlay saves in `.proposals.json`; a build
-always renders the original and warns about the proposals still open, so main can be
-pushed with proposals pending. The overlay finds what a proposal changes by rendering the
-page with and without it and comparing the two, so no change needs a wrapper. Accepting
-keeps the variant and drops the id, dropping deletes it. Rejected: a branch or commit per
-proposal with builds to switch between (whole versions, no single toggle), every variant
-rendered in the page and swapped on the client (duplicate ids, islands and scripts bound
-twice), the choice per request in a cookie or query (prerendered pages in dev see neither,
-tested). The Worker's routes (404, root) show the originals.
+A review produces many changes to judge on the page, alone and together, of any size: a
+word, a style, a new section. Each variant of a proposal is a branch
+(`review/<review>/p23-a`) grown from the review's base and written as plain code, as if it
+were accepted; main never carries a proposal. `pnpm review start` serves two worktrees next
+to the repo: the base, and the view, where the overlay composes the chosen branches in
+memory (`git merge-tree`, real merge commits so history gives each merge its base) and
+checks the result out. The overlay marks what the view changes against the base and blames
+each change on the proposals that touch its source files. A branch grown on another's
+requires it. Two proposals that change the same lines join through a resolution branch
+(`p6-a+p60-a`) written once, then reused for every combination that has both. Accepting
+cherry-picks the branch onto main. Rejected: every proposal written twice inside the
+production code behind a flag (the first version: it bent `content.ts` and the layout, and
+does not scale past small edits), all variants rendered in the page and swapped on the
+client (duplicate ids, islands bound twice), a choice per request in a cookie (prerendered
+pages in dev see neither).

@@ -1,0 +1,328 @@
+/**
+ * A review's proposals as git branches (DECISIONS #50). Each variant of a proposal is a branch
+ * `review/<review>/p23-a` grown from the review's base (`refs/review/<review>/base`) and
+ * written as plain code; a view of the site is the base with the chosen branches merged in
+ * memory (`git merge-tree`), so no file is touched until the result is checked out. Two
+ * proposals that touch the same lines merge through a resolution branch
+ * `review/<review>/p6-a+p60-a`, written once. Used by `scripts/review.ts` and by the
+ * overlay's dev server.
+ */
+import { execFileSync } from 'node:child_process';
+import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { basename, dirname, join, resolve } from 'node:path';
+
+/** The variant chosen for each proposal that is on, by id: `{ p23: 'a' }`. */
+export type Choices = Record<string, string>;
+
+/** One variant of a proposal: its branch and what it changes. */
+export interface Variant {
+	letter: string;
+	branch: string;
+	/** What this variant does, from its `Proposal-Variant` trailer. */
+	description: string;
+	/** The files it changes, relative to the repo root. */
+	files: string[];
+}
+
+/** A proposal, read from its branches' first commit. */
+export interface Proposal {
+	/** `p` and a number. */
+	id: string;
+	title: string;
+	group: string;
+	/** `element`: marked where it changes the page. `site`: in the corner panel. */
+	scope: 'element' | 'site';
+	why: string;
+	from: string[];
+	/** A selector the overlay marks when the markup does not show the change (a style). */
+	anchor?: string;
+	variants: Record<string, Variant>;
+	/** Proposals this one is grown on: they are on whenever it is. */
+	requires: string[];
+}
+
+/** A proposal that could not join the view: its lines meet another's, with no resolution. */
+export interface Conflict {
+	id: string;
+	letter: string;
+	/** The proposals already in the view that touch the same files. */
+	with: string[];
+	files: string[];
+}
+
+/** A composed view: the commit to check out and what made it in. */
+export interface View {
+	commit: string;
+	/** The choices that are in the view, the required ones included. */
+	applied: Choices;
+	conflicts: Conflict[];
+}
+
+/** What the review keeps between runs, in the git common dir. */
+export interface ReviewState {
+	choices: Choices;
+	presets: Record<string, Choices>;
+}
+
+/** Runs git and returns its output without the final newline. */
+export function git(cwd: string, args: string[], input?: string): string {
+	return execFileSync('git', args, {
+		cwd,
+		encoding: 'utf8',
+		input,
+		stdio: ['pipe', 'pipe', 'pipe'],
+		maxBuffer: 64 * 1024 * 1024
+	}).trimEnd();
+}
+
+/** The main checkout of the repo, from any of its worktrees. */
+export function repoRoot(cwd: string): string {
+	return dirname(resolve(cwd, git(cwd, ['rev-parse', '--git-common-dir'])));
+}
+
+/** Where a review's worktrees live: next to the repo, `<repo>-review/<role>`. */
+export function worktreeDir(root: string, role: 'view' | 'base' | 'author'): string {
+	return join(dirname(root), `${basename(root)}-review`, role);
+}
+
+const baseRef = (review: string) => `refs/review/${review}/base`;
+const branchPrefix = (review: string) => `review/${review}/`;
+
+/** The base commit of a review. */
+export function baseOf(root: string, review: string): string {
+	return git(root, ['rev-parse', baseRef(review)]);
+}
+
+/** Starts a review on a commit (main by default), or does nothing if it exists. */
+export function ensureReview(root: string, review: string, from = 'main'): string {
+	try {
+		return baseOf(root, review);
+	} catch {
+		git(root, ['update-ref', baseRef(review), git(root, ['rev-parse', from])]);
+		return baseOf(root, review);
+	}
+}
+
+/** Moves a review's base, after its proposals were rebased on it. */
+export function setBase(root: string, review: string, commit: string): void {
+	git(root, ['update-ref', baseRef(review), commit]);
+}
+
+const statePath = (root: string, review: string) =>
+	join(resolve(root, git(root, ['rev-parse', '--git-common-dir'])), 'review', `${review}.json`);
+
+/** The saved choices and presets of a review. */
+export function readState(root: string, review: string): ReviewState {
+	const path = statePath(root, review);
+	if (!existsSync(path)) return { choices: {}, presets: {} };
+	return {
+		presets: {},
+		...(JSON.parse(readFileSync(path, 'utf8')) as Partial<ReviewState>)
+	} as ReviewState;
+}
+
+/** Saves the choices and presets of a review. */
+export function writeState(root: string, review: string, state: ReviewState): void {
+	const path = statePath(root, review);
+	mkdirSync(dirname(path), { recursive: true });
+	writeFileSync(path, `${JSON.stringify(state, null, '\t')}\n`);
+}
+
+/** A variant branch's name, read: `p23-a`. Null for any other branch. */
+export function parseVariantName(name: string): { id: string; letter: string } | null {
+	const match = /^(p\d+)-([a-z])$/.exec(name);
+	return match ? { id: match[1], letter: match[2] } : null;
+}
+
+/** A resolution branch's name, read: `p6-a+p60-a` is the variants it joins. */
+export function parseResolutionName(name: string): string[] | null {
+	const parts = name.split('+');
+	return parts.length > 1 && parts.every((p) => parseVariantName(p)) ? parts : null;
+}
+
+/** The trailers of a commit message, as a map from key to value. */
+export function parseTrailers(message: string): Record<string, string> {
+	const out: Record<string, string> = {};
+	const paragraphs = message.trim().split(/\n\s*\n/);
+	for (const line of (paragraphs.at(-1) ?? '').split('\n')) {
+		const match = /^([A-Za-z-]+):\s*(.*)$/.exec(line.trim());
+		if (match) out[match[1]] = match[2];
+	}
+	return out;
+}
+
+const branches = (root: string, review: string) =>
+	git(root, [
+		'for-each-ref',
+		'--format=%(refname:short) %(objectname)',
+		`refs/heads/${branchPrefix(review)}`
+	])
+		.split('\n')
+		.filter(Boolean)
+		.map((line) => {
+			const [ref, oid] = line.split(' ');
+			return { name: ref.slice(branchPrefix(review).length), ref, oid };
+		});
+
+let cache: { key: string; proposals: Proposal[] } | null = null;
+
+/** The proposals of a review, from their branches. Cached until a branch moves. */
+export function listProposals(root: string, review: string): Proposal[] {
+	const base = baseOf(root, review);
+	const all = branches(root, review);
+	const key = `${base} ${all.map((b) => `${b.ref}:${b.oid}`).join(' ')}`;
+	if (cache?.key === key) return cache.proposals;
+
+	const byId = new Map<string, Proposal>();
+	const variants = all.flatMap((b) => {
+		const parsed = parseVariantName(b.name);
+		return parsed ? [{ ...b, ...parsed }] : [];
+	});
+	for (const v of variants) {
+		const first = git(root, ['rev-list', '--reverse', `${base}..${v.ref}`]).split('\n')[0];
+		if (!first) continue;
+		const message = git(root, ['log', '-1', '--format=%B', first]);
+		const trailers = parseTrailers(message);
+		const subject = message.split('\n')[0].replace(/^p\d+[a-z]?:\s*/, '');
+		const files = git(root, ['diff', '--name-only', base, v.ref]).split('\n').filter(Boolean);
+		const proposal = byId.get(v.id) ?? {
+			id: v.id,
+			title: subject,
+			group: trailers['Proposal-Group'] ?? 'Other',
+			scope: trailers['Proposal-Scope'] === 'site' ? 'site' : 'element',
+			why: trailers['Proposal-Why'] ?? '',
+			from: (trailers['Proposal-From'] ?? '')
+				.split(',')
+				.map((s) => s.trim())
+				.filter(Boolean),
+			anchor: trailers['Proposal-Anchor'],
+			variants: {},
+			requires: []
+		};
+		// The title and the fields of the proposal come from variant a, when it exists.
+		if (v.letter === 'a' && byId.has(v.id)) {
+			Object.assign(proposal, { title: subject, why: trailers['Proposal-Why'] ?? proposal.why });
+		}
+		proposal.variants[v.letter] = {
+			letter: v.letter,
+			branch: v.ref,
+			description: trailers['Proposal-Variant'] ?? subject,
+			files
+		};
+		byId.set(v.id, proposal);
+	}
+	// A variant grown on another proposal's branch requires it: that tip is in its history.
+	for (const v of variants) {
+		const history = new Set(git(root, ['rev-list', `${base}..${v.ref}`]).split('\n'));
+		const p = byId.get(v.id);
+		if (!p) continue;
+		for (const other of variants)
+			if (other.id !== v.id && history.has(other.oid) && !p.requires.includes(other.id))
+				p.requires.push(other.id);
+	}
+	const proposals = [...byId.values()].sort(
+		(a, b) => Number(a.id.slice(1)) - Number(b.id.slice(1))
+	);
+	cache = { key, proposals };
+	return proposals;
+}
+
+/**
+ * The result of merging a branch into a commit in memory: a tree, or the conflicted files. The
+ * merge base comes from history, so a branch grown on a proposal already merged (one that
+ * requires it, a resolution) merges from there and not from the review's base.
+ */
+function mergeTree(root: string, ours: string, theirs: string) {
+	try {
+		const out = git(root, [
+			'merge-tree',
+			'--write-tree',
+			'--name-only',
+			'--no-messages',
+			ours,
+			theirs
+		]);
+		return { tree: out.split('\n')[0], conflicts: [] as string[] };
+	} catch (error) {
+		const e = error as { status?: number; stdout?: string };
+		// Exit 1 is a conflict: the tree line, then the conflicted files.
+		if (e.status !== 1 || !e.stdout) throw error;
+		const [, ...files] = e.stdout.trim().split('\n');
+		return { tree: null, conflicts: files.filter(Boolean) };
+	}
+}
+
+// A real merge commit, both parents kept: the next merge finds its base through it.
+const mergeCommit = (root: string, tree: string, ours: string, theirs: string, message: string) =>
+	git(root, ['commit-tree', tree, '-p', ours, '-p', theirs, '-m', message]);
+
+/**
+ * The view for a set of choices: the base with each chosen branch merged in order, required
+ * proposals first. A proposal that meets another on the same lines joins through their
+ * resolution branch, or stays out and is reported.
+ */
+export function compose(root: string, review: string, choices: Choices): View {
+	const base = baseOf(root, review);
+	const proposals = listProposals(root, review);
+	const byId = new Map(proposals.map((p) => [p.id, p]));
+	const resolutions = branches(root, review).flatMap((b) => {
+		const parts = parseResolutionName(b.name);
+		return parts ? [{ ref: b.ref, parts }] : [];
+	});
+
+	// The chosen proposals and the ones they require, each once, required ones first.
+	const wanted: Choices = {};
+	const visit = (id: string, letter: string) => {
+		const p = byId.get(id);
+		if (!p || wanted[id]) return;
+		for (const r of p.requires) visit(r, choices[r] ?? Object.keys(byId.get(r)?.variants ?? {})[0]);
+		if (p.variants[letter]) wanted[id] = letter;
+	};
+	for (const p of proposals) if (choices[p.id]) visit(p.id, choices[p.id]);
+
+	let head = base;
+	const applied: Choices = {};
+	const conflicts: Conflict[] = [];
+	for (const [id, letter] of Object.entries(wanted)) {
+		const variant = byId.get(id)!.variants[letter];
+		let merged = mergeTree(root, head, variant.branch);
+		let merging = variant.branch;
+		if (!merged.tree) {
+			// A resolution written for this variant and some already in the view.
+			const here = new Set([
+				...Object.entries(applied).map(([i, l]) => `${i}-${l}`),
+				`${id}-${letter}`
+			]);
+			const resolution = resolutions.find(
+				(r) => r.parts.includes(`${id}-${letter}`) && r.parts.every((part) => here.has(part))
+			);
+			if (resolution) {
+				merged = mergeTree(root, head, resolution.ref);
+				merging = resolution.ref;
+			}
+		}
+		if (!merged.tree) {
+			conflicts.push({
+				id,
+				letter,
+				files: merged.conflicts,
+				with: Object.keys(applied).filter((other) =>
+					byId.get(other)!.variants[applied[other]].files.some((f) => merged.conflicts.includes(f))
+				)
+			});
+			continue;
+		}
+		head = mergeCommit(root, merged.tree, head, merging, `review ${review}: ${id}-${letter}`);
+		applied[id] = letter;
+	}
+	return { commit: head, applied, conflicts };
+}
+
+/** Checks a commit out in a worktree, refusing to overwrite changes made by hand there. */
+export function checkout(worktree: string, commit: string): void {
+	if (git(worktree, ['status', '--porcelain', '--untracked-files=no']))
+		throw new Error(
+			`${worktree} has uncommitted changes: commit them on a proposal or discard them`
+		);
+	git(worktree, ['checkout', '--quiet', '--detach', commit]);
+}
