@@ -433,3 +433,37 @@ About portrait and a cooler light theme, IndexNow for Bing (`daf66a0` .. `200c5e
   `pnpm indexnow` pushes the live sitemap's URLs to Bing and the other IndexNow engines after a
   release. Google does not take part.
 - **Next step:** unchanged from Cycle 34.
+
+## Cycle 41 - webshard's proposals, a review of the site as git branches (2026-12-10 / 2026-12-11)
+
+webshard's page catches up, then a way to judge proposed changes on the site itself
+(`5b87266` .. `1db1f8e`).
+
+- **webshard** (`5b87266`): the page tells proposals the team sees first, boards of pages side
+  by side and Claude from claude.ai through the MCP server; KV and MCP join its stack.
+  Changelog entry `2026-12-10-webshard-proposte`.
+- **Review overlay, first version** (`3889f15`, `aa09c42`): each proposal lived beside the
+  original in production code (a `chosen()` branch, a `<lang>.pN.md` copy, a style under
+  `data-proposals`), toggled in `pnpm dev`. The first four from the visitor review: the email
+  as a mailto link (p7), an opaque agent composer in two variants (p19), Relay's why box with
+  its reason (p23), a thicker focus ring (p57).
+- **Proposals as branches** (`588bf4d`, #50): writing every proposal twice bent `content.ts`
+  and the layout and would not scale past small edits. Each variant is now a branch
+  `review/<review>/pN-x` written as plain code; `pnpm review` serves a base and a view
+  worktree, the view composes the chosen branches with `git merge-tree`, the overlay marks
+  what changed against the base. Same lines touched by two proposals: a resolution branch
+  written once. The four proposals live as `review/visitatori/*`.
+- **Making the view reliable** (`1db2d3a` .. `1db1f8e`): ports picked free before start, then
+  from esse.dev's Portsage range 4770-4779 checked on both loopbacks (Docker on 4320-4323
+  answered on 127.0.0.1 while Astro listened on ::1 only); a toggle writes files in place
+  and the content schema last, since `git checkout` lost the schema's change to the watcher;
+  merge commits with a fixed date, so the same choices give the same commit; the integration
+  written before the view's server starts. The overlay ignores what differs by construction
+  (the boot's commit, Vite's dependency hashes), reads source marks from the fetched page
+  (the dev toolbar strips them from the live one), blames a changed text on the proposal
+  whose lines hold its words, and keeps a dotted mark where a proposal turned off acted.
+- **Tests:** `tests/unit/proposals.test.ts` on branch names and trailers, composition,
+  resolution branches, the same commit for the same choices, in-place writes and the word
+  diff. The overlay in the browser has no automated test.
+- **Next step:** judge p7, p19, p23, p57 in the view and accept or drop them; then the Open
+  items of the ROADMAP.
