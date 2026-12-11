@@ -131,7 +131,7 @@ base with each chosen branch merged in memory, required ones first; a merge that
 goes through a resolution branch for those variants, or stays out and is reported.
 
 `pnpm review start <name>` (`scripts/review.ts`) keeps three worktrees in `<repo>-review/`:
-`base` and `view` run a dev server each (:4323 and :4322), `author` is where proposals are
+`base` and `view` run a dev server each (the first free pair from :4322, the view first), `author` is where proposals are
 written. The integration in `astro.config.mjs` does nothing outside a view worktree; there
 it injects the overlay and serves `/__proposals`, which saves the choices (in the git
 common dir, `review/<name>.json`), composes, checks out and waits for the watcher to go

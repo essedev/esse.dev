@@ -3,7 +3,7 @@
  * branch per proposal variant; two worktrees next to the repo serve the base and the view,
  * a third is where proposals are written.
  *
- *   pnpm review start <name>       worktrees and dev servers (view :4322, base :4323)
+ *   pnpm review start <name>       worktrees and dev servers (view from :4322, base next to it)
  *   pnpm review stop               stops the two dev servers
  *   pnpm review list               proposals, what is on, what is out
  *   pnpm review edit p23-a [--on p19-a]  the author worktree on a variant's branch
@@ -13,8 +13,9 @@
  *   pnpm review sync               every branch rebased on main, the base moved there
  */
 import { spawnSync } from 'node:child_process';
-import { existsSync, readFileSync, symlinkSync, writeFileSync } from 'node:fs';
-import { join, resolve } from 'node:path';
+import { existsSync, mkdirSync, readFileSync, symlinkSync, writeFileSync } from 'node:fs';
+import { connect } from 'node:net';
+import { dirname, join, resolve } from 'node:path';
 import {
 	baseOf,
 	compose,
@@ -28,8 +29,8 @@ import {
 	writeState
 } from '../integrations/proposals/git.ts';
 
-const PORTS = { view: Number(process.env.REVIEW_PORT ?? 4322), base: 0 };
-PORTS.base = PORTS.view + 1;
+/** The first port the view tries; the base takes the one after it. */
+const FIRST_PORT = Number(process.env.REVIEW_PORT ?? 4322);
 
 const root = repoRoot(process.cwd());
 const currentFile = join(
@@ -78,24 +79,44 @@ async function waitFor(url: string) {
 	fail(`${url} did not answer in a minute: pnpm exec astro dev logs, in its worktree`);
 }
 
+/** Whether something already listens on a local port. */
+const listening = (port: number) =>
+	new Promise<boolean>((done) => {
+		const socket = connect({ port, host: 'localhost' });
+		socket.setTimeout(500);
+		socket.once('connect', () => (socket.destroy(), done(true)));
+		socket.once('error', () => done(false));
+		socket.once('timeout', () => (socket.destroy(), done(false)));
+	});
+
+// Astro moves to the next port by itself when one is taken: the view would then compare with
+// whatever answers on the base's port. So the pair is picked here, free, before starting.
+async function freePorts() {
+	for (let view = FIRST_PORT; view < FIRST_PORT + 40; view += 2)
+		if (!(await listening(view)) && !(await listening(view + 1))) return { view, base: view + 1 };
+	return fail(`No two free ports from ${FIRST_PORT}: pnpm review stop, or set REVIEW_PORT`);
+}
+
 async function start(name: string) {
 	if (!name) fail('pnpm review start <name>');
 	const base = ensureReview(root, name);
+	mkdirSync(dirname(currentFile), { recursive: true });
 	writeFileSync(currentFile, `${name}\n`);
 	const baseDir = ensureWorktree('base', base);
 	git(baseDir, ['checkout', '--quiet', '--detach', base]);
 	const viewDir = ensureWorktree('view', base);
-	const baseUrl = `http://localhost:${PORTS.base}`;
+	const ports = await freePorts();
+	const baseUrl = `http://localhost:${ports.base}`;
 	for (const [dir, role] of [
 		[baseDir, 'base'],
 		[viewDir, 'view']
 	] as const) {
 		writeFileSync(join(dir, '.review.json'), JSON.stringify({ review: name, role, baseUrl }));
-		run(dir, 'pnpm', ['exec', 'astro', 'dev', '--port', String(PORTS[role])]);
+		run(dir, 'pnpm', ['exec', 'astro', 'dev', '--port', String(ports[role])]);
 	}
 	await waitFor(`${baseUrl}/`);
-	await waitFor(`http://localhost:${PORTS.view}/`);
-	console.log(`Review "${name}": http://localhost:${PORTS.view} (base on ${baseUrl})`);
+	await waitFor(`http://localhost:${ports.view}/`);
+	console.log(`Review "${name}": http://localhost:${ports.view} (base on ${baseUrl})`);
 }
 
 function stop() {
