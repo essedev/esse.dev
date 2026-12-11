@@ -288,11 +288,22 @@ function proposalItem(p: Proposal, change: Change | null) {
 	return item;
 }
 
+// The chip a click in it reloaded the page from, to open again on the same element.
+interface Reopen {
+	page: string;
+	path: number[];
+	ids: string[];
+}
+const REOPEN_KEY = 'proposals:reopen';
+
 function mountChip(root: ShadowRoot) {
 	const chip = el('div', { class: 'chip' });
 	root.append(chip);
 	let anchor: Element | null = null;
 	let hideTimer = 0;
+	// Reopened after a reload, the chip stays until the pointer has been in it and left, Esc,
+	// or a click elsewhere: the pointer may not be on it, and would close it at the first move.
+	let pinned = false;
 
 	const place = () => {
 		if (!anchor) return;
@@ -316,6 +327,7 @@ function mountChip(root: ShadowRoot) {
 	};
 	// One pending close at a time, with time to cross the gap between the element and the chip.
 	const hide = () => {
+		if (pinned) return;
 		clearTimeout(hideTimer);
 		hideTimer = window.setTimeout(() => {
 			chip.classList.remove('open');
@@ -333,10 +345,60 @@ function mountChip(root: ShadowRoot) {
 		else if (anchor) hide();
 	});
 	chip.addEventListener('mouseenter', () => clearTimeout(hideTimer));
-	chip.addEventListener('mouseleave', hide);
+	chip.addEventListener('mouseleave', () => {
+		pinned = false;
+		hide();
+	});
+	const unpin = () => {
+		if (!pinned) return;
+		pinned = false;
+		hide();
+	};
+	addEventListener('keydown', (event) => event.key === 'Escape' && unpin());
+	document.addEventListener('pointerdown', (event) => {
+		if (!event.composedPath().includes(chip)) unpin();
+	});
 	addEventListener('scroll', place, { passive: true, capture: true });
 	addEventListener('resize', place);
+
+	// A variant chosen in the chip reloads the page: note where the chip was.
+	chip.addEventListener(
+		'click',
+		(event) => {
+			if (!anchor || !(event.target as Element).closest('.seg button')) return;
+			const reopen: Reopen = {
+				page: location.pathname,
+				path: pathOf(anchor, document.body),
+				ids: (marks.get(anchor) ?? []).map((m) => m.proposal.id)
+			};
+			sessionStorage.setItem(REOPEN_KEY, JSON.stringify(reopen));
+		},
+		{ capture: true }
+	);
+
+	/** Opens the chip again where a click in it reloaded the page; true once done or moot. */
+	return function reopen(): boolean {
+		const saved = sessionStorage.getItem(REOPEN_KEY);
+		if (!saved) return true;
+		const wanted = JSON.parse(saved) as Reopen;
+		if (wanted.page !== location.pathname) return clearReopen();
+		const carries = (target: Element) =>
+			marks.get(target)?.some((m) => wanted.ids.includes(m.proposal.id)) ?? false;
+		const atPath = resolvePath(document.body, wanted.path);
+		// The variant may have moved the element: else the first mark of the same proposals.
+		const target = carries(atPath) ? atPath : [...marks.keys()].find(carries);
+		if (!target) return false;
+		clearReopen();
+		show(target);
+		pinned = true;
+		return true;
+	};
 }
+
+const clearReopen = () => {
+	sessionStorage.removeItem(REOPEN_KEY);
+	return true;
+};
 
 function addMark(target: Element, proposal: Proposal, change: Change | null) {
 	const list = marks.get(target) ?? [];
@@ -604,7 +666,10 @@ async function start() {
 	const root = host.attachShadow({ mode: 'open' });
 	root.append(el('style', {}, CSS));
 	document.body.append(host);
-	mountChip(root);
+	const reopen = mountChip(root);
+	// The element of a reopened chip can sit in an island that renders later: try until then.
+	let reopened = false;
+	window.setTimeout(() => (reopened ||= clearReopen()), 5000);
 
 	// Islands render their markup after the page: anchors inside them show up later.
 	let scheduled = false;
@@ -615,6 +680,7 @@ async function start() {
 			scheduled = false;
 			if (markAnchors()) rememberMarks();
 			markOff();
+			reopened ||= reopen();
 		}, 300);
 	}).observe(document.body, { childList: true, subtree: true });
 
@@ -622,6 +688,7 @@ async function start() {
 	rememberMarks();
 	markOff();
 	mountPanel(root);
+	reopened ||= reopen();
 
 	addEventListener('keydown', (event) => {
 		if (event.altKey && event.shiftKey && event.code === 'KeyP') {
