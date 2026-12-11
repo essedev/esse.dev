@@ -128,18 +128,27 @@ A review is a base commit (`refs/review/<review>/base`) and a branch per proposa
 trailers (`Proposal-Group`, `-Scope`, `-Why`, `-From`, `-Variant`, `-Anchor`), so nothing on
 main lists the proposals. `integrations/proposals/git.ts` reads them and composes a view: the
 base with each chosen branch merged in memory, required ones first; a merge that conflicts
-goes through a resolution branch for those variants, or stays out and is reported.
+goes through a resolution branch for those variants, or stays out and is reported. Merge
+commits carry a fixed date, so the same choices always give the same commit.
 
 `pnpm review start <name>` (`scripts/review.ts`) keeps three worktrees in `<repo>-review/`:
-`base` and `view` run a dev server each (the first free pair from :4322, the view first), `author` is where proposals are
-written. The integration in `astro.config.mjs` does nothing outside a view worktree; there
-it injects the overlay and serves `/__proposals`, which saves the choices (in the git
-common dir, `review/<name>.json`), composes, checks out and waits for the watcher to go
-quiet before the page reloads. The overlay compares the page with the base server's
-(`diff.ts`: children matched by tag with a longest common subsequence, worktree paths
-neutralized), marks each change and blames it on the proposals that touch one of the
-element's source files (`data-astro-source-file`, written by Astro in dev), else on those that
-touch content. A style the markup does not show is marked through its `Proposal-Anchor`.
+`base` and `view` run a dev server each (the first free pair from :4322, the view first),
+`author` is where proposals are written. The integration in `astro.config.mjs` does nothing
+outside a view worktree; there it injects the overlay and serves `/__proposals`, which saves
+the choices (in the git common dir, `review/<name>.json`), composes and brings the view's
+files to the result before the page reloads (about 1.5 s). It does not `git checkout`: that
+replaces files, and the dev server's watcher lost changes, leaving the content schema's module
+stale. Files are written in place, their modules invalidated in the same tick, and
+`src/content.config.ts` goes last, once the content it allows is in, so the content resync it
+starts reads both new.
+
+The overlay compares the page with the base server's (`diff.ts`: children matched by tag
+with a longest common subsequence; worktree paths, the running commit and Vite's dependency
+hashes neutralized), marks each change and blames it on the proposals that touch one of the
+element's source files (`data-astro-source-file`, read from the fetched page because the dev
+toolbar removes it from the live one), else on those whose changed lines hold most of the
+changed text's words, else on those that touch content. A style the markup does not show is
+marked through its `Proposal-Anchor`.
 
 ## i18n: translated routes and slugs, pure logic
 
