@@ -2,7 +2,7 @@
 slug: "relay"
 title: "Relay"
 excerpt: "Native macOS terminal built for running many coding agents in parallel, with each agent's state read from hooks instead of parsed output."
-why: "Each agent's state comes from Claude Code and Codex hooks, not from parsing output, so it stays right even under a wall of logs. I wrote it in Swift starting from zero Swift experience."
+why: "With six agents in parallel the limit is no longer the agents but my attention: knowing who is waiting for me without going to check. I found no terminal that did it, so I wrote one, in Swift, which I had never used."
 now: "It is the terminal I work in every day; next come signed distribution and a third agent."
 ---
 
