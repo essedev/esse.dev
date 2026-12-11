@@ -8,7 +8,18 @@
  * overlay's dev server.
  */
 import { execFileSync } from 'node:child_process';
-import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import {
+	chmodSync,
+	existsSync,
+	lstatSync,
+	mkdirSync,
+	readdirSync,
+	readFileSync,
+	rmdirSync,
+	rmSync,
+	symlinkSync,
+	writeFileSync
+} from 'node:fs';
 import { basename, dirname, join, resolve } from 'node:path';
 
 /** The variant chosen for each proposal that is on, by id: `{ p23: 'a' }`. */
@@ -318,11 +329,72 @@ export function compose(root: string, review: string, choices: Choices): View {
 	return { commit: head, applied, conflicts };
 }
 
-/** Checks a commit out in a worktree, refusing to overwrite changes made by hand there. */
-export function checkout(worktree: string, commit: string): void {
+/** A file that differs between a worktree's HEAD and a commit, as it is in the commit. */
+export interface FileChange {
+	path: string;
+	/** The blob it becomes, `null` when the commit removes it. */
+	blob: string | null;
+	mode: string;
+}
+
+/** Refuses to go on over changes made by hand in a worktree. */
+export function assertClean(worktree: string): void {
 	if (git(worktree, ['status', '--porcelain', '--untracked-files=no']))
 		throw new Error(
 			`${worktree} has uncommitted changes: commit them on a proposal or discard them`
 		);
-	git(worktree, ['checkout', '--quiet', '--detach', commit]);
+}
+
+/** The files that differ between a worktree's HEAD and a commit. */
+export function changesTo(worktree: string, commit: string): FileChange[] {
+	const fields = git(worktree, ['diff', '--raw', '--no-renames', '-z', 'HEAD', commit]).split('\0');
+	const changes: FileChange[] = [];
+	// Each entry is ":<old mode> <new mode> <old blob> <new blob> <status>" then the path.
+	for (let i = 0; i + 1 < fields.length; i += 2) {
+		const [, mode, , blob, status] = fields[i].split(' ');
+		changes.push({ path: fields[i + 1], blob: status === 'D' ? null : blob, mode });
+	}
+	return changes;
+}
+
+/**
+ * Writes changes into a worktree's files in place. An edited file keeps its inode, as when a
+ * person saves it: `git checkout` replaces files, and the dev server's watcher can lose the
+ * event, leaving a module stale (the content schema, for one).
+ */
+export function writeChanges(worktree: string, changes: FileChange[]): void {
+	for (const change of changes) {
+		const path = join(worktree, change.path);
+		const isLink = existsSync(path) && lstatSync(path).isSymbolicLink();
+		if (!change.blob) {
+			rmSync(path, { force: true });
+			pruneEmpty(worktree, dirname(path));
+			continue;
+		}
+		const content = execFileSync('git', ['cat-file', 'blob', change.blob], {
+			cwd: worktree,
+			maxBuffer: 64 * 1024 * 1024
+		});
+		mkdirSync(dirname(path), { recursive: true });
+		if (change.mode === '120000') {
+			rmSync(path, { force: true });
+			symlinkSync(content.toString(), path);
+			continue;
+		}
+		if (isLink) rmSync(path);
+		writeFileSync(path, content);
+		chmodSync(path, change.mode === '100755' ? 0o755 : 0o644);
+	}
+}
+
+const pruneEmpty = (worktree: string, dir: string) => {
+	for (let at = dir; at.startsWith(worktree + '/') && !readdirSync(at).length; at = dirname(at))
+		rmdirSync(at);
+};
+
+/** Points a worktree's detached HEAD and index at a commit whose files are already written. */
+export function moveHead(worktree: string, commit: string): void {
+	git(worktree, ['update-ref', '--no-deref', 'HEAD', commit]);
+	git(worktree, ['read-tree', commit]);
+	git(worktree, ['update-index', '-q', '--refresh']);
 }

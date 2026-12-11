@@ -10,8 +10,11 @@ import { existsSync, readFileSync } from 'node:fs';
 import type { IncomingMessage, ServerResponse } from 'node:http';
 import { join } from 'node:path';
 import {
-	checkout,
+	assertClean,
+	changesTo,
+	moveHead,
 	worktreeDir,
+	writeChanges,
 	compose,
 	listProposals,
 	readState,
@@ -50,6 +53,35 @@ const send = (res: ServerResponse, status: number, body: string, type = 'applica
 	res.setHeader('Content-Type', type);
 	res.end(body);
 };
+
+const CONTENT_SCHEMA = 'src/content.config.ts';
+
+/** The part of a runnable environment's module runner used here (Vite's public API). */
+interface Runner {
+	evaluatedModules: {
+		getModulesByFile(file: string): Set<object> | undefined;
+		invalidateModule(module: object): void;
+	};
+}
+
+/**
+ * Drops the modules of written files from every environment and its runner, in the same tick
+ * as the write, as Astro does for content data. The content layer reloads the content schema
+ * as soon as its watcher event arrives, and Vite's own invalidation can come after it: the
+ * schema would then be the old one.
+ */
+function invalidate(server: ViteDevServer, files: string[]) {
+	const timestamp = Date.now();
+	for (const environment of Object.values(server.environments)) {
+		const runner = (environment as { runner?: Runner }).runner;
+		for (const file of files) {
+			for (const module of environment.moduleGraph.getModulesByFile(file) ?? [])
+				environment.moduleGraph.invalidateModule(module, undefined, timestamp, true);
+			for (const module of runner?.evaluatedModules.getModulesByFile(file) ?? [])
+				runner?.evaluatedModules.invalidateModule(module);
+		}
+	}
+}
 
 /** Resolves once the watcher has been quiet for a while: Astro has taken the new files in. */
 function settled(server: ViteDevServer, quiet = 300, max = 5000) {
@@ -91,9 +123,25 @@ function endpoint(server: ViteDevServer, config: ReviewConfig) {
 	const apply = (choices: Choices) => {
 		const run = queue.then(async () => {
 			const view = compose(root, config.review, choices);
-			const wait = settled(server);
-			checkout(process.cwd(), view.commit);
-			await wait;
+			const cwd = process.cwd();
+			assertClean(cwd);
+			const changes = changesTo(cwd, view.commit);
+			// The content schema goes in last, once the content it allows is written: its change
+			// resyncs the whole store, which then reads both new. The other way round the content
+			// is reloaded against a schema that does not fit it yet and drops out of the store.
+			const schema = changes.filter((change) => change.path === CONTENT_SCHEMA);
+			const rest = changes.filter((change) => change.path !== CONTENT_SCHEMA);
+			for (const batch of [rest, schema]) {
+				if (!batch.length) continue;
+				const wait = settled(server);
+				writeChanges(cwd, batch);
+				invalidate(
+					server,
+					batch.map((change) => join(cwd, change.path))
+				);
+				await wait;
+			}
+			moveHead(cwd, view.commit);
 			return view;
 		});
 		queue = run.catch(() => undefined);
@@ -142,7 +190,19 @@ export default function reviewIntegration(): AstroIntegration {
 				// On start the worktree shows the saved choices, whatever was checked out before.
 				const root = repoRoot(process.cwd());
 				const view = compose(root, config.review, readState(root, config.review).choices);
-				checkout(process.cwd(), view.commit);
+				const cwd = process.cwd();
+				const changes = changesTo(cwd, view.commit);
+				if (changes.length) {
+					// A restart (a proposal that changes the Astro config) must not fail on files
+					// edited by hand: the view stays where it is and says so.
+					try {
+						assertClean(cwd);
+						writeChanges(cwd, changes);
+						moveHead(cwd, view.commit);
+					} catch (error) {
+						logger.warn((error as Error).message);
+					}
+				}
 				server.middlewares.use('/__proposals', (req, res) => {
 					handle(req, res).catch((error: Error) => {
 						logger.error(`/__proposals${req.url}: ${error.stack ?? error.message}`);

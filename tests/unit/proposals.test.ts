@@ -1,17 +1,28 @@
 import { execFileSync } from 'node:child_process';
-import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import {
+	existsSync,
+	mkdirSync,
+	mkdtempSync,
+	readFileSync,
+	rmSync,
+	statSync,
+	writeFileSync
+} from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { lcsPairs, wordDiff } from '../../integrations/proposals/diff';
 import {
+	changesTo,
 	compose,
 	ensureReview,
 	git,
 	listProposals,
 	parseResolutionName,
 	parseTrailers,
-	parseVariantName
+	moveHead,
+	parseVariantName,
+	writeChanges
 } from '../../integrations/proposals/git';
 
 describe('branch names', () => {
@@ -120,6 +131,53 @@ describe('compose', () => {
 		expect(execFileSync('git', ['status', '--porcelain'], { cwd: repo, encoding: 'utf8' })).toBe(
 			''
 		);
+	});
+});
+
+describe('writeChanges', () => {
+	let repo: string;
+	const at = (file: string) => join(repo, file);
+	const status = () => git(repo, ['status', '--porcelain']);
+
+	beforeAll(() => {
+		repo = mkdtempSync(join(tmpdir(), 'review-'));
+		git(repo, ['init', '--quiet', '-b', 'main']);
+		git(repo, ['config', 'user.email', 'test@example.com']);
+		git(repo, ['config', 'user.name', 'Test']);
+		mkdirSync(at('gone'));
+		writeFileSync(at('kept.txt'), 'before\n');
+		writeFileSync(at('gone/old.txt'), 'old\n');
+		git(repo, ['add', '-A']);
+		git(repo, ['commit', '--quiet', '-m', 'from']);
+		git(repo, ['checkout', '--quiet', '-b', 'to']);
+		writeFileSync(at('kept.txt'), 'after\n');
+		rmSync(at('gone'), { recursive: true });
+		mkdirSync(at('new'));
+		writeFileSync(at('new/added.txt'), 'added\n');
+		git(repo, ['add', '-A']);
+		git(repo, ['commit', '--quiet', '-m', 'to']);
+		git(repo, ['checkout', '--quiet', '--detach', 'main']);
+	});
+	afterAll(() => rmSync(repo, { recursive: true }));
+
+	it('brings a worktree to a commit, editing files in place', () => {
+		const inode = statSync(at('kept.txt')).ino;
+		const target = git(repo, ['rev-parse', 'to']);
+		const changes = changesTo(repo, target);
+		expect(changes.map((change) => change.path).sort()).toEqual([
+			'gone/old.txt',
+			'kept.txt',
+			'new/added.txt'
+		]);
+		writeChanges(repo, changes);
+		moveHead(repo, target);
+		expect(readFileSync(at('kept.txt'), 'utf8')).toBe('after\n');
+		// The same file, not a new one: the dev server's watcher keeps seeing it.
+		expect(statSync(at('kept.txt')).ino).toBe(inode);
+		expect(readFileSync(at('new/added.txt'), 'utf8')).toBe('added\n');
+		expect(existsSync(at('gone'))).toBe(false);
+		expect(git(repo, ['rev-parse', 'HEAD'])).toBe(target);
+		expect(status()).toBe('');
 	});
 });
 

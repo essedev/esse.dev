@@ -153,12 +153,32 @@ let panelRoot: HTMLElement | null = null;
 async function save(next: Partial<ReviewState>) {
 	panelRoot?.classList.add('busy');
 	try {
-		await api.save(next);
+		await api.save(next).catch(async (error: unknown) => {
+			// A proposal that changes the Astro config restarts the dev server mid-request: the
+			// save went through, the answer did not. Reload once the server is back.
+			if (!(error instanceof TypeError)) throw error;
+			await back();
+		});
 		location.reload();
 	} catch (error) {
 		panelRoot?.classList.remove('busy');
 		alert((error as Error).message);
 	}
+}
+
+/** Resolves once the dev server answers again, after a restart. */
+async function back() {
+	for (let i = 0; i < 60; i++) {
+		await new Promise((r) => setTimeout(r, 500));
+		if (
+			await fetch('/__proposals/state').then(
+				(r) => r.ok,
+				() => false
+			)
+		)
+			return;
+	}
+	throw new Error('The dev server did not come back: pnpm exec astro dev logs, in the view');
 }
 
 /** Turns a proposal to a variant or off; off also turns off the proposals grown on it. */
