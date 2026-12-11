@@ -316,15 +316,20 @@ function mountChip(root: ShadowRoot) {
 		chip.classList.add('open');
 		place();
 	};
+	// One pending close at a time, with time to cross the gap between the element and the chip.
 	const hide = () => {
+		clearTimeout(hideTimer);
 		hideTimer = window.setTimeout(() => {
 			chip.classList.remove('open');
 			anchor = null;
-		}, 250);
+		}, 400);
 	};
 
 	document.addEventListener('mouseover', (event) => {
 		if (document.documentElement.hasAttribute('data-proposals-hide-marks')) return;
+		// Inside the chip the event reaches the page retargeted to the overlay's host, which is
+		// no mark: it would close the chip under the pointer.
+		if (event.composedPath().includes(chip)) return clearTimeout(hideTimer);
 		const target = (event.target as Element).closest?.('[data-proposal-mark]');
 		if (target) show(target);
 		else if (anchor) hide();
