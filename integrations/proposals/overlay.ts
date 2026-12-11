@@ -358,14 +358,36 @@ const isContent = (file: string) => file.startsWith('src/content/');
  * The proposals in the view that changed an element: those that touch one of its source
  * files, else those that touch content (Markdown has no source mark), else all of them.
  */
-function blame(target: Element): Proposal[] {
+function blame(target: Element, change: Change | null): Proposal[] {
 	const applied = snap.proposals.filter((p) => snap.applied[p.id]);
-	const filesOf = (p: Proposal) => p.variants[snap.applied[p.id]].files;
+	const variantOf = (p: Proposal) => p.variants[snap.applied[p.id]];
 	const sources = sourcesOf(target);
-	const bySource = applied.filter((p) => filesOf(p).some((f) => sources.has(f)));
+	const bySource = applied.filter((p) => variantOf(p).files.some((f) => sources.has(f)));
 	if (bySource.length) return bySource;
-	const byContent = applied.filter((p) => filesOf(p).some(isContent));
+	const byText = change ? textOwners(applied, change) : [];
+	if (byText.length) return byText;
+	const byContent = applied.filter((p) => variantOf(p).files.some(isContent));
 	return byContent.length ? byContent : applied;
+}
+
+/**
+ * The proposals whose added and removed lines hold most of a changed text's words: content
+ * reaches the page close to how it is written, so a text names the proposal it came from.
+ */
+function textOwners(applied: Proposal[], change: Change): Proposal[] {
+	const changed = wordDiff(change.before, change.after)
+		.filter((part) => part.kind !== '=')
+		.map((part) => part.text)
+		.join(' ');
+	const words = [...new Set(changed.toLowerCase().match(/[\p{L}\p{N}]{4,}/gu) ?? [])];
+	if (!words.length) return [];
+	const score = (p: Proposal) => {
+		const lines = p.variants[snap.applied[p.id]].lines.toLowerCase();
+		return words.filter((word) => lines.includes(word)).length / words.length;
+	};
+	const scored = applied.map((p) => ({ p, score: score(p) })).filter((s) => s.score >= 0.5);
+	const best = Math.max(0, ...scored.map((s) => s.score));
+	return scored.filter((s) => s.score === best).map((s) => s.p);
 }
 
 /** Marks what the view changes on this page against the base, and the anchors of styles. */
@@ -378,7 +400,7 @@ async function markPage() {
 	]);
 	for (const change of diffDocuments(current, base)) {
 		const target = resolvePath(document.body, change.path);
-		for (const p of blame(target)) addMark(target, p, change);
+		for (const p of blame(target, change)) addMark(target, p, change);
 	}
 	markAnchors();
 }

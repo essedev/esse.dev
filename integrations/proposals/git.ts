@@ -33,6 +33,8 @@ export interface Variant {
 	description: string;
 	/** The files it changes, relative to the repo root. */
 	files: string[];
+	/** The text of the lines it adds and removes, to tell which proposal a changed text is from. */
+	lines: string;
 }
 
 /** A proposal, read from its branches' first commit. */
@@ -202,6 +204,11 @@ export function listProposals(root: string, review: string): Proposal[] {
 		const trailers = parseTrailers(message);
 		const subject = message.split('\n')[0].replace(/^p\d+[a-z]?:\s*/, '');
 		const files = git(root, ['diff', '--name-only', base, v.ref]).split('\n').filter(Boolean);
+		const lines = git(root, ['diff', '--unified=0', '--no-color', base, v.ref])
+			.split('\n')
+			.filter((line) => /^[+-]/.test(line) && !/^(\+\+\+|---) /.test(line))
+			.map((line) => line.slice(1))
+			.join('\n');
 		const proposal = byId.get(v.id) ?? {
 			id: v.id,
 			title: subject,
@@ -224,7 +231,8 @@ export function listProposals(root: string, review: string): Proposal[] {
 			letter: v.letter,
 			branch: v.ref,
 			description: trailers['Proposal-Variant'] ?? subject,
-			files
+			files,
+			lines
 		};
 		byId.set(v.id, proposal);
 	}
