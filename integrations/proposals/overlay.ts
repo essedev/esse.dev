@@ -13,6 +13,9 @@ interface Snapshot extends ReviewState {
 	/** The view and base worktrees, to read the dev server's source paths. */
 	cwd: string;
 	baseCwd: string;
+	/** The commits the view and the base have checked out, which the pages print. */
+	commit: string;
+	baseCommit: string;
 	proposals: Proposal[];
 	/** What is in the view: the choices and the proposals they require. */
 	applied: Choices;
@@ -48,12 +51,16 @@ const pref = {
 	}
 };
 
-// Both servers write absolute paths of their own worktree into the markup (sources, images):
-// one placeholder for both, or every element would differ.
+// Both servers write into the markup what differs between them by construction: absolute
+// paths of their own worktree (sources, images), the commit they run (the boot screen) and
+// Vite's dependency hashes (island URLs). One placeholder each, or those elements would differ.
 const neutral = (html: string) => {
 	let out = html;
 	for (const dir of [snap.cwd, snap.baseCwd])
 		out = out.split(dir).join('@root').split(encodeURIComponent(dir)).join('@root');
+	for (const commit of [snap.commit, snap.baseCommit])
+		out = out.split(commit).join('@commit').split(commit.slice(0, 7)).join('@commit');
+	out = out.replace(/([?&])v=[0-9a-f]{8}\b/g, '$1v=@');
 	return new DOMParser().parseFromString(out, 'text/html');
 };
 
@@ -112,7 +119,7 @@ h3 { margin: 10px 0 4px; font-weight: 700; color: #a8a29e; text-transform: upper
 .seg button[aria-pressed='true']:hover { background: #f59e0b; }
 .count { color: #a8a29e; }
 .busy .body, .busy .foot { opacity: 0.5; pointer-events: none; }
-.chip { width: 360px; padding: 10px; display: none; max-height: 70vh; overflow: auto; }
+.chip { z-index: 2147483647; width: 360px; padding: 10px; display: none; max-height: 70vh; overflow: auto; }
 .chip.open { display: block; }
 .chip .item + .item { margin-top: 10px; padding-top: 10px; border-top: 1px solid #44403c; }
 .chip .top { display: flex; flex-direction: column; align-items: flex-start; gap: 6px; }
@@ -409,7 +416,8 @@ function touchesPage(p: Proposal) {
 function mountPanel(root: ShadowRoot) {
 	const panel = el('div', { class: 'panel' });
 	panelRoot = panel;
-	if (pref.get('open') === '0') panel.classList.add('closed');
+	// Closed until opened: the marks and their chips are the way in, the panel covers the page.
+	if (pref.get('open') !== '1') panel.classList.add('closed');
 	root.append(panel);
 
 	const count = el('span', { class: 'count' });

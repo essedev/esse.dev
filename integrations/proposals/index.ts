@@ -12,6 +12,7 @@ import { join } from 'node:path';
 import {
 	assertClean,
 	changesTo,
+	git,
 	moveHead,
 	worktreeDir,
 	writeChanges,
@@ -109,6 +110,7 @@ function snapshot(root: string, config: ReviewConfig, extra: object = {}) {
 		review: config.review,
 		cwd: process.cwd(),
 		baseCwd: worktreeDir(root, 'base'),
+		baseCommit: git(worktreeDir(root, 'base'), ['rev-parse', 'HEAD']),
 		proposals: listProposals(root, config.review),
 		...state,
 		...extra
