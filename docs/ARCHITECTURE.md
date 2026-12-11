@@ -132,7 +132,7 @@ goes through a resolution branch for those variants, or stays out and is reporte
 commits carry a fixed date, so the same choices always give the same commit.
 
 `pnpm review start <name>` (`scripts/review.ts`) keeps three worktrees in `<repo>-review/`:
-`base` and `view` run a dev server each (the first free pair from :4322, the view first),
+`base` and `view` run a dev server each (the first free pair in esse.dev's Portsage range, 4770-4779, the view first),
 `author` is where proposals are written. The integration in `astro.config.mjs` does nothing
 outside a view worktree; there it injects the overlay and serves `/__proposals`, which saves
 the choices (in the git common dir, `review/<name>.json`), composes and brings the view's

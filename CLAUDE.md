@@ -112,7 +112,8 @@ Secrets in `.dev.vars` (excluded from git, template in `.dev.vars.example`), rea
 
 - A change to judge on the page before deciding is a proposal (DECISIONS #50): a branch per
   variant, written as plain code. `pnpm review start <name>` serves the review (view with
-  the overlay on the first free port from :4322, base on the next; it prints both); `pnpm review edit p23-a` puts the author worktree
+  the overlay on the first free port from :4770, esse.dev's Portsage range, base on the next;
+  it prints both); `pnpm review edit p23-a` puts the author worktree
   (`../esse.dev-review/author`) on that branch, with the commit format printed. `--on p19-a`
   grows it on another proposal, which it then requires.
 - A proposal out of the view because it changes the same lines as another: `pnpm review

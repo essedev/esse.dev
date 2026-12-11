@@ -3,7 +3,7 @@
  * branch per proposal variant; two worktrees next to the repo serve the base and the view,
  * a third is where proposals are written.
  *
- *   pnpm review start <name>       worktrees and dev servers (view from :4322, base next to it)
+ *   pnpm review start <name>       worktrees and dev servers (view from :4770, base next to it)
  *   pnpm review stop               stops the two dev servers
  *   pnpm review list               proposals, what is on, what is out
  *   pnpm review edit p23-a [--on p19-a]  the author worktree on a variant's branch
@@ -30,8 +30,12 @@ import {
 	writeState
 } from '../integrations/proposals/git.ts';
 
-/** The first port the view tries; the base takes the one after it. */
-const FIRST_PORT = Number(process.env.REVIEW_PORT ?? 4322);
+/**
+ * The ports the review picks from, the view first and the base on the next: esse.dev's range
+ * in Portsage (4770-4779), where nothing else on this machine is registered.
+ */
+const FIRST_PORT = Number(process.env.REVIEW_PORT ?? 4770);
+const LAST_PORT = FIRST_PORT + 9;
 
 const root = repoRoot(process.cwd());
 const currentFile = join(
@@ -80,22 +84,31 @@ async function waitFor(url: string) {
 	fail(`${url} did not answer in a minute: pnpm exec astro dev logs, in its worktree`);
 }
 
-/** Whether something already listens on a local port. */
-const listening = (port: number) =>
+const answers = (port: number, host: string) =>
 	new Promise<boolean>((done) => {
-		const socket = connect({ port, host: 'localhost' });
+		const socket = connect({ port, host });
 		socket.setTimeout(500);
 		socket.once('connect', () => (socket.destroy(), done(true)));
 		socket.once('error', () => done(false));
 		socket.once('timeout', () => (socket.destroy(), done(false)));
 	});
 
+/**
+ * Whether something already listens on a local port, on either loopback. Astro listens on
+ * `::1` alone, a Docker container on both: a check of `localhost` only sees one of them, and the
+ * browser can land on the other.
+ */
+const listening = async (port: number) =>
+	(await answers(port, '127.0.0.1')) || (await answers(port, '::1'));
+
 // Astro moves to the next port by itself when one is taken: the view would then compare with
 // whatever answers on the base's port. So the pair is picked here, free, before starting.
 async function freePorts() {
-	for (let view = FIRST_PORT; view < FIRST_PORT + 40; view += 2)
+	for (let view = FIRST_PORT; view < LAST_PORT; view += 2)
 		if (!(await listening(view)) && !(await listening(view + 1))) return { view, base: view + 1 };
-	return fail(`No two free ports from ${FIRST_PORT}: pnpm review stop, or set REVIEW_PORT`);
+	return fail(
+		`No two free ports in ${FIRST_PORT}-${LAST_PORT}: pnpm review stop, or set REVIEW_PORT`
+	);
 }
 
 async function start(name: string) {
