@@ -128,6 +128,9 @@ async function start(name: string) {
 		'--detach',
 		compose(root, name, readState(root, name).choices).commit
 	]);
+	// A server left running from an earlier start would keep its port and its old code: Astro
+	// answers "already running" and the review would point at the wrong port.
+	stop();
 	const ports = await freePorts();
 	const baseUrl = `http://localhost:${ports.base}`;
 	for (const [dir, role] of [
@@ -135,7 +138,9 @@ async function start(name: string) {
 		[viewDir, 'view']
 	] as const) {
 		writeFileSync(join(dir, '.review.json'), JSON.stringify({ review: name, role, baseUrl }));
-		run(dir, 'pnpm', ['exec', 'astro', 'dev', '--port', String(ports[role])]);
+		// Astro backgrounds by itself only when no terminal is attached (an agent's shell): from a
+		// terminal it would hold this script on the base and never start the view.
+		run(dir, 'pnpm', ['exec', 'astro', 'dev', '--background', '--port', String(ports[role])]);
 	}
 	await waitFor(`${baseUrl}/`);
 	await waitFor(`http://localhost:${ports.view}/`);
@@ -145,7 +150,7 @@ async function start(name: string) {
 function stop() {
 	for (const role of ['view', 'base'] as const) {
 		const dir = worktreeDir(root, role);
-		if (existsSync(dir))
+		if (existsSync(join(dir, '.astro', 'dev.json')))
 			spawnSync('pnpm', ['exec', 'astro', 'dev', 'stop'], { cwd: dir, stdio: 'inherit' });
 	}
 }
