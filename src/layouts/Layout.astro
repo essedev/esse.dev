@@ -4,6 +4,7 @@ import '../styles/global.css';
 import { languages, navigation } from '../lib/config';
 import { getSlugMap } from '../lib/content';
 import { buildAlternates, buildCanonical, serializeJsonLd } from '../lib/seo';
+import { proposalTokens } from '../lib/proposals';
 import { getSite } from '../lib/site';
 import themeInit from '../scripts/theme-init.js?raw';
 
@@ -36,7 +37,8 @@ const locale = lang === 'it' ? 'it_IT' : 'en_US';
 ---
 
 <!doctype html>
-<html lang={lang}>
+{/* The proposals that are on, for their styles and scripts: `pnpm dev` only (DECISIONS #50). */}
+<html lang={lang} data-proposals={proposalTokens()}>
 	<head>
 		<meta charset="utf-8" />
 		{/* `interactive-widget`: on Android the keyboard shrinks the layout viewport, so the

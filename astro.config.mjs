@@ -8,6 +8,7 @@ import { createHash } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 
 import mdx from '@astrojs/mdx';
+import proposals from './integrations/proposals/index.ts';
 
 // The theme and boot scripts run inline, before the first paint, and Astro does not hash
 // inline scripts: each hash comes from the same file that the layout inlines.
@@ -42,7 +43,8 @@ export default defineConfig({
 	markdown: { syntaxHighlight: false },
 	// Responsive images in Markdown too: a srcset generated at build time instead of the original.
 	image: { layout: 'constrained', responsiveStyles: true },
-	integrations: [svelte(), mdx()],
+	// `proposals`: the review mode of the changes under review, in `pnpm dev` only (DECISIONS #50).
+	integrations: [svelte(), mdx(), proposals()],
 	// Self-hosted fonts through the Fonts API: files downloaded at build time, preload and
 	// tuned fallbacks to reduce layout shift. The CSS variables are used in the @theme of
 	// global.css.

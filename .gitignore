@@ -42,3 +42,6 @@ vite.config.ts.timestamp-*
 /playwright/.cache
 /coverage
 .playwright-mcp/
+
+# The review overlay's choices (DECISIONS #50): local to each checkout.
+/.proposals.json

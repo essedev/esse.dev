@@ -121,6 +121,26 @@ toggle cannot reach an XML document) and takes Departure Mono's URL from the Fon
 no color is copied and no font file is duplicated. Bing and the other IndexNow engines get the sitemap's
 URLs pushed by `pnpm indexnow` after a release (Google does not take part: Search Console).
 
+## Proposals under review: a dev-only overlay (#50)
+
+`src/proposals.ts` lists the changes under review (id, what, why, who found it, variants,
+`element` or `site` scope). The code carries each one by its id and asks
+`chosen(id)` from `src/lib/proposals.ts`: in a build always null, in `pnpm dev` the variant
+saved in `.proposals.json` (gitignored). `content.ts` and `site.ts` pick a variant content
+file (`it.p23.md`, `it.p20.json`) the same way, and the layout writes the proposals on into
+`<html data-proposals>` for styles and client scripts (`isOn(id)`).
+
+The integration `integrations/proposals/` exists only in `pnpm dev`. A middleware records
+which proposals a render asked and writes them into the page; the endpoint `/__proposals`
+saves the choices and renders a page with one proposal forced on or off, through a
+temporary override in the state file (one render at a time). The overlay compares the
+current render with the other one (`diff.ts`: children matched by tag with a longest common
+subsequence), marks the changed elements with a dashed outline and shows on hover what the
+proposal is, why, the original against the proposal and a control per variant. A change the
+markup does not show (a style, a behavior) is marked through its `anchor` selector. The
+proposals of the whole site sit in the panel at the bottom right, with all on, all off and
+saved combinations. Every choice reloads the page.
+
 ## i18n: translated routes and slugs, pure logic
 
 Two languages and full control of the URLs (`/en/projects/x` against `/it/progetti/y`)

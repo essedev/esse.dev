@@ -696,3 +696,21 @@ the render scripts) and the portrait's background follow. From concept I
 (`docs/concepts/concept-i-chiaro.html`), round 2, variant D1. Rejected: D, the same surfaces
 with an indigo accent (the mark would change between themes), slate greys with violet only
 in the accent (E) and warm stone (F), both further from the dark theme's cool light.
+
+## #50 - Proposals under review live next to the original, toggled by a dev-only overlay
+
+**Status:** active, implemented
+
+A review produces many small changes to judge on the page, one by one and in combination.
+Each proposal has an id (`p23`) and its change sits beside the original: a branch on
+`chosen('p23')` in a page or component, a content file `<lang>.p23.md` (or `.p23-b` for a
+second variant) next to the text, a style under `:root[data-proposals~='p23']`. Only
+`pnpm dev` shows them, from the choices the overlay saves in `.proposals.json`; a build
+always renders the original and warns about the proposals still open, so main can be
+pushed with proposals pending. The overlay finds what a proposal changes by rendering the
+page with and without it and comparing the two, so no change needs a wrapper. Accepting
+keeps the variant and drops the id, dropping deletes it. Rejected: a branch or commit per
+proposal with builds to switch between (whole versions, no single toggle), every variant
+rendered in the page and swapped on the client (duplicate ids, islands and scripts bound
+twice), the choice per request in a cookie or query (prerendered pages in dev see neither,
+tested). The Worker's routes (404, root) show the originals.
