@@ -126,6 +126,19 @@ describe('compose', () => {
 		expect(read(compose(repo, 'r', { p3: 'a' }).commit, 'a.txt')).toContain('two by p3');
 	});
 
+	it('gives the same commit for the same choices, whenever it runs', () => {
+		const at = (seconds: number) => {
+			process.env.GIT_AUTHOR_DATE = process.env.GIT_COMMITTER_DATE = `@${seconds} +0000`;
+			return compose(repo, 'r', { p1: 'b', p2: 'a' }).commit;
+		};
+		try {
+			expect(at(1000)).toBe(at(2000));
+		} finally {
+			delete process.env.GIT_AUTHOR_DATE;
+			delete process.env.GIT_COMMITTER_DATE;
+		}
+	});
+
 	it('does not touch the checked-out files', () => {
 		compose(repo, 'r', { p1: 'a' });
 		expect(execFileSync('git', ['status', '--porcelain'], { cwd: repo, encoding: 'utf8' })).toBe(

@@ -76,11 +76,17 @@ export interface ReviewState {
 }
 
 /** Runs git and returns its output without the final newline. */
-export function git(cwd: string, args: string[], input?: string): string {
+export function git(
+	cwd: string,
+	args: string[],
+	input?: string,
+	env?: Record<string, string>
+): string {
 	return execFileSync('git', args, {
 		cwd,
 		encoding: 'utf8',
 		input,
+		env: env && { ...process.env, ...env },
 		stdio: ['pipe', 'pipe', 'pipe'],
 		maxBuffer: 64 * 1024 * 1024
 	}).trimEnd();
@@ -264,8 +270,12 @@ function mergeTree(root: string, ours: string, theirs: string) {
 }
 
 // A real merge commit, both parents kept: the next merge finds its base through it.
+// A fixed date makes a composition a function of its inputs: the same choices give the same
+// commit, which the view has already checked out, instead of a new one at every request.
+const FIXED_DATE = { GIT_AUTHOR_DATE: '@0 +0000', GIT_COMMITTER_DATE: '@0 +0000' };
+
 const mergeCommit = (root: string, tree: string, ours: string, theirs: string, message: string) =>
-	git(root, ['commit-tree', tree, '-p', ours, '-p', theirs, '-m', message]);
+	git(root, ['commit-tree', tree, '-p', ours, '-p', theirs, '-m', message], undefined, FIXED_DATE);
 
 /**
  * The view for a set of choices: the base with each chosen branch merged in order, required
