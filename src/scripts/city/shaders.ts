@@ -13,8 +13,9 @@
  * and blimps. Three seams take GLSL from other modules: the facade and ground shaders pass
  * their color through `facadeMaterial` and `groundMaterial` (materials.ts) before the fog, a
  * screen passes its program through `screenContent` (screens.ts) and `screenMaterial`; all of
- * them can read the feature switches with `flag(F_...)` (flags.ts). Every shader writes the color and, in alpha, the distance, which the bloom
- * weighs the fog with.
+ * them can read the feature switches with `flag(F_...)` (flags.ts). The materials also get
+ * what they need from inside a `main` through `facadeBay`, `groundWet` and `screenLed`. Every shader writes
+ * the color and, in alpha, the distance, which the bloom weighs the fog with.
  *
  * Ported from docs/concepts/concept-z-citta-banco.html, scene A only.
  */
@@ -74,6 +75,7 @@ vec3 screenTex(vec2 uv, float seed, float aspect, float dist, vec3 c0, vec3 c1, 
 	vec2 cell = floor(g), f = fract(g);
 	float led = step(0.14, f.x) * step(f.x, 0.86) * step(0.14, f.y) * step(f.y, 0.86);
 	led = mix(led, 0.55, smoothstep(40.0, 150.0, dist));
+	led = screenLed(led, g);
 	float prog = floor(fract(seed * 7.31 + floor(uTime * 0.09 + seed * 3.0) * 0.37) * 3.0);
 	float on; vec3 col;
 	if (prog < 0.5) {
@@ -351,6 +353,7 @@ if (shed || (brick && v2 > 0.55)) {
 	emit = bulb;
 }
 c = mix(wall, winC, inWin);
+facadeBay(inWin, glass, vec2(ww, fh), vec4(x0, x1, y0, y1));
 emit = max(emit, inWin * lit * 0.5);
 if (fins) {
 	c = mix(c, wall * 1.3 + lit * wc * 0.14, finSide * step(1.0, fl));
@@ -621,6 +624,7 @@ pool += exp(-dot(a, a) / 26.0) + exp(-dot(b, b) / 26.0);
 		c += uWall * glow * 12.0;
 		float wet = 0.45 + 0.55 * smoothstep(-0.3, 0.5, sin(vW.x * 0.11 + sin(vW.z * 0.07) * 2.0) * sin(vW.z * 0.13 + sin(vW.x * 0.05) * 2.0));
 		wet = mix(wet, 1.0, uRain * 0.6);
+		wet = groundWet(wet, vW, uRain, dist);
 		vec3 v = (vW - uCam) / dist;
 		vec3 r = vec3(v.x, -v.y, v.z);
 		float rip = 0.007 + 0.012 * uRain * nearK;
