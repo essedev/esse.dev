@@ -524,6 +524,9 @@ export function createRenderer(canvas: HTMLCanvasElement, world: World): Rendere
 		if (screenSource.image && screenSource.version !== contentVersion) {
 			contentVersion = screenSource.version;
 			gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, screenSource.image);
+			// A far screen reads the content many texels to a pixel: without mipmaps it shimmers.
+			gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR);
+			gl.generateMipmap(gl.TEXTURE_2D);
 		}
 		const { eye } = frame;
 		const view = lookAt(eye, frame.target);
@@ -565,7 +568,8 @@ export function createRenderer(canvas: HTMLCanvasElement, world: World): Rendere
 		gl.depthMask(true);
 		gl.disable(gl.CULL_FACE);
 
-		use(progs.blimp);
+		// The content tells a blimp's screens from the city's (screens.ts).
+		gl.uniform1f(use(progs.blimp).uBlimpScreen, 1);
 		gl.bindVertexArray(vaoBlimps);
 		gl.drawArraysInstanced(gl.TRIANGLES, 0, blimp.length / 7, world.blimps.length / 8);
 

@@ -93,7 +93,7 @@ vec3 screenTex(vec2 uv, float seed, float aspect, float dist, vec3 c0, vec3 c1, 
 		on = step(d, 0.45);
 		col = mix(c0, c1, step(0.5, fract(cell.x / (rows * aspect) + uTime * 0.07)));
 	}
-	return screenMaterial(screenContent(col * on * led, uv, seed), uv, cell, dist);
+	return screenMaterial(screenContent(col * on * led, uv, seed, aspect, c0, c1, c2), uv, cell, dist);
 }
 `;
 
