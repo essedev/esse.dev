@@ -1,15 +1,17 @@
 /* The city's tuning panel (panel.ts): dev only, so these rules are in no build. A small solid
-   card at the bottom right, over the window; it follows the theme through the site's tokens. */
+   card at the top right, under the window's toolbar: the bottom right is the review overlay's
+   (DECISIONS #50). It follows the theme through the site's tokens. */
 .city-panel {
 	position: fixed;
+	top: 5rem;
 	right: 1.25rem;
-	bottom: 1.25rem;
 	z-index: 70;
 	display: grid;
 	grid-template-columns: minmax(0, 1fr);
 	gap: 0.5rem;
 	width: 19rem;
-	max-height: calc(100vh - 2.5rem);
+	/* Clear of the review panel's closed bar at the bottom. */
+	max-height: calc(100vh - 9rem);
 	padding: 0.75rem 0.875rem;
 	overflow-y: auto;
 	overscroll-behavior: contain;
