@@ -8,8 +8,9 @@
  * (interior mapping), signs and screens show invented glyphs, never a word or a brand.
  *
  * Shared pieces: HEAD wraps positions around the camera, because the city repeats every `uL`
- * metres, and holds the height fog; FRAG reads the light the districts put in the air
- * (`uAir`, a 80x80 table) and mixes the fog with it; SCREEN_FN is the LED screen of billboards
+ * metres, and holds the height fog and the two values the sky sets (`uLit`, the share of
+ * windows lit, and `uCloud`, the cloud cover: environment.ts); FRAG reads the light the
+ * districts put in the air (`uAir`, a 80x80 table) and mixes the fog with it; SCREEN_FN is the LED screen of billboards
  * and blimps. Three seams take GLSL from other modules: the facade and ground shaders pass
  * their color through `facadeMaterial` and `groundMaterial` (materials.ts) before the fog, a
  * screen passes its program through `screenContent` (screens.ts) and `screenMaterial`; all of
@@ -28,7 +29,7 @@ const HEAD =
 precision highp float;
 uniform mat4 uViewProj;
 uniform vec3 uCam;
-uniform float uL, uTime, uFog, uFar, uAirK, uPxK;
+uniform float uL, uTime, uFog, uFar, uAirK, uPxK, uLit, uCloud;
 uniform vec3 uFogCol;
 vec3 wrapXZ(vec3 p) {
 	p.x -= uL * floor((p.x - uCam.x) / uL + 0.5);
@@ -315,7 +316,7 @@ float pl = vSeed.y * (0.35 + 1.3 * rf);
 if (glass > 0.5 || fins) pl = mix(pl * 0.6, 0.95, step(0.82, rf));
 if (shed) pl = (ly > vSize.y - 6.0 && ly < vSize.y - 1.0) ? 0.75 : 0.0;
 if (style > 7.5) pl *= 0.5;
-pl = min(pl, 1.0);
+pl = min(pl, 1.0) * uLit;
 float lit = step(1.0 - pl, r);
 float sw = step(0.985, h13(vec3(bay, fl, sd * 7.0)));
 lit = mix(lit, step(0.5, fract(uTime * 0.04 + r * 9.0)), sw);
@@ -645,7 +646,7 @@ vec4 lot = texelFetch(uLots, ivec2(mod(bl * 2.0 + inb, 80.0)), 0);
 if (Q.y < lot.r * 400.0) {
 	float al = alongZ ? Q.z : Q.x;
 	float rr = h13(vec3(floor(Q.y / 3.4), floor(al / 2.8), lot.b * 331.0));
-	float lit = step(1.0 - lot.g, rr);
+	float lit = step(1.0 - lot.g * uLit, rr);
 	vec3 wc = mix(uWinA, uWinB, step(0.55, fract(rr * 7.0))) * (0.35 + 0.85 * fract(rr * 17.3));
 	refl = mix(uWall * 0.4 + lit * wc * 0.7 + glow * 0.25 * exp(-Q.y / 14.0), hor, 1.0 - exp(-tH * 0.004));
 }
@@ -698,6 +699,8 @@ void main() {
 	vec4 w = uInv * vec4(vUv * 2.0 - 1.0, 1.0, 1.0);
 	vec3 d = normalize(w.xyz / w.w - uCam);
 	float t = d.y;
+	// The cover moves the thresholds of both cloud layers: at 0.5 they are the composed ones.
+	float cs = (0.5 - uCloud) * 0.7;
 	vec2 dir = normalize(d.xz);
 	vec3 hor = uFogCol + glowAt(uCam.xz + dir * 420.0) * 0.3 * uAirK;
 	vec3 c = uZenith + (hor - uZenith) * exp(-max(t, 0.0) * 4.2);
@@ -705,11 +708,11 @@ void main() {
 		float tt = (1500.0 - uCam.y) / t;
 		vec2 cp = uCam.xz + d.xz * tt;
 		float n = vn(cp * 0.0005 + uTime * 0.004) * 0.65 + vn(cp * 0.0017) * 0.35;
-		c = mix(c, uZenith * 3.0 + uFogCol * 0.3, smoothstep(0.42, 0.75, n) * 0.6 * exp(-tt * 0.00009));
+		c = mix(c, uZenith * 3.0 + uFogCol * 0.3, smoothstep(0.42 + cs, 0.75 + cs, n) * 0.6 * exp(-tt * 0.00009));
 		tt = (520.0 - uCam.y) / t;
 		cp = uCam.xz + d.xz * tt;
 		n = vn(cp * 0.0016 + uTime * 0.012) * 0.6 + vn(cp * 0.0043 - uTime * 0.017) * 0.3 + vn(cp * 0.011) * 0.1;
-		float dens = smoothstep(0.36, 0.64, n) * exp(-tt * 0.0003) * smoothstep(0.012, 0.07, t);
+		float dens = smoothstep(0.36 + cs, 0.64 + cs, n) * exp(-tt * 0.0003) * smoothstep(0.012, 0.07, t);
 		vec2 dl = cp - uLM;
 		dl -= uL * floor(dl / uL + 0.5);
 		vec3 under = uFogCol * 0.9 + glowAt(cp) * 1.1 * uAirK + uCrown * 0.55 * exp(-dot(dl, dl) / 32000.0);
@@ -876,7 +879,8 @@ void main() {
 		else {
 dir = normalize(vec3(sin(a) * 0.6, 1.0, cos(a * 0.73 + aA.w * 9.0) * 0.6));
 w0 = 1.5; w1 = len * 0.07;
-col = k > 10.5 ? uCrown * 0.32 : (uFogCol * 2.4 + vec3(0.3)) * 0.2;
+// The searchlights fade with the windows: by day the fog they take their color from is bright.
+col = k > 10.5 ? uCrown * 0.32 : (uFogCol * 2.4 + vec3(0.3)) * 0.2 * uLit;
 		}
 	} else {
 		float s = mod(aB.x + uTime * aB.y * aA.w, uL);
