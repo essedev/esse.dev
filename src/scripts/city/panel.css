@@ -113,3 +113,9 @@
 .city-panel button:hover {
 	background: var(--color-hover);
 }
+/* "Hide the site": the window goes, the city and this panel stay. Opacity, not visibility: the
+   sidebar sets its own (`lg:visible`) and would stay. */
+:root[data-city-solo] [data-workspace] {
+	opacity: 0;
+	pointer-events: none;
+}

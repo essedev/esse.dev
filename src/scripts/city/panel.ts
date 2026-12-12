@@ -175,6 +175,13 @@ export function mountPanel() {
 			() => tuning.on,
 			(on) => setTuning({ on })
 		),
+		// Not saved: a reload always brings the site back.
+		check(
+			'Hide the site',
+			() => root.hasAttribute('data-city-solo'),
+			(on) => root.toggleAttribute('data-city-solo', on),
+			'to look at the city alone'
+		),
 		...GLASS.map((g) =>
 			slider(
 				g.label,
