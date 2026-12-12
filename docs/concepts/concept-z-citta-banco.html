@@ -1,0 +1,3251 @@
+<!doctype html>
+<html lang="it">
+	<head>
+		<meta charset="utf-8" />
+		<meta name="viewport" content="width=device-width, initial-scale=1" />
+		<title>Concept Z - la città, banco di prova</title>
+		<!--
+			Concept Z: la città ASCII, banco di prova.
+
+			Decisione: che città mettere dietro la home, e con quale conversione in caratteri, prima
+			di decidere dove sta (dietro il vetro, oblò, a tutto campo: quello resta in concept X).
+
+			Problema (giro 3 di X, Simone: "non credo che la città mi convinca, che sembri una città
+			non so"). Perché X non si legge come città:
+			1. Risoluzione: X decide ogni carattere con un raggio sulla mappa delle altezze, cioè
+			   circa 10.000 campioni per tutto lo schermo. Un palazzo di 10 metri a 300 metri di
+			   distanza prende una cella: le forme non esistono, resta rumore.
+			2. Niente sagome: cielo e palazzi hanno lo stesso buio. Una città si riconosce dallo
+			   skyline scuro contro l'alone chiaro dell'orizzonte.
+			3. Niente volume: le facciate non hanno luce diversa per lato e le finestre sono
+			   caratteri sparsi, non una griglia di piani per edificio.
+			4. Niente strade: dall'alto la firma di una città è la griglia di vie illuminate che
+			   converge verso l'orizzonte, col traffico che scorre.
+			5. Niente profondità: senza foschia tutto ha lo stesso contrasto, vicino e lontano.
+			6. Niente scala: mancano torri, antenne, luci rosse, insegne.
+			Il metodo che ne esce: l'ASCII è un filtro, la scena deve reggersi prima. Per questo qui
+			la scena e la conversione si guardano separate.
+
+			Varianti (lettera):
+			X oggi: la città di concept X, variante C, in un iframe.
+			A 3D: la scena senza caratteri. Se qui non si legge una città, nessun filtro la salva.
+			B luce: ogni cella prende il glifo dalla sua luce media (rampa " .:-=+*#%@").
+			C contorni: B più gli spigoli. Dove la profondità cambia di colpo o la luce salta fra
+			  due facce, un glifo orientato (| / - \) disegna il bordo.
+			D solo luci: finestre, traffico, lampioni e insegne come glifi; i palazzi restano
+			  sagome tracciate dai soli contorni, deboli.
+			E significato: la scena scrive anche cosa c'è in ogni pixel (facciata, tetto, strada,
+			  finestra accesa, insegna, luce di un'auto o di un lampione). Ogni cella sceglie il
+			  glifo dalla cosa che contiene: * per le luci, lettere per le insegne, . : + # per le
+			  finestre secondo quante ne ha, spigoli orientati, un punto sulle strade. Il muro e il
+			  cielo restano vuoti: la sagoma la fanno le finestre e i contorni.
+			Da F in poi sono filtri sopra la scena di A, che resta intera sotto:
+			F dither: pixel grandi, la tinta ridotta a tre passi per canale, la luce a pochi
+			  livelli con la soglia ordinata di Bayer 4x4.
+			G grana: grana che cambia 24 volte al secondo, più forte nel buio, con i bordi che
+			  calano e i colori che si separano appena. Niente righe di scansione: il sito ha
+			  già il suo velo CRT.
+			H ASCII sul 3D: i glifi di E scritti sopra la scena 3D abbassata, non sul nero.
+			I retino: punti a 45 gradi, grandi quanto la luce del loro riquadro.
+			Inquadratura (cifra): tre inquadrature composte, lente, con la torre simbolo nel terzo
+			sinistro perché a destra, dal 30% in poi, la home mette la finestra di vetro. 1 drone
+			alto da sud-ovest su un arco lento, 2 volo radente sul viale che porta alla torre,
+			appena sopra i tetti del quartiere vecchio, 3 orbita lenta intorno alla torre. 4 regia,
+			quella di partenza: nove inquadrature in loop da 10-12 secondi (98 in tutto), ognuna col
+			suo movimento, staccate da 0.3 secondi di nero in uscita e 0.3 in entrata.
+			Altri tasti: k palette (neon, ambra, accento), m glifi a colori o in tinta unica (vale
+			anche per F e I), w la finestra del sito sopra, spazio pausa, p nasconde barra e
+			pannello. Le lettere da a a i e la x sono delle varianti.
+
+			Cosa c'è nella scena:
+			- Quartieri: il centro (torri di vetro, a gradoni con lesene, a lamelle, tre
+			  megastrutture), il quartiere vecchio (mattoni e cemento bassi, scale antincendio,
+			  insegne a bandiera, tende, serbatoi sui tetti), la zona industriale (capannoni,
+			  ciminiere a fasce col vapore). Il tipo di facciata lo decide il quartiere.
+			- Torre simbolo: due gambe, un corpo, due corni con le lame accese, un anello sospeso
+			  fra i corni e un collare largo sotto. Due fasci dalla corona e la sua luce sulle nubi.
+			- Finestre: stanze con la profondità finta dietro il vetro (pareti, soffitto, tende a
+			  metà), nastri, lamelle con la parallasse; accese a gruppi, non a griglia uniforme.
+			- Tetti: impianti, serbatoi, antenne, piattaforme con l'anello di luci, cartelloni.
+			- Strada: marciapiedi con l'ombra al cordolo, strisce, vetrine, tende, insegne di forme
+			  diverse, vapore dai tombini, asfalto bagnato a chiazze, una piazza ai piedi della torre.
+			- Passerelle fra due torri che si guardano, a quote fisse fuori dalle corsie.
+			- Auto volanti: corsie a 44, 76 e 100 metri fra i palazzi e una a 236 sopra i tetti,
+			  una velocità per corsia, quattro modelli (uno col lampeggiante), il cono dei fari
+			  nella foschia. Sciami di droni. Traffico a terra, lampioni, luci rosse.
+			- Dirigibili pubblicitari, monorotaia su piloni, fari che spazzano il cielo.
+			- Aria: foschia più fitta in basso che prende il colore delle luci vicine, due strati
+			  di nubi accesi da sotto, sagome lontane su due file, pioggia leggera.
+			Gli schermi mostrano glifi inventati, barre e bande: nessuna scritta e nessun marchio.
+			
+			Come è fatta: WebGL2 scritto a mano, nessuna libreria (nel sito la CSP non vuole script
+			esterni). Le passate:
+			1. Scena a piena risoluzione in una texture, con la distanza nell'alfa e le classi in
+			   una seconda. Prima la sola profondità dei solidi, poi il colore dove la profondità
+			   coincide: lo shader delle facciate gira una volta per pixel. Istanze di un cubo e di
+			   un cilindro (il tipo decide cosa disegna il fragment shader, lo stile la facciata;
+			   vagoni e auto si muovono nel vertex shader); i dirigibili; il suolo; il cielo, solo
+			   dove non c'è altro; il vapore, quadrati rivolti alla camera; infine, additivi, i
+			   nastri (scie, fari, coni) e i punti (auto, lampioni, luci rosse, droni).
+			2. Alone, per A e per i filtri da F in poi: cinque riduzioni da metà a un
+			   trentaduesimo, poi risalita sommando. Il livello stretto fa l'alone delle luci,
+			   quello largo pesa di più dove c'è foschia.
+			3. Per le varianti a glifi, una texture con un texel per cella: media di 36 campioni
+			   più il picco, così una luce piccola non sparisce, e la distanza minima.
+			4. A schermo: correzione colore (spalla filmica, contrasto, ombre e luci tinte per
+			   palette, vignettatura in A), pioggia, più il filtro della variante. Per i glifi, il glifo della
+			   cella da un atlante disegnato in Departure Mono. I contorni vengono dal laplaciano
+			   dell'inverso della distanza (zero su ogni piano, quindi il suolo che si allontana
+			   non diventa una riga di trattini) e dal salto di luce fra celle; l'orientamento dal
+			   gradiente.
+			La città è una griglia di 40x40 isolati da 40 metri (vie da 12) che si ripete ogni
+			1600 metri intorno alla camera; il bordo della ripetizione sta oltre la foschia.
+			Altezze e tipi vengono dai quartieri; sotto le corsie e intorno alle camere i tetti
+			hanno un massimo. Il suolo sa cosa riflettere da una tabella di 80x80 texel con altezza
+			e finestre di ogni mezzo isolato; il riflesso è inventato da quei due numeri, non è la
+			facciata vera. Una seconda tabella 80x80 tiene la luce dell'aria (lampioni e i tre
+			colori delle insegne): da lì la foschia, il vapore e le nubi prendono il colore.
+			
+			Pannello: mostra solo i cursori che servono alla variante. Sempre foschia,
+			esposizione, velocità, sfocatura del vetro (w). Alone e aria (quanto colore la foschia
+			prende dalle luci) per A e per i filtri, pioggia per A, G e H. Cella,
+			sotto e contorni per i glifi. Pixel per F e I, livelli per F, grana per G, fusione
+			per H (quanta scena resta sotto i glifi). Riga dei valori da copiare, con tutti. Il
+			pannello mostra i ms per frame (intervallo fra frame e, dove il browser lo espone,
+			tempo GPU).
+
+			Cosa non mostra: tema chiaro (la città è notturna, un tema chiaro va pensato a parte),
+			telefono, riduzione del movimento (nel sito: camera ferma e traffico fermo, solo le
+			luci accese), il costo su una macchina lenta, il caso senza WebGL2 (nel sito:
+			un'immagine ferma). Senza EXT_color_buffer_float la distanza va a 8 bit e i contorni
+			peggiorano. Le auto volanti attraversano gli incroci senza darsi la precedenza. Le
+			ombre sono finte (base e angoli scuriti, nessuna ombra portata), i riflessi inventati,
+			la pioggia sta sullo schermo e non bagna le facciate. Niente parabole sui tetti.
+
+			Giro 1: diagnosi e banco di prova, X come confronto. Prima verifica: A si legge come
+			città in tutte e tre le inquadrature; B, C e D a 11px danno rumore, perché una finestra
+			è grande quanto una cella e la luce media di una cella non dice più cosa c'è. Da qui E.
+
+			Giro 2 (Simone: "sicuro 3D si capisce molto di più, ma la città potrebbe essere di gran
+			lunga migliore, magari con auto volanti, un blimp"; poi un effetto sopra: dither,
+			noise o ascii). Prima la scena: auto volanti, dirigibili, monorotaia, fari, nubi,
+			strade bagnate, forme dei palazzi, cartelloni, passerelle, alone sulle luci. Il volo
+			radente è salito da 34 a 63 metri: in fondo al viale restavano due muri, a quell'altezza
+			i palazzi bassi scendono sotto e il traffico passa sopra e sotto. Il cielo scurisce
+			prima, sopra l'orizzonte. Poi i filtri F, G, H, I. Il primo dither, canale per canale,
+			al buio dava coriandoli: ora la soglia lavora sulla luce.			
+			Giro 3 (Simone: "voglio tutto 3D ma meglio, più dettagliato, vario"). Sembrava una
+			città generata: scatole con la stessa griglia di finestre, luce piatta, foschia viola
+			uniforme, camere senza inquadratura. Luce: alone a cinque livelli, foschia per quota
+			che prende colore dalle luci, coni dei fari, correzione colore, ombra alla base, nubi
+			accese da sotto, pioggia col suo cursore. Varietà: quartieri con i loro tipi di
+			edificio, stanze dietro le finestre, tetti e strada dettagliati, vapore, quattro
+			modelli di auto, droni. Regia: una torre simbolo e tre inquadrature composte che la
+			tengono nel terzo sinistro, fuori dalla finestra di vetro. Scartati: la guglia
+			centrale sulla torre (ricordava un grattacielo vero), il radente fuori dal viale, le
+			parabole (chiedono discard, che la passata di sola profondità non ammette). Il dither
+			F ha preso un punto di nero: la foschia più chiara riempiva il cielo di retino.
+			Giro 3 bis (Simone: "non si muove"). Le camere del giro 3 oscillavano di pochi metri
+			in cinque o sei minuti e sembravano ferme. Ora volano: drone su un arco di circa 300 m,
+			radente avanti e indietro sul viale per 400 m, orbita completa in tre minuti.
+
+			Giro 4 (Simone: "possiamo fare una camera che è tipo una regia che cambia inquadrature
+			ecc.?"). Inquadratura 4, di partenza: campo lungo sulla torre, carrellata nel quartiere
+			vecchio, inseguimento di un'auto sopra i tetti, panoramica sulla zona industriale,
+			salita lungo la torre, a piombo sul secondo centro, volo fra le torri, dirigibile da
+			sotto, arco intorno alla corona. Da 7 a 26 m/s, la torre in quattro su nove. Il nero
+			dello stacco è l'esposizione che scende: una scena sola per fotogramma. Velocità e
+			pausa valgono anche qui, perché la regia legge il tempo della scena. Scartata
+			l'inquadratura sopra le nubi: le nubi sono dipinte nel cielo e da sopra non esistono.
+			Auto e dirigibile inseguiti cambiano posto a ogni giro, perché il traffico non si
+			ripete: per questo volano sopra i 246 metri o nel corridoio del dirigibile, dove non
+			c'è geometria in tutta la città.
+		-->
+		<style>
+			@font-face {
+				font-family: 'Departure Mono';
+				src: url(https://cdn.jsdelivr.net/gh/rektdeckard/departure-mono@main/public/assets/DepartureMono-Regular.woff2)
+					format('woff2');
+			}
+			@font-face {
+				font-family: 'Geist';
+				font-weight: 400;
+				src: url(https://cdn.jsdelivr.net/fontsource/fonts/geist@latest/latin-400-normal.woff2) format('woff2');
+			}
+			:root {
+				--bg: #07070d;
+				--fg: #efedf5;
+				--text: #cbc9d4;
+				--muted: #9c9aa8;
+				--accent: #b59cff;
+				--glass: rgb(14 14 18 / 0.48);
+				--edge: rgb(255 255 255 / 0.12);
+				--surface: rgb(255 255 255 / 0.05);
+				--mono: 'Departure Mono', ui-monospace, monospace;
+				--sans: 'Geist', ui-sans-serif, system-ui, sans-serif;
+				--blur: 32px;
+			}
+			* {
+				box-sizing: border-box;
+			}
+			html,
+			body {
+				margin: 0;
+				height: 100%;
+				overflow: hidden;
+				background: var(--bg);
+				color: var(--fg);
+				font-family: var(--mono);
+				font-size: 12px;
+			}
+			button {
+				cursor: pointer;
+				font: inherit;
+			}
+			#city,
+			#fork {
+				position: fixed;
+				inset: 0;
+				width: 100%;
+				height: 100%;
+				border: 0;
+				display: block;
+			}
+			#fork {
+				display: none;
+			}
+			body[data-v='x'] #city {
+				display: none;
+			}
+			body[data-v='x'] #fork {
+				display: block;
+			}
+			body[data-v='x'] [data-only-city] {
+				display: none;
+			}
+
+			.glass {
+				background: var(--glass);
+				border: 1px solid var(--edge);
+				backdrop-filter: blur(24px);
+				-webkit-backdrop-filter: blur(24px);
+				border-radius: 10px;
+			}
+			.bar {
+				position: fixed;
+				top: 12px;
+				left: 50%;
+				transform: translateX(-50%);
+				display: flex;
+				flex-direction: column;
+				align-items: center;
+				gap: 6px;
+				z-index: 10;
+			}
+			.bar {
+				width: max-content;
+				max-width: calc(100vw - 24px);
+			}
+			.bar .row {
+				display: flex;
+				flex-wrap: wrap;
+				justify-content: center;
+				gap: 4px;
+				padding: 4px;
+			}
+			.bar button {
+				border: 0;
+				background: transparent;
+				color: var(--muted);
+				height: 28px;
+				padding: 0 10px;
+				border-radius: 6px;
+				white-space: nowrap;
+			}
+			.bar button:hover {
+				background: var(--surface);
+				color: var(--fg);
+			}
+			.bar button[aria-pressed='true'] {
+				background: rgb(255 255 255 / 0.1);
+				color: var(--fg);
+			}
+			.bar .sep {
+				width: 1px;
+				margin: 4px 4px;
+				background: var(--edge);
+			}
+			.desc {
+				padding: 6px 12px;
+				color: var(--text);
+				max-width: 70ch;
+				text-align: center;
+			}
+
+			.tweaks {
+				position: fixed;
+				left: 12px;
+				bottom: 12px;
+				width: 300px;
+				padding: 12px;
+				z-index: 10;
+				display: grid;
+				gap: 8px;
+			}
+			.tweaks label {
+				display: grid;
+				grid-template-columns: 82px 1fr 44px;
+				align-items: center;
+				gap: 8px;
+				color: var(--muted);
+			}
+			.tweaks label[hidden] {
+				display: none;
+			}
+			.tweaks output {
+				color: var(--fg);
+				text-align: right;
+			}
+			.tweaks input[type='range'] {
+				width: 100%;
+				accent-color: var(--accent);
+			}
+			.tweaks .btns {
+				display: flex;
+				gap: 4px;
+				flex-wrap: wrap;
+			}
+			.tweaks .btns button {
+				height: 26px;
+				padding: 0 8px;
+				border: 1px solid var(--edge);
+				background: transparent;
+				color: var(--muted);
+				border-radius: 6px;
+			}
+			.tweaks .btns button[aria-pressed='true'] {
+				background: rgb(255 255 255 / 0.1);
+				color: var(--fg);
+			}
+			.tweaks .vals {
+				color: var(--text);
+				user-select: all;
+				line-height: 1.5;
+			}
+			.tweaks .perf {
+				color: var(--muted);
+			}
+
+			body[data-chrome='off'] .bar,
+			body[data-chrome='off'] .tweaks {
+				display: none;
+			}
+
+			/* La finestra del sito sopra la città (w): valori di global.css. */
+			.win {
+				position: fixed;
+				top: 24px;
+				bottom: 24px;
+				left: 30%;
+				right: 24px;
+				display: none;
+				background: rgb(14 14 18 / 0.48);
+				border: 1px solid var(--edge);
+				border-radius: 11px;
+				backdrop-filter: blur(var(--blur));
+				-webkit-backdrop-filter: blur(var(--blur));
+				padding: 72px 56px;
+				font-family: var(--sans);
+				z-index: 5;
+			}
+			body[data-win='on'] .win {
+				display: block;
+			}
+			body[data-v='x'] .win {
+				display: none;
+			}
+			.win fieldset {
+				border: 1px solid rgb(255 255 255 / 0.09);
+				border-radius: 10px;
+				margin: 0;
+				padding: 20px;
+			}
+			.win legend {
+				padding: 0 8px;
+				font-family: var(--mono);
+				font-size: 0.8125rem;
+			}
+			.win legend h1 {
+				margin: 0;
+				font: inherit;
+				color: var(--fg);
+			}
+			.win .status {
+				margin: 0 0 18px;
+				font-family: var(--mono);
+				color: var(--muted);
+			}
+			.win .headline {
+				margin: 0 0 12px;
+				font-size: 2rem;
+				line-height: 1.2;
+				color: var(--fg);
+				letter-spacing: -0.01em;
+			}
+			.win .headline em {
+				font-style: normal;
+				color: var(--accent);
+			}
+			.win .intro {
+				margin: 0;
+				font-size: 1rem;
+				color: var(--text);
+				max-width: 60ch;
+			}
+			.nogl {
+				position: fixed;
+				inset: 0;
+				display: none;
+				place-items: center;
+				color: var(--muted);
+			}
+		</style>
+	</head>
+	<body data-v="c" data-chrome="on" data-win="off">
+		<canvas id="city"></canvas>
+		<iframe id="fork" title="La città di concept X"></iframe>
+		<div class="nogl">Questo browser non ha WebGL2: il banco di prova non parte.</div>
+
+		<div class="win" aria-hidden="true">
+			<fieldset>
+				<legend><h1>Simone Salerno</h1></legend>
+				<p class="status">Lead AI Engineer in Yellow Tech · Milano</p>
+				<p class="headline">Porto l'AI generativa nelle aziende, <em>dal prototipo alla produzione</em>.</p>
+				<p class="intro">
+					Per conto mio costruisco progetti personali, e qui li racconto, anche quelli che si
+					sono fermati.
+				</p>
+			</fieldset>
+		</div>
+
+		<div class="bar">
+			<div class="row glass" data-variants></div>
+			<div class="desc glass" data-desc></div>
+		</div>
+
+		<div class="tweaks glass" data-only-city>
+			<div class="btns" data-palettes></div>
+			<div class="btns">
+				<button data-mono>glifi a colori</button>
+				<button data-winbtn>finestra (w)</button>
+				<button data-pause>pausa</button>
+			</div>
+			<label data-for="bcdeh">cella <input type="range" data-k="font" min="8" max="22" step="1" /><output></output></label>
+			<label>foschia <input type="range" data-k="fog" min="0" max="2.5" step="0.05" /><output></output></label>
+			<label>esposizione <input type="range" data-k="expo" min="0.4" max="4" step="0.05" /><output></output></label>
+			<label data-for="afghi">alone <input type="range" data-k="bloom" min="0" max="2" step="0.05" /><output></output></label>
+			<label data-for="bcde">sotto <input type="range" data-k="under" min="0" max="0.6" step="0.01" /><output></output></label>
+			<label data-for="cdeh">contorni <input type="range" data-k="edge" min="0.02" max="0.6" step="0.01" /><output></output></label>
+			<label data-for="fi">pixel <input type="range" data-k="px" min="2" max="12" step="1" /><output></output></label>
+			<label data-for="f">livelli <input type="range" data-k="levels" min="2" max="8" step="1" /><output></output></label>
+			<label data-for="g">grana <input type="range" data-k="grain" min="0" max="1" step="0.02" /><output></output></label>
+			<label data-for="h">fusione <input type="range" data-k="fuse" min="0.2" max="1" step="0.02" /><output></output></label>
+			<label data-for="afghi">aria <input type="range" data-k="air" min="0" max="2.5" step="0.05" /><output></output></label>
+			<label data-for="agh">pioggia <input type="range" data-k="rain" min="0" max="1" step="0.05" /><output></output></label>
+			<label>velocità <input type="range" data-k="speed" min="0" max="3" step="0.05" /><output></output></label>
+			<label>vetro <input type="range" data-k="blur" min="0" max="32" step="1" /><output></output></label>
+			<div class="vals" data-vals></div>
+			<div class="perf" data-perf></div>
+		</div>
+
+		<script>
+			const DESC = {
+				x: 'Oggi: la città di concept X, un raggio per carattere sulla mappa delle altezze.',
+				a: 'La scena senza caratteri. Se qui non si legge una città, nessun filtro la salva.',
+				b: 'Luce: ogni cella prende il glifo dalla sua luce media.',
+				c: 'Contorni: dove la profondità cambia di colpo, un glifo orientato disegna lo spigolo.',
+				d: 'Solo luci: finestre, traffico e insegne come glifi; i palazzi restano sagome.',
+				e: 'Per significato: finestre, auto, insegne e spigoli hanno ognuno il suo glifo; il muro è vuoto.',
+				f: 'Dither: pochi colori e pixel grandi. Scommessa: la città resta leggibile e prende la grana del sito senza diventare testo.',
+				g: 'Grana: la scena 3D intera sotto un velo di pellicola. Scommessa: basta sporcarla perché smetta di sembrare un render.',
+				h: 'ASCII sul 3D: i glifi di E scritti sopra la scena, non sul nero. Scommessa: i volumi li dà il 3D, i caratteri solo le luci.',
+				i: 'Retino: punti da stampa grandi quanto la luce. Scommessa: una trama regolare disturba meno il testo che le sta sopra.'
+			};
+			const LABEL = {
+				x: 'X oggi', a: 'A 3D', b: 'B luce', c: 'C contorni', d: 'D solo luci', e: 'E significato',
+				f: 'F dither', g: 'G grana', h: 'H ASCII sul 3D', i: 'I retino'
+			};
+			const CAMS = { 1: '1 drone', 2: '2 radente', 3: '3 orbita', 4: '4 regia' };
+			const MODE = { a: 0, b: 1, c: 2, d: 3, e: 4, f: 5, g: 6, h: 7, i: 8 };
+
+			// Palette: colori lineari (prima del tone mapping). fog è l'aria lontana e alta, scura;
+			// il colore vicino al suolo lo danno le luci del quartiere (lamp e sign, dalla tabella
+			// dell'aria). crown è la luce della torre simbolo; shadow e high tingono ombre e luci.
+			const PALETTES = {
+				neon: {
+					name: 'neon',
+					fog: [0.06, 0.07, 0.17],
+					zenith: [0.004, 0.005, 0.014],
+					wall: [0.036, 0.04, 0.066],
+					winA: [1.0, 0.72, 0.42],
+					winB: [0.5, 0.78, 1.0],
+					sign: [
+						[0.15, 1.0, 0.95],
+						[1.0, 0.18, 0.65],
+						[0.72, 0.5, 1.0]
+					],
+					lamp: [1.0, 0.5, 0.22],
+					head: [1.0, 0.95, 0.85],
+					tail: [1.0, 0.12, 0.18],
+					blink: [1.0, 0.1, 0.1],
+					tint: [0.45, 1.0, 0.95],
+					crown: [0.55, 0.95, 1.0],
+					shadow: [0.86, 0.96, 1.14],
+					high: [1.06, 1.0, 0.95]
+				},
+				ambra: {
+					name: 'ambra',
+					fog: [0.17, 0.085, 0.04],
+					zenith: [0.008, 0.006, 0.007],
+					wall: [0.055, 0.042, 0.034],
+					winA: [1.0, 0.66, 0.3],
+					winB: [1.0, 0.85, 0.6],
+					sign: [
+						[1.0, 0.55, 0.1],
+						[1.0, 0.25, 0.08],
+						[1.0, 0.8, 0.35]
+					],
+					lamp: [1.0, 0.52, 0.16],
+					head: [1.0, 0.9, 0.7],
+					tail: [1.0, 0.2, 0.08],
+					blink: [1.0, 0.18, 0.06],
+					tint: [1.0, 0.69, 0.25],
+					crown: [1.0, 0.82, 0.48],
+					shadow: [0.88, 1.0, 1.12],
+					high: [1.07, 1.0, 0.92]
+				},
+				accento: {
+					name: 'accento',
+					fog: [0.1, 0.072, 0.2],
+					zenith: [0.005, 0.005, 0.014],
+					wall: [0.04, 0.038, 0.074],
+					winA: [0.71, 0.61, 1.0],
+					winB: [1.0, 0.88, 0.8],
+					sign: [
+						[0.71, 0.61, 1.0],
+						[0.55, 0.45, 1.0],
+						[0.95, 0.92, 1.0]
+					],
+					lamp: [0.62, 0.52, 1.0],
+					head: [0.94, 0.93, 1.0],
+					tail: [0.6, 0.45, 1.0],
+					blink: [0.85, 0.7, 1.0],
+					tint: [0.71, 0.61, 1.0],
+					crown: [0.71, 0.61, 1.0],
+					shadow: [0.97, 0.92, 1.1],
+					high: [1.03, 1.0, 1.03]
+				}
+			};
+
+			const DEFAULTS = {
+				v: 'c',
+				cam: '4',
+				palette: 'neon',
+				mono: false,
+				win: false,
+				font: 11,
+				fog: 1,
+				expo: 1.6,
+				under: 0.06,
+				edge: 0.3,
+				speed: 1,
+				blur: 32,
+				bloom: 0.8,
+				px: 4,
+				levels: 3,
+				grain: 0.5,
+				fuse: 0.55,
+				rain: 0.35,
+				air: 1
+			};
+			const KEY = 'concept-z-citta';
+			let S = { ...DEFAULTS, ...JSON.parse(localStorage.getItem(KEY) || '{}') };
+			// La regia è l'inquadratura di partenza anche per chi ha salvato una delle prime tre
+			// prima che esistesse: la scelta salvata vale da quando la regia c'è.
+			if (!S.regia) S.cam = '4';
+			S.regia = true;
+			const fromHash = location.hash.slice(1).toLowerCase();
+			if (DESC[fromHash[0]]) S.v = fromHash[0];
+			if (CAMS[fromHash[1]]) S.cam = fromHash[1];
+			const save = () => localStorage.setItem(KEY, JSON.stringify(S));
+
+			// Città: dati generati una volta, con un seme fisso.
+			const P = 40; // passo degli isolati
+			const R = 12; // larghezza delle vie
+			const N = 40; // isolati per lato
+			const L = P * N; // la città si ripete ogni L metri
+			const FAR = 2000;
+
+			let seed = 7;
+			const rnd = () => {
+				seed = (seed * 16807) % 2147483647;
+				return (seed - 1) / 2147483646;
+			};
+			// Distanza con segno sul toro: la città si ripete.
+			const wrapD = (a, b) => {
+				let d = (a - b) % L;
+				if (d > L / 2) d -= L;
+				if (d < -L / 2) d += L;
+				return d;
+			};
+			const gauss = (x, z, cx, cz, sx, sz) => Math.exp(-(wrapD(x, cx) ** 2 / (2 * sx * sx) + wrapD(z, cz) ** 2 / (2 * sz * sz)));
+			// La torre simbolo: una porta a cavallo del viale centrale, nell'isolato j = 9.
+			const LM = { x: R / 2, z: 9 * P + R + 14 };
+			// Quartieri: il centro di torri intorno alla torre simbolo (più un secondo centro
+			// lontano), il quartiere vecchio a sud lungo il viale, la zona industriale a sud-est.
+			const zones = (x, z) => ({
+				core: Math.min(1, gauss(x, z, LM.x, LM.z, 210, 210) + 0.8 * gauss(x, z, 480, 800, 150, 150)),
+				old: gauss(x, z, -30, -150, 230, 150),
+				ind: gauss(x, z, 235, 55, 120, 110)
+			});
+			// Megastrutture: due isolati e la via in mezzo, col portale per il traffico a terra.
+			const MEGA = [
+				{ i: 4, j: 13, h: 168 },
+				{ i: N - 7, j: 11, h: 150 },
+				{ i: 11, j: 19, h: 176 }
+			];
+			// Vie senza corsie in volo: quelle sotto le megastrutture e quelle che passerebbero
+			// addosso alla camera del volo radente.
+			const NOLANE = [new Set([5, N - 6, 12]), new Set([33, 34, 35, 36, 37])];
+			const TRACK = [new Set([0, 20]), new Set([12, 30])]; // vie con la monorotaia, per asse
+			const AIR = [44, 76, 100, 236]; // quote delle corsie in volo: tre fra i palazzi, una sopra i tetti
+			const BRIDGE_Y = [55, 110, 128]; // quote delle passerelle, fuori dalle corsie
+			const CORRIDORS = [7, 27]; // vie lungo x tenute basse: ci passano i dirigibili grandi
+			// Il tetto massimo in un punto: sotto le corsie alte, sotto le camere.
+			function capAt(x, z) {
+				let c = 218;
+				const dl = Math.hypot(wrapD(x, LM.x), wrapD(z, LM.z));
+				if (dl < 160) c = 190; // la torre simbolo deve dominare
+				if (dl > 285 && dl < 400) c = 140; // l'anello dell'orbita, a 188 metri
+				const dz = wrapD(z, -150);
+				if (Math.abs(wrapD(x, R / 2)) < 38 && dz > -75 && dz < 110) c = 32; // il volo radente, a 58 metri
+				return c;
+			}
+
+			// Istanze: 14 numeri l'una. Posizione, misure, seme, finestre, insegna, tipo, velocità,
+			// rastrematura, asse del moto (0 fermo, 1 lungo z, 2 lungo x), stile.
+			// Tipi: 0 palazzo, 1 antenna, 2 trave e piloni, 3 vagone, 5 torre tonda, 6 passerella,
+			// 7 cartellone sul tetto, 8 auto volante, 9 insegna a bandiera, 10 tenda, 11 impianto
+			// sul tetto, 12 ciminiera, 13 lama della corona, 14 anello della corona, 16 serbatoio.
+			// Stili dei palazzi: 0 cemento a finestre, 1 vetro a facciata continua, 2 torre a
+			// gradoni con le lesene, 3 lastra a lamelle, 4 mattoni, 5 cemento a nastri, 6 capannone,
+			// 7 megastruttura, 8 torre simbolo. Per le auto lo stile è il modello (0 piccola,
+			// 1 berlina, 2 da carico, 3 pattuglia col lampeggiante).
+			const boxes = [];
+			const cyls = [];
+			const blinkers = [];
+			const beacons = [];
+			const puffs = []; // vapore: x, y, z, fase, misura, ritmo, seme, tipo
+			const CYL_KINDS = new Set([5, 12, 14, 16]);
+			const lotGrid = new Uint8Array(2 * N * 2 * N * 4); // un texel per mezzo isolato: il suolo ci legge cosa riflette
+			// L'aria: una griglia di 20 metri con la luce che ogni zona mette nella foschia.
+			// Canali: lampioni e luci calde, e i tre colori delle insegne.
+			const AG = 80;
+			const airGrid = new Float32Array(AG * AG * 4);
+			const glowSplat = (x, z, ch, amt) => {
+				const a = (((Math.floor(z / 20) % AG) + AG) % AG) * AG + (((Math.floor(x / 20) % AG) + AG) % AG);
+				airGrid[a * 4 + ch] += amt;
+			};
+			const blocks = [];
+			function addBox(x, y, z, w, h, d, winDens, sign, kind, speed = 0, taper = 0, axis = 0, style = 0) {
+				(CYL_KINDS.has(kind) ? cyls : boxes).push(x, y, z, w, h, d, rnd(), winDens, sign, kind, speed, taper, axis, style);
+			}
+			function steam(x, y, z, size, rate, kind, n) {
+				const sd = rnd();
+				for (let k = 0; k < n; k++) puffs.push(x, y, z, (k + rnd() * 0.5) / n, size, rate, sd, kind);
+			}
+			function fillLots(i, j, h, winDens) {
+				for (let a = 0; a < 2; a++)
+					for (let b = 0; b < 2; b++) {
+						const o = ((2 * j + b) * 2 * N + 2 * i + a) * 4;
+						lotGrid[o] = Math.min(255, (h / 400) * 255);
+						lotGrid[o + 1] = winDens * 255;
+						lotGrid[o + 2] = rnd() * 255;
+						lotGrid[o + 3] = 255;
+					}
+			}
+			// Quello che sta su un tetto: il vano scale, le macchine, il serbatoio, le antenne, lo
+			// sfiato col vapore. room è quanto si può salire ancora.
+			function roofKit(cx, top, cz, w, d, style, D, room) {
+				const side = Math.min(w, d);
+				if (side < 5) return;
+				const at = () => [cx + (rnd() - 0.5) * (w - 4), cz + (rnd() - 0.5) * (d - 4)];
+				if (rnd() < 0.7) {
+					const [x, z] = at();
+					addBox(x, top, z, 3 + rnd() * 2, 2.6 + rnd(), 3 + rnd() * 2, 0, 0, 11, 0, 0, 0, 0);
+				}
+				const n = Math.min(5, Math.floor(side / 5 + rnd() * 2));
+				for (let k = 0; k < n; k++) {
+					const [x, z] = at();
+					addBox(x, top, z, 1.6 + rnd() * 1.8, 1 + rnd() * 0.9, 1.6 + rnd() * 1.8, 0, 0, 11, 0, 0, 0, 1);
+					if (k === 0 && D !== 2 && rnd() < 0.22) steam(x, top + 1.5, z, 2 + rnd() * 1.5, 0.1 + rnd() * 0.06, 2, 4);
+				}
+				if ((style === 4 || style === 0 || style === 5) && top < 60 && room > 6.5 && rnd() < 0.5) {
+					// Serbatoio dell'acqua sul suo castelletto, col coperchio a cono.
+					const [x, z] = at();
+					addBox(x, top, z, 2.2, 2.2, 2.2, 0, 0, 11, 0, 0, 0, 2);
+					addBox(x, top + 2.2, z, 3.2, 3.2, 3.2, 0, 0, 16);
+					addBox(x, top + 5.4, z, 3.4, 0.9, 3.4, 0, 0, 16, 0, 0.92);
+				}
+				if (D === 1 || D === 3) {
+					const na = Math.floor(rnd() * 3);
+					for (let k = 0; k < na; k++) {
+						const [x, z] = at();
+						addBox(x, top, z, 0.3, Math.min(3 + rnd() * 4, room), 0.3, 0, 0, 1);
+					}
+				}
+				if (D === 2) {
+					// Zona industriale: tubi sul tetto, un silo, la ciminiera col suo pennacchio.
+					addBox(cx, top + 0.5, cz + (rnd() - 0.5) * d * 0.6, w * 0.86, 0.8, 0.8, 0, 0, 11, 0, 0, 0, 3);
+					if (rnd() < 0.5) {
+						const [x, z] = at();
+						addBox(x, top, z, 5 + rnd() * 3, 5 + rnd() * 5, 5 + rnd() * 3, 0, 0, 16);
+					}
+					if (rnd() < 0.62) {
+						const x = cx + (rnd() < 0.5 ? -1 : 1) * (w / 2 - 3);
+						const z = cz + (rnd() < 0.5 ? -1 : 1) * (d / 2 - 3);
+						const ch = 34 + rnd() * 34;
+						const cw = 3.4 + rnd() * 1.6;
+						addBox(x, 0, z, cw, ch, cw, 0, 0, 12, 0, 0.35);
+						blinkers.push(x, z, ch + 0.5, rnd());
+						steam(x, ch, z, 4.5 + rnd() * 3.5, 0.05 + rnd() * 0.03, 1, 7);
+					}
+					glowSplat(cx, cz, 0, 0.9);
+				}
+			}
+
+			for (let i = 0; i < N; i++) {
+				for (let j = 0; j < N; j++) {
+					const bx = i * P + R;
+					const bz = j * P + R;
+					const B = P - R;
+					const blk = [];
+					blocks.push(blk);
+					// La torre simbolo e le megastrutture hanno i loro isolati.
+					if ((j === 9 && (i === 0 || i === N - 1)) || MEGA.some((m) => m.j === j && (i === m.i || i === m.i + 1))) continue;
+					const zb = zones(bx + B / 2, bz + B / 2);
+					// Il quartiere dell'isolato: 0 centro, 1 vecchio, 2 industriale, 3 misto.
+					const wts = [zb.core ** 2, (1.4 * zb.old) ** 2, (1.6 * zb.ind) ** 2, 0.07];
+					let pick = rnd() * (wts[0] + wts[1] + wts[2] + wts[3]);
+					let D = 0;
+					while (D < 3 && pick > wts[D]) pick -= wts[D++];
+					// Un palazzo alto e scuro a destra del volo radente: il primo piano dell'inquadratura.
+					const hero = i === 1 && j === 37;
+					const r = rnd();
+					const cut = D === 1 ? [0.05, 0.35] : D === 2 ? [0.6, 1] : D === 0 ? [0.35, 0.75] : [0.25, 0.6];
+					const split = hero || r < cut[0] ? 1 : r < cut[1] ? 2 : 4;
+					const lots = [];
+					if (split === 1) lots.push([bx, bz, B, B]);
+					else if (split === 2) {
+						if (rnd() < 0.5) lots.push([bx, bz, B / 2, B], [bx + B / 2, bz, B / 2, B]);
+						else lots.push([bx, bz, B, B / 2], [bx, bz + B / 2, B, B / 2]);
+					} else
+						for (let a = 0; a < 2; a++)
+							for (let b = 0; b < 2; b++) lots.push([bx + (a * B) / 2, bz + (b * B) / 2, B / 2, B / 2]);
+					const low = CORRIDORS.includes(j) || CORRIDORS.includes(j + 1);
+					for (const [lx, lz, lw, ld] of lots) {
+						const m = D === 1 ? 0.6 + rnd() * 0.8 : 1 + rnd() * 1.5;
+						const w = lw - 2 * m;
+						const d = ld - 2 * m;
+						const cx = lx + lw / 2;
+						const cz = lz + ld / 2;
+						const kc = zones(cx, cz).core;
+						const av = Math.exp(-(wrapD(cx, R / 2) ** 2) / (2 * 90 * 90));
+						const s0 = rnd();
+						let h, style;
+						if (D === 1) {
+							h = 9 + Math.pow(rnd(), 1.3) * 22;
+							style = s0 < 0.55 ? 4 : s0 < 0.75 ? 0 : s0 < 0.9 ? 5 : 2;
+						} else if (D === 2) {
+							h = 8 + rnd() * 13;
+							style = s0 < 0.85 ? 6 : 5;
+						} else if (D === 0) {
+							h = 22 + Math.pow(rnd(), 1.5) * (40 + 175 * kc);
+							if (kc > 0.4 && rnd() < 0.12) h = h * 1.2 + 30;
+							style = s0 < 0.4 ? 1 : s0 < 0.6 ? 2 : s0 < 0.78 ? 3 : s0 < 0.9 ? 0 : 5;
+						} else {
+							h = 8 + Math.pow(rnd(), 1.7) * (28 + 45 * av);
+							style = s0 < 0.3 ? 0 : s0 < 0.5 ? 4 : s0 < 0.7 ? 5 : s0 < 0.88 ? 1 : 3;
+						}
+						let cap = capAt(cx, cz);
+						if (low) cap = Math.min(cap, 100 + rnd() * 12);
+						if (hero) {
+							h = 84;
+							style = 2;
+							cap = 99;
+						}
+						h = Math.min(h, cap);
+						if (style === 3 && h < 40) style = 0;
+						if (style === 2 && h < 26) style = 4;
+						const winDens = 0.12 + rnd() * 0.5;
+						const side = Math.min(w, d);
+						const round = style === 1 && h > 50 && Math.abs(w - d) < 3 && rnd() < 0.3;
+						const taper = !round && style === 1 && h > 80 && rnd() < 0.35 ? 0.15 + rnd() * 0.25 : 0;
+						// Le facce che danno su una via: 0 verso +x, 1 verso -x, 2 verso +z, 3 verso -z.
+						const roadF = [];
+						if (lx + lw === bx + B) roadF.push(0);
+						if (lx === bx) roadF.push(1);
+						if (lz + ld === bz + B) roadF.push(2);
+						if (lz === bz) roadF.push(3);
+						// Insegna in facciata: forma (0 verticale, 1 cartellone, 2 fascia, 3 anello,
+						// 4 frecce), faccia, colore.
+						let sign = 0;
+						const sr = rnd();
+						const col = Math.floor(rnd() * 3);
+						const sf = roadF[Math.floor(rnd() * roadF.length)];
+						const wide = Math.min(w, d) >= 10;
+						let shape = -1;
+						if (D === 1 && sr < 0.7) shape = sr < 0.25 ? 0 : sr < 0.45 ? 2 : sr < 0.56 ? 3 : sr < 0.63 ? 4 : wide && h > 20 ? 1 : 2;
+						else if (D === 0 && sr < 0.4) shape = sr < 0.16 && wide && h > 26 ? 1 : sr < 0.3 ? 0 : sr < 0.36 ? 3 : 4;
+						else if (D === 3 && sr < 0.42) shape = sr < 0.14 ? 0 : sr < 0.24 ? 2 : sr < 0.3 ? 3 : sr < 0.34 ? 4 : wide && h > 26 ? 1 : 0;
+						else if (D === 2 && sr < 0.1) shape = 2;
+						if (hero) shape = 0;
+						if (shape >= 0 && h > 12 && !round) {
+							sign = shape * 12 + 1 + sf + 4 * col;
+							glowSplat(cx, cz, 1 + col, shape === 1 ? 1.2 : 0.5);
+						}
+						// La torre a gradoni divide la sua altezza in corpi che si restringono.
+						const steps = style === 2 ? (h > 100 ? [0.5, 0.25, 0.15, 0.1] : h > 50 ? [0.58, 0.27, 0.15] : [0.7, 0.3]) : null;
+						const total = h;
+						if (steps) h = total * steps[0];
+						if (round) addBox(cx, 0, cz, side, h, side, winDens, 0, 5, 0, 0, 0, style);
+						else addBox(cx, 0, cz, w, h, d, winDens, sign, 0, 0, taper, 0, style);
+						blk.push({ lx, lz, lw, ld, cx, cz, w, d, h, plain: !round && !taper });
+						for (let a = Math.round((lx - bx) / (B / 2)); a < Math.round((lx + lw - bx) / (B / 2)); a++)
+							for (let b = Math.round((lz - bz) / (B / 2)); b < Math.round((lz + ld - bz) / (B / 2)); b++) {
+								const o = ((2 * j + b) * 2 * N + 2 * i + a) * 4;
+								lotGrid[o] = Math.min(255, (h / 400) * 255);
+								lotGrid[o + 1] = winDens * 255;
+								lotGrid[o + 2] = rnd() * 255;
+								lotGrid[o + 3] = 255;
+							}
+						let top = h;
+						let tw = (round ? side : w) * (1 - taper);
+						let td = (round ? side : d) * (1 - taper);
+						if (steps) {
+							for (let t = 1; t < steps.length; t++) {
+								const k = 0.7 + rnd() * 0.1;
+								tw *= k;
+								td *= k;
+								addBox(cx, top, cz, tw, total * steps[t], td, winDens, 0, 0, 0, 0, 0, 2);
+								top += total * steps[t];
+							}
+						} else if (!low && (style === 1 || style === 0) && h > 90 && rnd() < 0.5) {
+							const k = 0.55 + rnd() * 0.2;
+							const h2 = h * (0.2 + rnd() * 0.25);
+							if (top + h2 <= cap) {
+								tw *= k;
+								td *= k;
+								addBox(cx, top, cz, tw, h2, td, winDens, 0, round ? 5 : 0, 0, 0, 0, style);
+								top += h2;
+							}
+						}
+						const room = cap + 8 - top;
+						if (!round) roofKit(cx, top, cz, tw, td, style, D, room);
+						if (!steps && !round && !taper && top === h && h > 20 && h < 85 && side >= 10 && room > 8.5 && rnd() < 0.16) {
+							// Cartellone sul tetto, rivolto a una delle due vie.
+							const e = rnd() < 0.5 ? -1 : 1;
+							const bc = Math.floor(rnd() * 3);
+							if (rnd() < 0.5) addBox(cx, h + 1.6, cz + e * (d / 2 - 0.5), w * 0.9, 6.5, 0.4, 0, bc, 7);
+							else addBox(cx + e * (w / 2 - 0.5), h + 1.6, cz, 0.4, 6.5, d * 0.9, 0, bc, 7);
+							glowSplat(cx, cz, 1 + bc, 1);
+						}
+						if (top > 100 && !low && rnd() < 0.6) {
+							const ah = Math.min(10 + rnd() * 22, cap + 10 - top);
+							addBox(cx, top, cz, 0.7, ah, 0.7, 0, 0, 1);
+							blinkers.push(cx, cz, top + ah + 0.6, rnd());
+						} else if (top > 80) {
+							blinkers.push(cx, cz, top + 0.6, rnd());
+							if (rnd() < 0.1) beacons.push(cx, top + 0.5, cz);
+						}
+						// A livello strada: insegne a bandiera che sporgono dalla facciata e tende
+						// sopra le vetrine. Non dal lato della monorotaia.
+						if (D === 2 || round) continue;
+						const pSign = D === 1 ? 0.6 : D === 3 ? 0.28 : 0.14;
+						const pAwn = D === 1 ? 0.6 : D === 3 ? 0.25 : 0;
+						for (const f of roadF) {
+							if ((f === 0 && TRACK[0].has((i + 1) % N)) || (f === 2 && TRACK[1].has((j + 1) % N))) continue;
+							const sx = f === 0 ? 1 : f === 1 ? -1 : 0;
+							const sz = f === 2 ? 1 : f === 3 ? -1 : 0;
+							const len = sx ? d : w;
+							const nS = rnd() < pSign ? 1 + (D === 1 && rnd() < 0.4 ? 1 : 0) : 0;
+							for (let k = 0; k < nS; k++) {
+								const y0 = 5 + rnd() * (D === 0 ? 16 : 7);
+								const sh = Math.min(3.5 + rnd() * (D === 0 ? 12 : 6), h - y0 - 1);
+								if (sh < 2.5) continue;
+								const o = (rnd() - 0.5) * (len - 3);
+								const sc = Math.floor(rnd() * 3);
+								const out = 1.5 + rnd() * 0.5;
+								if (sx) addBox(cx + sx * (w / 2 + 0.2 + out / 2), y0, cz + o, out, sh, 0.35, 0, sc, 9);
+								else addBox(cx + o, y0, cz + sz * (d / 2 + 0.2 + out / 2), 0.35, sh, out, 0, sc, 9);
+								glowSplat(cx + sx * 8, cz + sz * 8, 1 + sc, 0.45);
+							}
+							if ((style === 4 || style === 0 || style === 5) && rnd() < pAwn) {
+								const ac = Math.floor(rnd() * 3);
+								if (sx) addBox(cx + sx * (w / 2 + 0.8), 3.5, cz, 1.6, 0.3, d - 1.5, 0, ac, 10);
+								else addBox(cx, 3.5, cz + sz * (d / 2 + 0.8), w - 1.5, 0.3, 1.6, 0, ac, 10);
+								glowSplat(cx + sx * 8, cz + sz * 8, 0, 0.35);
+							}
+						}
+					}
+				}
+			}
+
+			// Megastrutture: due gambe sugli isolati, il corpo sopra la via, due corpi più stretti
+			// in cima. Lo schermo grande guarda a sud.
+			for (const m of MEGA) {
+				const x0 = m.i * P + R + 1;
+				const cx = x0 + 33;
+				const cz = m.j * P + R + 14;
+				const c = Math.floor(rnd() * 3);
+				for (const s of [-1, 1]) addBox(cx + s * 20, 0, cz, 26, 34, 26, 0.5, 0, 0, 0, 0, 0, 7);
+				addBox(cx, 34, cz, 66, m.h * 0.6 - 34, 26, 0.55, 12 + 1 + 3 + 4 * c, 0, 0, 0, 0, 7);
+				addBox(cx, m.h * 0.6, cz, 54, m.h * 0.26, 22, 0.55, 0, 0, 0, 0, 0, 7);
+				addBox(cx, m.h * 0.86, cz, 38, m.h * 0.14, 18, 0.55, 0, 0, 0, 0, 0, 7);
+				for (const s of [-1, 1]) {
+					addBox(cx + s * 15, m.h, cz, 0.8, 16, 0.8, 0, 0, 1);
+					blinkers.push(cx + s * 15, cz, m.h + 16.6, rnd());
+				}
+				beacons.push(cx, m.h + 0.5, cz);
+				fillLots(m.i, m.j, m.h * 0.6, 0.55);
+				fillLots(m.i + 1, m.j, m.h * 0.6, 0.55);
+				glowSplat(cx, cz - 20, 1 + c, 2.5);
+			}
+
+			// La torre simbolo: due gambe ai lati del viale, il corpo che le unisce da 112 metri in
+			// su (sotto passano il viale, le sue corsie in volo e i dirigibili piccoli), due
+			// corpi più stretti e la corona: lame di luce in cerchio, due anelli, la guglia.
+			const crownBeams = [];
+			{
+				const { x: cx, z: cz } = LM;
+				for (const s of [-1, 1]) addBox(cx + s * 20, 0, cz, 26, 112, 26, 0.45, 0, 0, 0, 0, 0, 8);
+				addBox(cx, 112, cz, 66, 178, 26, 0.5, 0, 0, 0, 0, 0, 8);
+				// In cima la torre si divide di nuovo: due corni, e fra i due l'anello sospeso.
+				for (const s of [-1, 1]) {
+					addBox(cx + s * 23, 290, cz, 20, 62, 22, 0.5, 0, 0, 0, 0, 0, 8);
+					for (const [bx, bz, bh] of [[-8, -9, 44], [8, -9, 26], [-8, 9, 26], [8, 9, 44], [0, 0, 62]]) addBox(cx + s * (23 + bx * (s > 0 ? 1 : -1)), 352, cz + bz, 2.2, bh, 2.2, 0, 0, 13);
+					blinkers.push(cx + s * 23, cz, 415, 0.3 + s * 0.2);
+				}
+				addBox(cx, 319, cz, 24, 2.2, 24, 0, 0, 14);
+				addBox(cx, 281, cz, 92, 2.4, 92, 0, 0, 14);
+				for (let k = 0; k < 3; k++) crownBeams.push(cx, 354, cz, k / 3 + 0.1, 0.05, 520, 11, 0);
+				crownBeams.push(cx, 322, cz, 0, 0, 420, 12, 0);
+				fillLots(0, 9, 290, 0.5);
+				fillLots(N - 1, 9, 290, 0.5);
+				glowSplat(cx - 30, cz - 20, 3, 1.5);
+				glowSplat(cx + 30, cz - 20, 3, 1.5);
+			}
+
+			// Passerelle: fra due palazzi alti che si guardano da una parte all'altra della via.
+			for (let i = 0; i < N; i++)
+				for (let j = 0; j < N; j++)
+					for (const ax of [0, 1]) {
+						const A = blocks[i * N + j];
+						const i2 = ax ? i : (i + 1) % N;
+						const j2 = ax ? (j + 1) % N : j;
+						const off = (ax ? j : i) === N - 1 ? L : 0;
+						for (const a of A)
+							for (const b of blocks[i2 * N + j2]) {
+								if (!a.plain || !b.plain || Math.min(a.h, b.h) < 64) continue;
+								// u lungo la via, v attraverso.
+								const [au, ad, av, aw] = ax ? [a.cx, a.w, a.cz, a.d] : [a.cz, a.d, a.cx, a.w];
+								const [bu, bd, bv, bw] = ax ? [b.cx, b.w, b.cz + off, b.d] : [b.cz, b.d, b.cx + off, b.w];
+								const edgeA = ax ? a.lz + a.ld : a.lx + a.lw;
+								const edgeB = (ax ? b.lz : b.lx) + off;
+								if (Math.abs(edgeB - edgeA - R) > 0.01) continue;
+								const u0 = Math.max(au - ad / 2, bu - bd / 2);
+								const u1 = Math.min(au + ad / 2, bu + bd / 2);
+								if (u1 - u0 < 6 || rnd() > 0.45) continue;
+								const y = BRIDGE_Y.filter((q) => q + 8 < Math.min(a.h, b.h)).pop();
+								const u = u0 + 2.5 + rnd() * (u1 - u0 - 5);
+								const v0 = av + aw / 2;
+								const v1 = bv - bw / 2;
+								if (ax) addBox(u, y, (v0 + v1) / 2, 4, 3.2, v1 - v0, 0, 0, 6);
+								else addBox((v0 + v1) / 2, y, u, v1 - v0, 3.2, 4, 0, 0, 6);
+							}
+					}
+
+			// Monorotaia: asse, via, velocità. La trave corre sopra il marciapiede, a 17 metri.
+			const TRACKS = [
+				[0, 0, 44],
+				[0, 20, -36],
+				[1, 12, 38],
+				[1, 30, -34]
+			];
+			for (const [axis, road, speed] of TRACKS) {
+				const lat = road * P + 1.2;
+				const put = (along, y, w, h, len, kind, sp = 0) =>
+					axis ? addBox(along, y, lat, len, h, w, 0, 0, kind, sp, 0, sp ? 2 : 0) : addBox(lat, y, along, w, h, len, 0, 0, kind, sp, 0, sp ? 1 : 0);
+				for (let k = 0; k < N; k++) {
+					put(k * P + P / 2, 15.6, 1.6, 1.4, P, 2);
+					put(k * P + R + 14, 0, 1, 15.6, 1, 2);
+				}
+				for (let tr = 0; tr < 3; tr++) {
+					const start = ((tr + rnd() * 0.5) * L) / 3;
+					for (let wg = 0; wg < 5; wg++) put(start + wg * 15, 17, 3, 3.4, 14, 3, speed);
+				}
+			}
+
+			// Punti: aA = asse, coordinata della via, corsia, verso; aB = fase, velocità, tipo, quota.
+			// Tipi: 0 lampione, 1 auto, 2 luce rossa di una torre, 3 auto volante, 4 drone (aA =
+			// centro x, centro z, raggio, seme; aB = fase, giri, 4, quota), 5 fiamma di una torcia
+			// (come la luce rossa), 6 lampeggiante di una pattuglia.
+			const points = [];
+			// Nastri: stessi campi dei punti per le scie delle auto volanti (tipo 0-2, il colore) e
+			// per il cono dei loro fari (3); per i fari sui tetti aA = x, y, z, fase e aB =
+			// velocità, lunghezza, 10 (11 e 12 quelli della corona).
+			const ribbons = [];
+			for (let axis = 0; axis < 2; axis++) {
+				for (let k = 0; k < N; k++) {
+					const road = k * P;
+					for (let s = 0; s < L; s += 18) {
+						points.push(axis, road, 0.6, 0, s, 0, 0, 7);
+						points.push(axis, road, R - 0.6, 0, s + 9, 0, 0, 7);
+					}
+					const zr = axis ? zones(LM.x, road) : zones(road, LM.z);
+					const busy = 0.5 + Math.min(1, zr.core + 0.4 * zr.old);
+					for (const [lane, dir] of [
+						[R / 2 - 4.5, -1],
+						[R / 2 - 1.5, -1],
+						[R / 2 + 1.5, 1],
+						[R / 2 + 4.5, 1]
+					]) {
+						const n = Math.round(6 + 10 * busy);
+						for (let c = 0; c < n; c++) points.push(axis, road, lane, dir, rnd() * L, 7 + rnd() * 9, 1, 0.9);
+					}
+					// Corsie in volo: sopra la via, due sensi per quota. Il viale centrale ha quelle a
+					// 44 e a 100 metri, che passano sotto la torre simbolo: il volo radente sta in mezzo. In una corsia tutte le auto vanno
+					// alla stessa velocità, in fila: non si attraversano.
+					const main = axis === 0 && k === 0;
+					AIR.forEach((alt, ai) => {
+						if (NOLANE[axis].has(k) || (main && (ai === 1 || ai === 3))) return;
+						if (!main && rnd() > (ai === 3 ? 0.3 : 0.2 + 0.38 * busy - ai * 0.1)) return;
+						for (const dir of [-1, 1]) {
+							const lane = R / 2 + dir * 2.7;
+							const n = Math.round((main ? 8 : 2) + 5 * busy * rnd());
+							const sp = 20 + rnd() * 18;
+							for (let c = 0; c < n; c++) {
+								const ph = ((c + 0.1 + 0.6 * rnd()) / n) * L;
+								const col = Math.floor(rnd() * 3);
+								const vr = rnd();
+								const model = vr < 0.3 ? 0 : vr < 0.78 ? 1 : vr < 0.95 ? 2 : 3;
+								const [cw, ch, cl] = [[1.7, 1.0, 3.4], [2.1, 1.25, 4.8], [2.6, 2.3, 9.5], [2.1, 1.3, 5.2]][model];
+								const tp = model === 2 ? 0.15 : 0.5; // la rastrematura fa l'abitacolo
+								points.push(axis, road, lane, dir, ph, sp, model === 3 ? 6 : 3, alt + (model === 3 ? 0.9 : 0));
+								ribbons.push(axis, road, lane, dir, ph, sp, col, alt);
+								ribbons.push(axis, road, lane, dir, ph, sp, 3, alt);
+								if (axis) addBox(ph, alt - ch / 2, road + lane, cl, ch, cw, 0, col, 8, sp * dir, tp, 2, model);
+								else addBox(road + lane, alt - ch / 2, ph, cw, ch, cl, 0, col, 8, sp * dir, tp, 1, model);
+							}
+						}
+					});
+				}
+			}
+			for (let b = 0; b < blinkers.length; b += 4) points.push(-1, blinkers[b], blinkers[b + 1], 0, blinkers[b + 3], 0, 2, blinkers[b + 2]);
+			for (let b = 0; b < beacons.length; b += 3)
+				for (let k = 0; k < 2; k++) ribbons.push(beacons[b], beacons[b + 1], beacons[b + 2], rnd(), 0.12 + rnd() * 0.12, 420 + rnd() * 200, 10, 0);
+			ribbons.push(...crownBeams);
+			// Sciami di droni: intorno alla corona, sopra il quartiere vecchio, sul centro.
+			for (const [x, z, y, r0, n] of [
+				[LM.x, LM.z, 372, 44, 46],
+				[LM.x, LM.z, 250, 62, 30],
+				[70, -90, 62, 26, 26],
+				[-110, -240, 70, 30, 22],
+				[150, 250, 150, 40, 30],
+				[-170, 330, 170, 36, 26],
+				[250, 40, 90, 34, 22]
+			])
+				for (let k = 0; k < n; k++) points.push(x, z, r0 * (0.55 + rnd() * 0.7), rnd(), rnd(), (rnd() < 0.5 ? -1 : 1) * (0.1 + rnd() * 0.14), 4, y + (rnd() - 0.5) * 14);
+			// Vapore dai tombini, dove c'è vita in strada.
+			for (let k = 0; k < 1100; k++) {
+				const axis = rnd() < 0.5;
+				const road = Math.floor(rnd() * N) * P + 2 + rnd() * (R - 4);
+				const s = rnd() * L;
+				const x = axis ? s : road;
+				const z = axis ? road : s;
+				const zc = zones(x, z);
+				if (rnd() > zc.old * 1.2 + zc.core * 0.45 + 0.06) continue;
+				steam(x, 0.3, z, 1.5 + rnd() * 1.3, 0.14 + rnd() * 0.1, 0, 4);
+			}
+
+			// L'aria: lampioni ovunque, poi tre passate di sfocatura sul toro.
+			for (let a = 0; a < AG * AG; a++) airGrid[a * 4] += 0.9;
+			for (let pass = 0; pass < 3; pass++) {
+				const src = airGrid.slice();
+				for (let z = 0; z < AG; z++)
+					for (let x = 0; x < AG; x++)
+						for (let c = 0; c < 4; c++) {
+							let s = 0;
+							for (let dz = -1; dz <= 1; dz++)
+								for (let dx = -1; dx <= 1; dx++) s += src[(((z + dz + AG) % AG) * AG + ((x + dx + AG) % AG)) * 4 + c] * (dx && dz ? 1 : dx || dz ? 2 : 4);
+							airGrid[(z * AG + x) * 4 + c] = s / 16;
+						}
+			}
+			const airBytes = new Uint8Array(AG * AG * 4);
+			for (let a = 0; a < airGrid.length; a++) airBytes[a] = Math.min(255, airGrid[a] * (a % 4 ? 150 : 110));
+
+			// Dirigibili: x, y, z, asse (0 lungo z, 1 lungo x), velocità, scala, seme.
+			// Due piccoli infilano il viale centrale fra le torri e passano sotto la torre simbolo,
+			// tre grandi attraversano sui corridoi.
+			const blimps = [
+				[R / 2, 88, 250, 0, 7, 0.5, 0.13],
+				[R / 2, 88, 1050, 0, 7, 0.5, 0.61],
+				[100, 160, CORRIDORS[0] * P + R / 2, 1, 5, 1, 0.37],
+				[900, 160, CORRIDORS[0] * P + R / 2, 1, 5, 1, 0.83],
+				[500, 160, CORRIDORS[1] * P + R / 2, 1, 5, 1, 0.29]
+			].flatMap((b) => [...b, 0]);
+
+			// WebGL
+			const canvas = document.getElementById('city');
+			const gl = canvas.getContext('webgl2', { antialias: false, alpha: false, powerPreference: 'high-performance' });
+			if (!gl) document.querySelector('.nogl').style.display = 'grid';
+			const floatOK = gl && !!gl.getExtension('EXT_color_buffer_float');
+			const timerExt = gl && gl.getExtension('EXT_disjoint_timer_query_webgl2');
+
+			const HEAD = `#version 300 es
+precision highp float;
+uniform mat4 uViewProj;
+uniform vec3 uCam;
+uniform float uL, uTime, uFog, uFar, uAirK, uPxK;
+uniform vec3 uFogCol;
+vec3 wrapXZ(vec3 p) {
+	p.x -= uL * floor((p.x - uCam.x) / uL + 0.5);
+	p.z -= uL * floor((p.z - uCam.z) / uL + 0.5);
+	return p;
+}
+// Quanta foschia c'è fra la camera e un punto. L'aria è più fitta in basso (cala con la
+// quota, a passi di 90 metri): la media lungo il raggio si calcola esatta. Dai 430 metri
+// in pianta tutto si perde piano, prima del bordo dove la città si ripete.
+float fogA(vec3 p) {
+	vec3 v = p - uCam;
+	float d = length(v), dy = v.y / 90.0;
+	float h0 = exp(-max(uCam.y, 0.0) / 90.0), h1 = exp(-max(p.y, 0.0) / 90.0);
+	float hf = abs(dy) < 0.02 ? h0 : (h0 - h1) / dy;
+	float edge = max(length(v.xz) - 430.0, 0.0) / 170.0;
+	return 1.0 - exp(-pow(d * uFog * 0.0022, 1.6) * (0.22 + 0.95 * hf) - edge * edge);
+}
+float h13(vec3 p) {
+	p = fract(p * vec3(0.1031, 0.1030, 0.0973));
+	p += dot(p, p.yxz + 33.33);
+	return fract((p.x + p.y) * p.z);
+}
+`;
+
+			// Solo per i fragment shader: la luce che il quartiere mette nell'aria, letta dalla
+			// tabella, e la foschia che ne prende il colore vicino al suolo.
+			const FRAG = `
+uniform sampler2D uAir;
+uniform vec3 uGlow0, uGlow1, uGlow2, uGlow3;
+vec3 glowAt(vec2 xz) {
+	vec4 a = texture(uAir, xz / uL);
+	return a.r * uGlow0 + a.g * uGlow1 + a.b * uGlow2 + a.a * uGlow3;
+}
+vec3 fogMix(vec3 c, vec3 p) {
+	vec3 m = mix(p, uCam, 0.35);
+	float low = exp(-max(m.y, 0.0) / 80.0);
+	vec3 fc = uFogCol + (glowAt(p.xz) * 0.6 + glowAt(m.xz) * 0.4) * low * uAirK * exp(-length(p.xz - uCam.xz) / 600.0);
+	return mix(c, fc, fogA(p));
+}
+`;
+
+			// Schermo a LED per cartelloni e dirigibili: tre programmi che si alternano (glifi finti
+			// che scorrono, barre, bande diagonali). Da lontano i LED si fondono.
+			const SCREEN_FN = `
+vec3 screenTex(vec2 uv, float seed, float aspect, float dist, vec3 c0, vec3 c1, vec3 c2) {
+	float rows = 14.0;
+	vec2 g = vec2(uv.x * rows * aspect, uv.y * rows);
+	vec2 cell = floor(g), f = fract(g);
+	float led = step(0.14, f.x) * step(f.x, 0.86) * step(0.14, f.y) * step(f.y, 0.86);
+	led = mix(led, 0.55, smoothstep(40.0, 150.0, dist));
+	float prog = floor(fract(seed * 7.31 + floor(uTime * 0.09 + seed * 3.0) * 0.37) * 3.0);
+	float on; vec3 col;
+	if (prog < 0.5) {
+		float x = cell.x + floor(uTime * 7.0 + seed * 50.0);
+		float ch = floor(x / 5.0), cx = mod(x, 5.0), cy = cell.y - 3.0;
+		on = step(cx, 3.5) * step(0.0, cy) * step(cy, 7.5) * step(0.42, h13(vec3(ch * 3.1 + abs(cx - 1.5), cy, seed * 91.0)));
+		on *= step(0.18, h13(vec3(ch, 7.0, seed * 13.0)));
+		col = c0;
+	} else if (prog < 1.5) {
+		float hh = h13(vec3(floor(cell.x / 3.0), floor(uTime * 5.0), seed * 13.0)) * rows * 0.9;
+		on = step(cell.y, hh) * step(0.5, mod(cell.x, 3.0));
+		col = mix(c1, c2, cell.y / rows);
+	} else {
+		float d = fract((cell.x + cell.y) / 12.0 - uTime * 0.45);
+		on = step(d, 0.45);
+		col = mix(c0, c1, step(0.5, fract(cell.x / (rows * aspect) + uTime * 0.07)));
+	}
+	return col * on * led;
+}
+`;
+
+			const BUILD_VS =
+				HEAD +
+				`
+invariant gl_Position;
+layout(location=0) in vec3 aV;
+layout(location=1) in vec3 aN;
+layout(location=2) in vec3 aPos;
+layout(location=3) in vec3 aSize;
+layout(location=4) in vec4 aSeed;
+layout(location=5) in vec4 aX; // velocità, rastrematura, asse del moto, stile
+out vec3 vLocal; out vec3 vN; out vec3 vSize; out vec4 vSeed; out vec3 vW; out vec4 vX;
+void main() {
+	vec3 p = aPos;
+	if (aX.z > 1.5) p.x += uTime * aX.x; else if (aX.z > 0.5) p.z += uTime * aX.x;
+	vec3 base = wrapXZ(p);
+	vec3 v = aV;
+	v.xz *= 1.0 - aX.y * aV.y;
+	vec3 w = base + v * aSize;
+	// Le finestre seguono il cubo dritto: su una torre rastremata le colonne convergono.
+	vLocal = (aV + vec3(0.5, 0.0, 0.5)) * aSize;
+	vN = aN; vSize = aSize; vSeed = aSeed; vX = aX; vW = w;
+	gl_Position = uViewProj * vec4(w, 1.0);
+}`;
+
+			// Prima passata, solo profondità: dopo, il fragment shader dei palazzi gira una volta
+			// per pixel invece che per ogni palazzo coperto.
+			const DEPTH_FS = `#version 300 es
+precision highp float;
+void main() {}`;
+
+			const BUILD_FS =
+				HEAD +
+				FRAG +
+				SCREEN_FN +
+				`
+in vec3 vLocal; in vec3 vN; in vec3 vSize; in vec4 vSeed; in vec3 vW; in vec4 vX;
+uniform vec3 uWall, uWinA, uWinB, uSign0, uSign1, uSign2, uHead, uTail, uLamp, uBlink, uCrown, uZenith;
+uniform float uCyl;
+uniform vec2 uLM;
+layout(location=0) out vec4 o;
+layout(location=1) out vec4 o1; // r classe (0.4 facciata, 0.6 tetto), b luce propria (0.5 finestra, 1 insegna)
+vec3 signCol(float i) { return i < 0.5 ? uSign0 : i < 1.5 ? uSign1 : uSign2; }
+// Quello che un vetro riflette: il cielo, il bagliore del quartiere da quella parte e
+// qualche finestra lontana. Inventato dalla direzione, non è la scena vera.
+vec3 envCol(vec3 r, vec3 p) {
+	vec3 hor = uFogCol * 1.2 + glowAt(p.xz + r.xz * 90.0) * 0.55;
+	vec3 c = mix(hor, uZenith * 1.5, smoothstep(-0.05, 0.5, r.y));
+	c = mix(c, uWall * 0.6 + glowAt(p.xz + r.xz * 40.0) * 0.4, smoothstep(0.0, -0.35, r.y));
+	vec2 g = vec2(atan(r.z, r.x) * 28.0, r.y * 40.0);
+	float l = step(0.86, h13(vec3(floor(g), 3.0))) * step(abs(r.y - 0.02), 0.22);
+	return c + l * mix(uWinA, uWinB, h13(vec3(floor(g), 9.0))) * 0.5;
+}
+// Interno finto: il raggio di vista entra dal vetro e colpisce una parete, il soffitto o
+// il pavimento di una stanza. f sta nel vetro (0-1), d è il raggio (lungo, su, dentro).
+float room(vec2 f, vec3 d, float rr) {
+	vec3 p = vec3(f * 2.0 - 1.0, -1.0);
+	d.xy += vec2(1e-4);
+	vec2 t2 = (sign(d.xy) - p.xy) / d.xy;
+	float tz = 2.4 / d.z;
+	float t = min(min(t2.x, t2.y), tz);
+	vec3 h = p + d * t;
+	float b;
+	if (tz <= t) b = 0.72 + 0.4 * step(0.55, h13(vec3(floor(h.x * 1.5 + rr * 9.0), floor(h.y * 1.2), rr * 71.0))) - 0.32 * step(h.y, -0.3) * step(0.4, fract(h.x * 0.9 + rr * 5.0));
+	else if (t2.y <= t) b = h.y > 0.0 ? 0.8 + 0.6 * step(abs(fract(h.z * 0.9) - 0.5), 0.2) : 0.38;
+	else b = 0.6;
+	return b * mix(1.0, 0.6, clamp((h.z + 1.0) / 2.4, 0.0, 1.0));
+}
+void main() {
+	vec3 n = normalize(vN);
+	float kind = vSeed.w, style = vX.w, sd = vSeed.x;
+	bool cyl = uCyl > 0.5;
+	bool house = kind < 0.5 || abs(kind - 5.0) < 0.5;
+	float face = n.x > 0.5 ? 0.0 : n.x < -0.5 ? 1.0 : n.z > 0.5 ? 2.0 : 3.0;
+	float shade = abs(n.x) > 0.5 ? (n.x > 0.0 ? 0.36 : 1.0) : (n.z > 0.0 ? 0.5 : 0.7);
+	if (cyl) { face = 0.0; shade = 0.36 + 0.64 * clamp(0.5 - 0.5 * (n.x * 0.85 + n.z * 0.5), 0.0, 1.0); }
+	vec3 V = normalize(vW - uCam);
+	float dist = length(vW - uCam);
+	float px = dist * uPxK; // quanto è largo un pixel, in metri, a questa distanza
+	float wy = vW.y, ly = vLocal.y;
+	vec3 glow = glowAt(vW.xz);
+	vec3 c;
+	float edgeD;
+	float emit = 0.0;
+	// Lungo l'asse del moto: vagoni e auto hanno testa e coda.
+	bool endF = vX.z > 1.5 ? abs(n.x) > 0.5 : abs(n.z) > 0.5;
+	if (abs(n.y) > 0.5) {
+		vec2 q = vLocal.xz;
+		vec2 cq = q - vSize.xz * 0.5;
+		edgeD = cyl ? vSize.x * 0.5 - length(cq) : min(min(q.x, vSize.x - q.x), min(q.y, vSize.z - q.y));
+		float rimH = 1.0 - smoothstep(0.0, 2.6, edgeD);
+		if (n.y < 0.0) {
+			// Da sotto: la luce della città.
+			c = uWall * 0.7 + uFogCol * 0.07 + glow * 0.03;
+			if (kind > 7.5 && kind < 8.5) {
+				// Quattro propulsori accesi agli angoli.
+				vec2 uq = abs(q / vSize.xz - 0.5);
+				float th = 1.0 - smoothstep(0.15, 0.55, length((uq - vec2(0.27, 0.3)) * vSize.xz));
+				c += signCol(vSeed.z) * 2.2 * th;
+				emit = th * 0.5;
+			} else if (house && style > 6.5) {
+				// Il soffitto di un portale: file di luci.
+				float ln = step(0.44, abs(fract(q.x / 6.5) - 0.5));
+				c += ln * (style > 7.5 ? uCrown : uLamp) * 1.6;
+				emit = ln;
+			} else if (kind > 9.5 && kind < 10.5) c = uWinA * 0.45;
+			else if (kind > 13.5 && kind < 14.5) { c = uWall + uCrown * (rimH * 2.6 + 0.12); emit = rimH; }
+		} else {
+			c = uWall * 1.1 + uFogCol * 0.04 + glow * 0.05;
+			float across = vX.z > 1.5 ? q.y - vSize.z * 0.5 : q.x - vSize.x * 0.5;
+			if (house) {
+				float rs = fract(sd * 23.7);
+				c *= 1.0 + 0.7 * step(edgeD, 0.45); // il parapetto
+				if (style > 5.5 && style < 6.5) {
+					// Capannone: tetto a shed, con le strisce di lucernari.
+					float st = fract(q.x / 6.0);
+					c *= 0.7 + 0.7 * st;
+					float sk = step(st, 0.1) * step(1.5, edgeD) * step(0.35, h13(vec3(floor(q.x / 6.0), 1.0, sd * 9.0)));
+					c += sk * mix(uWinB, uWinA, 0.3) * 0.5;
+					emit = sk * 0.5;
+				} else if (style > 6.5) {
+					vec2 gq = abs(fract(q / 8.0) - 0.5);
+					float ln = step(0.46, max(gq.x, gq.y)) * step(1.0, edgeD);
+					c += ln * (style > 7.5 ? uCrown : signCol(floor(fract(sd * 47.0) * 3.0))) * 0.5;
+				} else if (min(vSize.x, vSize.z) > 9.0 && rs < 0.25 && style > 0.5 && style < 3.5 && vSize.y > 40.0) {
+					// Piattaforma: un anello di luci che gira.
+					float r0 = min(min(vSize.x, vSize.z) * 0.34, 7.0);
+					float ring = 1.0 - smoothstep(0.0, 0.45, abs(length(cq) - r0));
+					float dots = 0.35 + 0.65 * step(0.5, fract(atan(cq.y, cq.x) * 1.9099 + uTime * 0.4));
+					c += ring * dots * signCol(floor(rs * 10.0)) * 1.3;
+					c += (1.0 - smoothstep(0.0, 0.5, min(abs(cq.x), abs(cq.y)))) * step(length(cq), r0 * 0.55) * uFogCol * 0.5;
+					emit = step(0.6, ring * dots);
+				} else {
+					// Toppe di guaina e, sui palazzi bassi, qualche lucernario acceso.
+					float hh = h13(vec3(floor(q / 2.6), sd * 17.0));
+					c *= 0.8 + 0.6 * step(0.74, hh) * step(1.2, edgeD);
+					vec2 sq = abs(fract(q / 2.6) - 0.5);
+					float sk = step(0.955, hh) * step(1.5, edgeD) * step(max(sq.x, sq.y), 0.3);
+					c = mix(c, mix(uWinA, uWinB, step(0.5, fract(hh * 31.0))) * 0.8, sk);
+					emit = sk * 0.5;
+				}
+			} else if (abs(kind - 3.0) < 0.5) {
+				c = uWall * 2.0 + uFogCol * 0.05;
+				c += step(abs(across), 0.22) * uSign0 * 0.9;
+			} else if (kind > 7.5 && kind < 8.5) {
+				float along = vX.z > 1.5 ? q.x / vSize.x : q.y / vSize.z;
+				float wid = vX.z > 1.5 ? vSize.z : vSize.x;
+				c = uWall * 2.4 + uFogCol * 0.08;
+				c = mix(c, uWall * 0.4, step(abs(across), 0.3 * wid));
+				if (vX.w > 2.5) {
+					// Pattuglia: la barra sul tetto lampeggia a metà alterne.
+					float bar = step(abs(along - 0.5), 0.07);
+					float ph = step(0.5, fract(uTime * 2.2 + sd * 3.0));
+					float on = across < 0.0 ? ph : 1.0 - ph;
+					c += bar * on * (across < 0.0 ? uBlink : uWinB) * 5.0;
+					emit = bar * on;
+				} else if (vX.w > 1.5) c += step(0.88, fract(along * 4.0)) * step(0.36 * wid, abs(across)) * uLamp * 1.2;
+			} else if (kind > 9.5 && kind < 10.5) {
+				// Tenda: a righe.
+				float al = vSize.x > vSize.z ? q.x : q.y;
+				c = mix(signCol(vSeed.z) * 0.1, uWall * 2.2, step(0.5, fract(al / 1.3))) + glow * 0.05;
+			} else if (kind > 10.5 && kind < 11.5) {
+				c = uWall * 1.5 + glow * 0.02;
+				if (vX.w > 0.5 && vX.w < 1.5) c *= 0.55 + 0.45 * step(0.28, abs(length(cq) / max(min(vSize.x, vSize.z), 0.1) - 0.3));
+			} else if (kind > 11.5 && kind < 12.5) {
+				c = uWall * 0.4 + uLamp * 0.5 * (1.0 - smoothstep(0.0, 0.8, length(cq)));
+			} else if (kind > 12.5 && kind < 13.5) { c = uCrown * 2.6; emit = 1.0; }
+			else if (kind > 13.5 && kind < 14.5) { c = uWall + uCrown * (rimH * 2.6 + 0.12); emit = rimH; }
+			else if (kind > 15.5) c = uWall * 1.9 + glow * 0.02;
+		}
+	} else {
+		float u = abs(n.x) > 0.5 ? vLocal.z : vLocal.x;
+		float fw = abs(n.x) > 0.5 ? vSize.z : vSize.x;
+		vec3 T = abs(n.x) > 0.5 ? vec3(0.0, 0.0, 1.0) : vec3(1.0, 0.0, 0.0);
+		if (cyl) {
+			float rad = vSize.x * 0.5;
+			fw = 6.2832 * rad;
+			u = (atan(n.z, n.x) + 3.1416) * rad;
+			T = vec3(-n.z, 0.0, n.x);
+		}
+		// Il raggio di vista nella facciata: lungo, su, dentro.
+		vec3 dT = vec3(dot(V, T), V.y, max(-dot(V, n), 0.03));
+		float pu = px / max(dT.z, 0.2), py = px * 1.3;
+		// Ombra alla base e luce della strada che sale sui primi piani.
+		float ao = 0.3 + 0.7 * smoothstep(0.0, 9.0, wy);
+		vec3 spill = glow * exp(-wy / 14.0) * ao * 0.9;
+		float hk = 0.7 + 0.5 * clamp(wy / 160.0, 0.0, 1.0);
+		edgeD = cyl ? vSize.y - ly : min(min(u, fw - u), vSize.y - ly);
+		c = uWall * shade * hk * (0.5 + 0.5 * ao) + uFogCol * 0.03 * shade + uWall * spill * 10.0;
+		if (house) {
+			// La facciata per stile: passo dei piani e delle campate, il vano della finestra.
+			float fh = 3.4, ww = 2.8, x0 = 0.2, x1 = 0.8, y0 = 0.26, y1 = 0.8, matK = 1.0, glass = 0.0;
+			float v1 = fract(sd * 5.3), v2 = fract(sd * 11.7);
+			vec3 wallC = uWall;
+			bool fins = style > 2.5 && style < 3.5;
+			bool brick = style > 3.5 && style < 4.5;
+			bool shed = style > 5.5 && style < 6.5;
+			if (style < 0.5) { ww = 2.4 + 1.6 * v1; fh = 3.2 + 0.5 * v2; x0 = 0.18; x1 = 0.82; y0 = 0.28; y1 = 0.78; matK = 1.25; }
+			else if (style < 1.5) { ww = 1.5 + 1.5 * v1; fh = 3.6 + 0.6 * v2; x0 = 0.04; x1 = 0.96; y0 = 0.16; y1 = 0.97; matK = 0.5; glass = 1.0; }
+			else if (style < 2.5) { ww = 3.0 + v1; fh = 3.5; x0 = 0.38; x1 = 0.84; y0 = 0.1; y1 = 0.8; matK = 1.9; }
+			else if (fins) { ww = 1.5 + 0.5 * v1; fh = 3.8; x0 = 0.0; x1 = 1.0; y0 = 0.2; y1 = 0.92; matK = 1.1; }
+			else if (brick) { ww = 2.5 + 0.9 * v1; fh = 3.1 + 0.4 * v2; x0 = 0.3; x1 = 0.7; y0 = 0.3; y1 = 0.82; matK = 1.5; wallC = mix(uWall, uLamp * vec3(0.07, 0.052, 0.042), 0.55); }
+			else if (style < 5.5) { ww = 5.2; fh = 3.3 + 0.5 * v2; x0 = 0.0; x1 = 1.0; y0 = 0.42; y1 = 0.84; matK = 1.6; }
+			else if (shed) { ww = 3.0; fh = 4.0; x0 = 0.1; x1 = 0.9; y0 = 0.5; y1 = 0.85; }
+			else if (style < 7.5) { ww = 1.7; fh = 3.4; x0 = 0.06; x1 = 0.94; y0 = 0.2; y1 = 0.9; matK = 0.8; glass = 0.6; }
+			else { ww = 1.3; fh = 3.9; x0 = 0.05; x1 = 0.95; y0 = 0.14; y1 = 0.96; matK = 0.5; glass = 1.0; }
+			wallC *= matK;
+			vec3 wall = wallC * shade * hk * (0.5 + 0.5 * ao) * 1.5 + uFogCol * 0.05 * shade * matK + wallC * spill * 16.0;
+			// Colature e pannelli: un muro cieco non è una scatola nera.
+			wall *= 0.78 + 0.3 * sin(u * 0.21 + sd * 40.0 + sin(wy * 0.045) * 2.0) * sin(wy * 0.07 + sd * 9.0) + 0.14 * step(0.5, fract(sin(floor(u / (ww * 3.0)) * 12.9898 + floor(wy / (fh * 4.0)) * 78.233 + sd) * 43758.5453));
+			float fl = floor(wy / fh), bay = floor(u / ww);
+			vec2 f = vec2(fract(u / ww), fract(wy / fh));
+			// Da lontano una finestra è più piccola di un pixel: i bordi si sfumano e la
+			// facciata tende alla sua media, così non sfarfalla.
+			float axp = pu / ww, ayp = py / fh;
+			float farK = smoothstep(0.25, 0.7, max(axp, ayp));
+			float nearW = 1.0 - smoothstep(0.02, 0.1, ayp);
+			float r = h13(vec3(fl, bay + face * 97.0, sd * 331.0));
+			float rf = h13(vec3(fl, face * 13.0 + 5.0, sd * 77.0));
+			float inWin, finSide = 0.0, cover = (x1 - x0) * (y1 - y0);
+			if (fins) {
+				// Lamelle: il fianco di ognuna copre una parte del vano, secondo l'angolo. Di
+				// fronte si vedono le fasce accese, di sbieco solo le lame.
+				float tanA = dT.x / dT.z;
+				float sh = clamp(abs(tanA) * 0.8, 0.0, 1.0);
+				inWin = smoothstep(sh - axp, sh + axp, tanA > 0.0 ? f.x : 1.0 - f.x);
+				finSide = 1.0 - inWin;
+				cover = (1.0 - sh) * (y1 - y0);
+				r = h13(vec3(fl, floor(bay / 5.0) + face * 97.0, sd * 331.0));
+			} else inWin = smoothstep(x0 - axp, x0 + axp, f.x) * (1.0 - smoothstep(x1 - axp, x1 + axp, f.x));
+			float r2 = fract(r * 17.3), r3 = fract(r * 41.7);
+			inWin *= smoothstep(y0 - ayp, y0 + ayp, f.y) * (1.0 - smoothstep(y1 - ayp, y1 + ayp, f.y));
+			inWin = mix(inWin, cover, farK);
+			float mg = cyl ? 0.0 : ww * 0.5;
+			inWin *= step(1.0, fl) * step(mg, u) * step(u, fw - mg) * step(wy + fh * (1.0 - f.y), wy - ly + vSize.y + 0.01);
+			// Cemento a nastri: i vani scala sono colonne cieche.
+			if (style > 4.5 && style < 5.5) inWin *= step(0.16, h13(vec3(bay, 3.0, sd * 19.0)));
+			// Quante finestre sono accese: cambia per piano; negli uffici qualche piano è tutto acceso.
+			float pl = vSeed.y * (0.35 + 1.3 * rf);
+			if (glass > 0.5 || fins) pl = mix(pl * 0.6, 0.95, step(0.82, rf));
+			if (shed) pl = (ly > vSize.y - 6.0 && ly < vSize.y - 1.0) ? 0.75 : 0.0;
+			if (style > 7.5) pl *= 0.5;
+			pl = min(pl, 1.0);
+			float lit = step(1.0 - pl, r);
+			float sw = step(0.985, h13(vec3(bay, fl, sd * 7.0)));
+			lit = mix(lit, step(0.5, fract(uTime * 0.04 + r * 9.0)), sw);
+			lit = mix(lit, pl, farK * 0.6);
+			// Il colore: la tinta del palazzo, che cambia un po' per piano; qualche stanza al neon.
+			vec3 wc = mix(uWinA, uWinB, smoothstep(0.35, 0.65, fract(sd * 13.7 + (rf - 0.5) * 0.5 + (r2 - 0.5) * 0.25)));
+			wc = mix(wc, signCol(floor(r3 * 3.0)), step(0.94, r2) * 0.85);
+			wc *= 0.3 + 0.9 * r3;
+			// Da vicino: la stanza dietro il vetro, la tenda abbassata, il montante.
+			vec2 g = clamp(vec2((f.x - x0) / (x1 - x0), (f.y - y0) / (y1 - y0)), 0.0, 1.0);
+			float nearK = 1.0 - smoothstep(0.03, 0.12, max(axp, ayp));
+			float inner = 0.8;
+			if (nearK > 0.0) {
+				float rm = room(g, vec3(dT.x / (ww * (x1 - x0) * 0.5), dT.y / (fh * (y1 - y0) * 0.5), dT.z / 1.3), r);
+				float blind = step(0.55, r3) * fract(r3 * 7.0) * 0.9;
+				rm = mix(rm, 0.66 + 0.1 * step(0.5, fract(g.y * 16.0)), step(1.0 - blind, g.y));
+				if (style < 0.5 || brick) rm *= 1.0 - 0.75 * step(abs(g.x - 0.5), 0.03);
+				inner = mix(0.8, rm, nearK);
+			}
+			// Il vetro spento riflette; ogni lastra è appena storta, il riflesso si spezza.
+			vec3 nP = normalize(n + (T * (r2 - 0.5) + vec3(0.0, r3 - 0.5, 0.0)) * 0.07 * glass * (1.0 - farK));
+			float fres = 0.06 + 0.94 * pow(1.0 - dT.z, 3.0);
+			vec3 winC = envCol(reflect(V, nP), vW) * fres * (0.55 + 0.45 * glass) + lit * wc * inner * (1.0 - 0.2 * glass);
+			// Il muro: marcapiano, lesene, corsi di mattoni, lamiera.
+			wall *= 1.0 - 0.2 * step(f.y, 0.07) * nearW;
+			if (style > 1.5 && style < 2.5) {
+				// Lesene chiare; sui corpi alti la luce dei fari sale dal gradone.
+				float pier = 1.0 - smoothstep(x0 - 0.06 - axp, x0 - 0.06 + axp, f.x);
+				wall *= 0.75 + 0.6 * pier;
+				if (wy - ly > 1.0) wall += wallC * uLamp * 6.0 * exp(-ly / (5.0 + 0.12 * vSize.y)) * (0.4 + 0.6 * pier);
+			}
+			if (brick) wall *= 1.0 - 0.14 * step(fract(wy / 0.6), 0.2) * nearW;
+			if (shed) wall *= 1.0 - 0.14 * step(0.5, fract(u / 0.8)) * nearW;
+			if (shed || (brick && v2 > 0.55)) {
+				// Lampade a muro: un cono di luce che scende sulla facciata.
+				float lu = (fract(u / 9.0 + v1) - 0.5) * 9.0, ld = min(7.5, vSize.y - 1.0) - wy;
+				float cone = step(0.0, ld) * exp(-lu * lu / (0.3 + ld * ld * 0.3)) * exp(-ld / 5.0);
+				wall += wallC * uLamp * 14.0 * cone;
+				float bulb = step(abs(ld + 0.15), 0.22) * step(abs(lu), 0.3);
+				wall += bulb * uLamp * 2.5;
+				emit = bulb;
+			}
+			c = mix(wall, winC, inWin);
+			emit = max(emit, inWin * lit * 0.5);
+			if (fins) {
+				c = mix(c, wall * 1.3 + lit * wc * 0.14, finSide * step(1.0, fl));
+				c = mix(c, wall * 2.2, (1.0 - smoothstep(0.04, 0.04 + axp * 2.0, min(f.x, 1.0 - f.x))) * nearW);
+			}
+			if (brick) c = mix(c, wall * 1.7, step(vSize.y - ly, 0.8));
+			if (style > 6.5 && style < 7.5) {
+				// Megastruttura: un telaio di 17 metri, col filo di luce; ogni cinque livelli un
+				// piano vuoto con la fila di lampade.
+				vec2 mq = abs(fract(vec2(u, wy) / 17.0) - 0.5) * 17.0;
+				float frame = step(7.7, max(mq.x, mq.y));
+				c = mix(c, uWall * 0.5, frame);
+				float ln = step(abs(mq.y - 7.45), 0.1) * step(mq.x, 7.4);
+				c += ln * signCol(floor(fract(sd * 47.0) * 3.0)) * 0.9;
+				float deck = step(3.5, mod(floor(wy / 17.0) + 1.0, 5.0)) * (1.0 - frame);
+				float dots = step(0.8, fract(u / 3.4)) * step(abs(mq.y - 6.0), 0.25);
+				c = mix(c, uWall * 0.35 + dots * uLamp * 2.0, deck);
+				emit = max(emit * (1.0 - deck), max(ln, deck * dots));
+			}
+			if (style > 7.5) {
+				// Torre simbolo: la fessura di luce al centro delle facce larghe, che sale
+				// piano; le facce interne della porta rigate di luce; le fasce e gli spigoli.
+				float seam = fw > 30.0 ? 1.0 - smoothstep(0.8, 1.4, abs(u - fw * 0.5)) : 0.0;
+				float gate = (fw < 30.0 && wy - ly < 1.0 && abs(n.x) > 0.5 && n.x * (vW.x - uLM.x) < 0.0) ? step(fract(u / 4.33), 0.14) : 0.0;
+				float lob = step(abs(fract(wy / 52.6) - 0.5), 0.012);
+				float eln = step(min(u, fw - u), 0.4);
+				float pulse = 0.65 + 0.35 * sin(wy * 0.045 - uTime * 0.7);
+				float g8 = max(max(seam * pulse, gate * 0.8), max(lob * 0.7, eln * 0.3));
+				c = mix(c, uCrown * 2.4, g8);
+				emit = max(emit, step(0.3, g8));
+			}
+			vec3 nc = signCol(floor(fract(sd * 47.0) * 3.0));
+			if (vSize.y > 24.0 && style < 3.5) {
+				// Corona accesa in cima, spigoli al neon su qualche torre di vetro.
+				float crown = step(fract(sd * 31.0), 0.4) * step(vSize.y - ly, 0.9);
+				float ne = cyl ? 0.0 : step(fract(sd * 59.0), 0.13) * step(min(u, fw - u), 0.3) * step(3.4, wy) * glass;
+				float gl2 = max(crown, ne);
+				c += gl2 * nc * 1.5;
+				emit = max(emit, gl2);
+			}
+			if (brick && abs(face - floor(v2 * 4.0)) < 0.5 && vSize.y > 12.0) {
+				// Scala antincendio: pianerottoli, ringhiere, rampe che si alternano.
+				float fu = (u - ww * (1.0 + floor(v1 * 2.0))) / 2.8;
+				if (fu > 0.0 && fu < 1.0 && fl >= 1.0 && wy < vSize.y - 1.5) {
+					float dgn = mod(fl, 2.0) < 0.5 ? fu : 1.0 - fu;
+					float metal = max(step(f.y, 0.09), step(abs(f.y - 0.38), 0.025));
+					metal = max(metal, step(abs(f.y - dgn * 0.9 - 0.05), 0.05));
+					metal = max(metal, step(fu, 0.04) + step(0.96, fu));
+					metal = min(metal, 1.0) * (1.0 - smoothstep(0.08, 0.3, ayp));
+					c = mix(c, uWall * 0.3 + wallC * spill * 2.0, metal * 0.9);
+					emit *= 1.0 - metal;
+				}
+			}
+			if (wy < fh && wy - ly < 0.5 && !cyl && (style < 0.5 || (style > 3.5 && style < 5.5))) {
+				// Piano terra: vetrine accese con la fascia dell'insegna sopra.
+				float sb = floor(u / 5.5);
+				vec2 sf = vec2(fract(u / 5.5), wy / fh);
+				float sh = h13(vec3(sb, face, sd * 53.0));
+				float open = step(0.35, sh) * step(1.0, u) * step(u, fw - 1.0);
+				float gm = step(0.06, sf.x) * step(sf.x, 0.94) * step(0.12, sf.y) * step(sf.y, 0.72) * open;
+				vec3 shopC = mix(mix(uWinA, uWinB, step(0.5, fract(sh * 7.0))), signCol(floor(fract(sh * 13.0) * 3.0)), step(0.7, fract(sh * 29.0)) * 0.6);
+				c = mix(c, shopC * (0.7 + 0.6 * sf.y) * (1.0 - 0.6 * step(fract(sf.x * 3.0), 0.06)), gm);
+				float fas = step(0.78, sf.y) * step(sf.y, 0.97) * step(0.1, sf.x) * step(sf.x, 0.9) * open;
+				float on = step(0.5, h13(vec3(floor(vec2(u, wy) * 3.0), sd * 3.0)));
+				c = mix(c, signCol(floor(fract(sh * 17.0) * 3.0)) * (0.1 + on * 1.5), fas);
+				emit = max(emit, max(gm * 0.5, fas * on));
+			}
+			if (vSeed.z > 0.5 && !cyl) {
+				// Insegna in facciata: forma, faccia, colore.
+				float s = vSeed.z - 1.0;
+				float shp = floor(s / 12.0);
+				s -= 12.0 * shp;
+				float sFace = mod(s, 4.0);
+				float sc = floor(s / 4.0);
+				if (abs(face - sFace) < 0.5) {
+					vec3 sCol = signCol(sc);
+					float fk = (0.8 + 0.2 * sin(uTime * 7.0 + sd * 40.0)) * step(0.04, fract(uTime * 0.13 + sd * 5.0));
+					if (shp < 0.5) {
+						float top = min(vSize.y * 0.6, 38.0);
+						float du = abs(u - fw * 0.5);
+						float inS = step(du, 1.3) * step(5.0, wy) * step(wy, top);
+						float seg = step(fract(wy / 2.4), 0.7) * step(du, 0.85);
+						c = mix(c, sCol * 0.12, inS) + inS * seg * sCol * 1.8 * fk;
+						emit = max(emit, step(0.5, inS * seg * fk));
+					} else if (shp < 1.5) {
+						// Cartellone: uno schermo largo a mezza altezza.
+						float bw = min(fw * 0.84, style > 6.5 ? 46.0 : 26.0), bh = bw * 0.46;
+						float by = clamp(vSize.y * 0.45, 9.0, 58.0);
+						vec2 buv = vec2((u - (fw - bw) * 0.5) / bw, (wy - by) / bh);
+						if (buv.x > 0.0 && buv.x < 1.0 && buv.y > 0.0 && buv.y < 1.0 && by + bh < wy - ly + vSize.y) {
+							vec3 sc3 = screenTex(buv, sd, bw / bh, dist, sCol, signCol(mod(sc + 1.0, 3.0)), signCol(mod(sc + 2.0, 3.0)));
+							vec2 fr = min(buv, 1.0 - buv) * vec2(bw, bh);
+							float frame = step(min(fr.x, fr.y), 0.25);
+							c = mix(uWall * 0.25 + sc3 * 1.7, sCol * 0.5, frame);
+							emit = max(frame, step(0.25, max(sc3.r, max(sc3.g, sc3.b))));
+						}
+					} else if (shp < 2.5) {
+						// Fascia orizzontale di glifi inventati.
+						float bh = 1.8, bw = min(fw * 0.8, 14.0);
+						float by = clamp(vSize.y * (0.35 + 0.4 * v1), 5.0, 30.0);
+						vec2 q = vec2((u - (fw - bw) * 0.5) / bh, (wy - by) / bh);
+						if (q.x > 0.0 && q.x < bw / bh && q.y > 0.0 && q.y < 1.0) {
+							vec2 gc = floor(q * 5.0);
+							float ch = floor(gc.x / 6.0), cx = mod(gc.x, 6.0);
+							float on = step(cx, 4.5) * step(0.5, gc.y) * step(gc.y, 3.5) * step(0.4, h13(vec3(ch * 3.1 + abs(cx - 2.0), gc.y, sd * 91.0)));
+							c = sCol * 0.1 + on * sCol * 1.9 * fk;
+							emit = max(emit, on);
+						}
+					} else if (shp < 3.5) {
+						// Anello col suo segno al centro.
+						float r0 = min(fw * 0.3, 3.2);
+						vec2 dq = vec2(u - fw * 0.5, wy - clamp(vSize.y * 0.6, 7.0, 40.0));
+						float dd = length(dq);
+						float on = max(1.0 - smoothstep(0.0, 0.28, abs(dd - r0)), step(dd, r0 * 0.6) * step(min(abs(dq.x), abs(dq.y)), r0 * 0.14));
+						c = mix(c, sCol * 0.08, step(dd, r0 + 0.4)) + on * sCol * 1.9 * fk;
+						emit = max(emit, step(0.5, on));
+					} else {
+						// Frecce che salgono.
+						float du = abs(u - fw * 0.5);
+						float inS = step(du, 1.4) * step(5.0, wy) * step(wy, min(vSize.y * 0.7, 30.0));
+						float on = inS * step(fract((wy + du * 0.9) / 2.2 - uTime * 0.6), 0.35);
+						c = mix(c, sCol * 0.1, inS) + on * sCol * 1.8;
+						emit = max(emit, on);
+					}
+				}
+			}
+		} else if (kind < 1.5) {
+			c = uWall * 1.2 * shade + glow * 0.02;
+		} else if (kind < 2.5) {
+			c = uWall * shade * 1.7 + uFogCol * 0.04 + uWall * spill * 6.0;
+		} else if (kind < 3.5) {
+			c = uWall * 2.2 * shade + uFogCol * 0.05;
+			if (endF) {
+				float l = step(0.7, ly) * step(ly, 1.3) * step(0.45, abs(u - fw * 0.5)) * step(abs(u - fw * 0.5), 1.1);
+				c += l * uHead * 1.6;
+				emit = l;
+			} else {
+				float win = step(1.3, ly) * step(ly, 2.6) * step(0.12, fract(u / 1.75));
+				c = mix(c, uWinA * 1.25, win);
+				c += step(abs(ly - 0.7), 0.12) * uSign0 * 1.2;
+				emit = win * 0.5;
+			}
+		} else if (kind < 6.5) {
+			float win = step(0.9, ly) * step(ly, 2.5) * step(0.1, fract(u / 2.2));
+			c = mix(c * 1.6, uWinB * 0.85, win);
+			emit = win * 0.5;
+		} else if (kind < 7.5) {
+			if (fw > 2.0) {
+				vec3 sc3 = screenTex(vec2(u / fw, ly / vSize.y), sd, fw / vSize.y, dist, signCol(vSeed.z), signCol(mod(vSeed.z + 1.0, 3.0)), signCol(mod(vSeed.z + 2.0, 3.0)));
+				c = uWall * 0.25 + sc3 * 1.7;
+				emit = step(0.25, max(sc3.r, max(sc3.g, sc3.b)));
+			}
+		} else if (kind < 8.5) {
+			c = uWall * 2.4 * shade + uFogCol * 0.08;
+			if (endF) {
+				float fwd = (vX.z > 1.5 ? n.x : n.z) * sign(vX.x);
+				float l = step(0.3 * vSize.y, ly) * step(ly, 0.7 * vSize.y);
+				c += l * (fwd > 0.0 ? uHead : uTail) * 2.0;
+				emit = l;
+			} else {
+				float l = step(abs(ly - 0.36 * vSize.y), 0.09);
+				c += l * signCol(vSeed.z) * 1.4;
+				c = mix(c, uWall * 0.4, step(0.6 * vSize.y, ly) * step(fw * 0.25, u) * step(u, fw * 0.75));
+				emit = l * 0.5;
+				if (vX.w > 2.5) {
+					float ph = step(0.5, fract(uTime * 2.2 + sd * 3.0));
+					float fb = step(0.86 * vSize.y, ly);
+					c += fb * mix(uWinB, uBlink, ph) * 3.0;
+					emit = max(emit, fb);
+				} else if (vX.w > 1.5) {
+					// Da carico: la fila di luci d'ingombro.
+					float mk = step(abs(ly - 0.8 * vSize.y), 0.08) * step(0.75, fract(u / 1.2));
+					c += mk * uLamp * 2.0;
+					emit = max(emit, mk);
+				}
+			}
+		} else if (kind < 9.5) {
+			// Insegna a bandiera: una colonna di glifi inventati sulle due facce larghe.
+			vec3 sCol = signCol(vSeed.z);
+			float fk = (0.82 + 0.18 * sin(uTime * 6.0 + sd * 40.0)) * step(0.03, fract(uTime * 0.11 + sd * 5.0));
+			c = sCol * 0.12;
+			if (fw > 0.8) {
+				vec2 q = vec2(u / fw, ly / fw);
+				vec2 gc = floor(vec2(q.x * 5.0, fract(q.y) * 5.0));
+				float on = step(0.5, gc.x) * step(gc.x, 3.5) * step(0.5, gc.y) * step(0.42, h13(vec3(floor(q.y) * 3.1 + abs(gc.x - 2.0), gc.y, sd * 91.0)));
+				float fr = min(step(min(u, fw - u), 0.12) + step(min(ly, vSize.y - ly), 0.12), 1.0);
+				c = sCol * 0.1 + (on * 1.9 + fr * 0.9) * sCol * fk;
+				emit = max(on, fr);
+			}
+		} else if (kind < 10.5) {
+			c = signCol(vSeed.z) * 0.14 + glow * 0.1;
+		} else if (kind < 11.5) {
+			c = uWall * 1.5 * shade * (1.0 - 0.2 * step(0.5, fract(ly / 0.36)) * (1.0 - smoothstep(0.03, 0.1, py))) + glow * 0.02;
+		} else if (kind < 12.5) {
+			// Ciminiera: fasce in cima, la luce dell'impianto che sale dal basso.
+			float bands = step(vSize.y - 16.0, ly) * step(0.5, fract(ly / 4.0));
+			c = mix(uWall * 1.7, uBlink * 0.2 + uWall, bands) * shade + uWall * uLamp * 9.0 * exp(-ly / 12.0);
+		} else if (kind < 13.5) {
+			float k = ly / vSize.y;
+			c = uCrown * (vX.w > 0.5 ? 0.5 + 0.9 * step(0.5, fract(ly / 9.0 - uTime * 0.25)) : 0.4 + 2.4 * k * sqrt(k));
+			emit = 1.0;
+		} else if (kind < 14.5) {
+			c = uCrown * 2.6;
+			emit = 1.0;
+		} else {
+			c = uWall * 2.0 * shade * (1.0 - 0.3 * step(fract(ly / 1.1), 0.12)) + uWall * spill * 4.0 + glow * 0.02;
+		}
+	}
+	float ed = 1.0 - smoothstep(0.0, 0.4, edgeD);
+	c += ed * uFogCol * 0.1 * (1.0 - smoothstep(0.1, 0.5, px));
+	c = fogMix(c, vW);
+	o = vec4(c, dist / uFar);
+	o1 = vec4(n.y > 0.5 ? 0.6 : 0.4, 0.0, emit, 0.0);
+}`;
+
+			const GROUND_VS =
+				HEAD +
+				`
+layout(location=0) in vec2 aC;
+out vec3 vW;
+void main() {
+	vec3 w = vec3(uCam.x + aC.x * uFar, 0.0, uCam.z + aC.y * uFar);
+	vW = w;
+	gl_Position = uViewProj * vec4(w, 1.0);
+}`;
+
+			const GROUND_FS =
+				HEAD +
+				FRAG +
+				`
+in vec3 vW;
+uniform vec3 uWall, uLamp, uWinA, uWinB, uZenith, uCrown;
+uniform float uP, uR, uRain;
+uniform vec2 uLM;
+uniform sampler2D uLots;
+layout(location=0) out vec4 o;
+layout(location=1) out vec4 o1;
+void main() {
+	vec2 q = mod(vW.xz, uP);
+	float rx = step(q.x, uR), rz = step(q.y, uR);
+	float road = max(rx, rz);
+	vec2 dc = abs(q - uR * 0.5);
+	// La distanza per pixel: interpolata sul quadrato del suolo sarebbe sbagliata.
+	float dist = length(vW - uCam);
+	float nearK = 1.0 - smoothstep(120.0, 380.0, dist);
+	vec3 glow = glowAt(vW.xz);
+	// Dentro l'isolato: il marciapiede lungo il bordo, buio verso i muri.
+	vec2 qb = min(q - uR, uP - q);
+	float walk = 1.0 - smoothstep(0.4, 2.6, min(qb.x, qb.y));
+	vec3 c = uWall * (0.3 + 0.5 * walk) + glow * 0.02 * walk;
+	c = mix(c, uWall * 0.75, road);
+	float side = rx * smoothstep(uR * 0.5 - 3.0, uR * 0.5, dc.x) + rz * smoothstep(uR * 0.5 - 3.0, uR * 0.5, dc.y);
+	c += uLamp * 0.07 * min(side, 1.0) * road;
+	// Ombra finta contro il cordolo.
+	float kerb = rx * (1.0 - rz) * smoothstep(uR * 0.5 - 0.9, uR * 0.5, dc.x) + rz * (1.0 - rx) * smoothstep(uR * 0.5 - 0.9, uR * 0.5, dc.y);
+	c *= 1.0 - 0.45 * kerb;
+	float dash = rx * (1.0 - rz) * step(dc.x, 0.15) * step(fract(vW.z / 6.0), 0.5)
+		+ rz * (1.0 - rx) * step(dc.y, 0.15) * step(fract(vW.x / 6.0), 0.5);
+	c += dash * uLamp * 0.1 * nearK;
+	// Strisce pedonali prima di ogni incrocio.
+	float zeb = rx * (1.0 - rz) * step(min(abs(q.y - uR - 2.2), abs(q.y - uP + 2.2)), 1.3) * step(0.5, fract(q.x / 1.1))
+		+ rz * (1.0 - rx) * step(min(abs(q.x - uR - 2.2), abs(q.x - uP + 2.2)), 1.3) * step(0.5, fract(q.y / 1.1));
+	c += zeb * (uLamp * 0.05 + uWall * 1.2) * nearK;
+	// La piazza sotto la torre simbolo: cerchi di luce.
+	vec2 dl = vW.xz - uLM;
+	dl -= uL * floor(dl / uL + 0.5);
+	float dlm = length(dl);
+	float ring = step(abs(fract(dlm / 13.0) - 0.5), 0.035) * step(dlm, 72.0) * step(14.0, dlm);
+	c += ring * uCrown * 0.6 * road;
+	if (road > 0.5) {
+		// La pozza di luce sotto ogni lampione: stanno ogni 18 metri, sfalsati sui due lati.
+		vec2 m = mod(vW.xz, uL);
+		float pool = 0.0;
+		if (rx > 0.5) {
+			vec2 a = vec2(q.x - 0.6, m.y - floor(m.y / 18.0 + 0.5) * 18.0);
+			vec2 b = vec2(q.x - uR + 0.6, m.y - floor((m.y - 9.0) / 18.0 + 0.5) * 18.0 - 9.0);
+			pool += exp(-dot(a, a) / 26.0) + exp(-dot(b, b) / 26.0);
+		}
+		if (rz > 0.5) {
+			vec2 a = vec2(q.y - 0.6, m.x - floor(m.x / 18.0 + 0.5) * 18.0);
+			vec2 b = vec2(q.y - uR + 0.6, m.x - floor((m.x - 9.0) / 18.0 + 0.5) * 18.0 - 9.0);
+			pool += exp(-dot(a, a) / 26.0) + exp(-dot(b, b) / 26.0);
+		}
+		c += uLamp * 0.3 * pool;
+		// La luce di vetrine e insegne che arriva sull'asfalto.
+		c += uWall * glow * 12.0;
+		// Asfalto bagnato a chiazze: riflette il cielo, il bagliore del quartiere e la
+		// facciata che sta di fronte, letta dalla tabella dei lotti (altezza e finestre),
+		// con un'increspatura che la pioggia muove.
+		float wet = 0.45 + 0.55 * smoothstep(-0.3, 0.5, sin(vW.x * 0.11 + sin(vW.z * 0.07) * 2.0) * sin(vW.z * 0.13 + sin(vW.x * 0.05) * 2.0));
+		wet = mix(wet, 1.0, uRain * 0.6);
+		vec3 v = (vW - uCam) / dist;
+		vec3 r = vec3(v.x, -v.y, v.z);
+		float rip = 0.007 + 0.012 * uRain * nearK;
+		r.xz += vec2(sin(vW.z * 1.7 + vW.x * 0.9 + uTime * 3.0 * uRain) + sin(vW.z * 4.3 - vW.x * 2.9), sin(vW.x * 1.3 - vW.z * 0.7) + sin(vW.x * 3.7 + vW.z * 4.9 - uTime * 2.3 * uRain)) * rip;
+		float fres = 0.05 + 0.95 * pow(1.0 - clamp(r.y, 0.0, 1.0), 4.0);
+		vec3 hor = uFogCol + glowAt(vW.xz + r.xz * 60.0) * 0.8;
+		vec3 refl = mix(hor, uZenith, smoothstep(-0.02, 0.5, r.y)) + hor * 0.35 * exp(-abs(r.y) * 14.0);
+		if (rx + rz < 1.5) {
+			bool alongZ = rx > 0.5;
+			float lat = alongZ ? q.x : q.y;
+			float rl = alongZ ? r.x : r.z;
+			float tH = (rl > 0.0 ? uR + 1.5 - lat : lat + 1.5) / max(abs(rl), 1e-3);
+			vec3 Q = vW + r * tH;
+			vec2 lp = Q.xz + (alongZ ? vec2(sign(rl) * 2.0, 0.0) : vec2(0.0, sign(rl) * 2.0));
+			vec2 bl = floor(lp / uP);
+			vec2 inb = clamp(floor((lp - bl * uP - uR) / ((uP - uR) * 0.5)), 0.0, 1.0);
+			vec4 lot = texelFetch(uLots, ivec2(mod(bl * 2.0 + inb, 80.0)), 0);
+			if (Q.y < lot.r * 400.0) {
+				float al = alongZ ? Q.z : Q.x;
+				float rr = h13(vec3(floor(Q.y / 3.4), floor(al / 2.8), lot.b * 331.0));
+				float lit = step(1.0 - lot.g, rr);
+				vec3 wc = mix(uWinA, uWinB, step(0.55, fract(rr * 7.0))) * (0.35 + 0.85 * fract(rr * 17.3));
+				refl = mix(uWall * 0.4 + lit * wc * 0.7 + glow * 0.25 * exp(-Q.y / 14.0), hor, 1.0 - exp(-tH * 0.004));
+			}
+		}
+		c += refl * fres * 0.8 * wet;
+		// Gocce: scintille brevi sull'acqua, vicino alla camera.
+		c += step(0.992, h13(vec3(floor(vW.xz * 1.6), floor(uTime * 14.0)))) * uRain * nearK * nearK * (hor + glow) * 0.6;
+	}
+	c = fogMix(c, vW);
+	// Oltre la città disegnata: un tappeto di luci a chiazze, quello che di una città
+	// lontana si vede dall'alto attraverso la foschia.
+	float dxz = length(vW.xz - uCam.xz);
+	float fk = smoothstep(430.0, 700.0, dxz) * exp(-dxz / 700.0) * (1.0 - smoothstep(1000.0, 1700.0, dxz));
+	if (fk > 0.001) {
+		float hh = h13(vec3(floor(vW.xz / 7.0), 5.0));
+		float zone = 0.15 + 0.85 * smoothstep(0.3, 0.7, 0.5 + 0.5 * sin(vW.x * 0.004 + 1.0) * sin(vW.z * 0.005 + sin(vW.x * 0.002) * 2.0));
+		float lane = rx * step(dc.x, 1.3) + rz * step(dc.y, 1.3);
+		// Ogni zona lontana ha la sua tinta, come i quartieri veri.
+		float n2 = 0.5 + 0.5 * sin(vW.x * 0.0043 + 2.0 + sin(vW.z * 0.0031) * 1.7);
+		vec3 dcol = mix(mix(uGlow0, uGlow2, smoothstep(0.35, 0.65, n2)), uGlow1, smoothstep(0.55, 0.8, zone) * 0.7);
+		c += (step(0.93, hh) * mix(uWinA, uWinB, step(0.5, fract(hh * 37.0))) * fract(hh * 91.0) * (1.0 - road) * 2.0 + min(lane, 1.0) * uLamp * 0.3) * zone * fk * 1.6;
+		c += dcol * zone * zone * fk * 0.45;
+	}
+	o = vec4(c, min(dist / uFar, 1.0));
+	o1 = vec4(road > 0.5 ? 0.25 : 0.2, 0.0, 0.0, 0.0);
+}`;
+
+			// Un triangolo che copre lo schermo, sul piano lontano: il cielo si disegna dopo i
+			// solidi e passa solo dove non c'è niente.
+			const SKY_VS = `#version 300 es
+out vec2 vUv;
+void main() {
+	vec2 p = vec2((gl_VertexID << 1) & 2, gl_VertexID & 2);
+	vUv = p;
+	gl_Position = vec4(p * 2.0 - 1.0, 1.0, 1.0);
+}`;
+
+			// Il cielo: buio in alto, la fascia di foschia all'orizzonte che prende il colore del
+			// quartiere da quella parte, le sagome di una città più lontana, due strati di nubi.
+			// Quello basso è acceso da sotto dalla città, col colore di ciò che ha sotto.
+			const SKY_FS =
+				HEAD +
+				FRAG +
+				`
+in vec2 vUv;
+uniform mat4 uInv;
+uniform vec3 uZenith, uCrown;
+uniform vec2 uLM;
+layout(location=0) out vec4 o;
+layout(location=1) out vec4 o1;
+float h2(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
+float vn(vec2 p) {
+	vec2 i = floor(p), f = fract(p);
+	f = f * f * (3.0 - 2.0 * f);
+	return mix(mix(h2(i), h2(i + vec2(1.0, 0.0)), f.x), mix(h2(i + vec2(0.0, 1.0)), h2(i + vec2(1.0, 1.0)), f.x), f.y);
+}
+void main() {
+	vec4 w = uInv * vec4(vUv * 2.0 - 1.0, 1.0, 1.0);
+	vec3 d = normalize(w.xyz / w.w - uCam);
+	float t = d.y;
+	vec2 dir = normalize(d.xz);
+	vec3 hor = uFogCol + glowAt(uCam.xz + dir * 420.0) * 0.3 * uAirK;
+	vec3 c = uZenith + (hor - uZenith) * exp(-max(t, 0.0) * 4.2);
+	if (t > 0.012) {
+		// Strato alto, a 1500 metri: appena più chiaro del cielo.
+		float tt = (1500.0 - uCam.y) / t;
+		vec2 cp = uCam.xz + d.xz * tt;
+		float n = vn(cp * 0.0005 + uTime * 0.004) * 0.65 + vn(cp * 0.0017) * 0.35;
+		c = mix(c, uZenith * 3.0 + uFogCol * 0.3, smoothstep(0.42, 0.75, n) * 0.6 * exp(-tt * 0.00009));
+		// Strato basso, a 520 metri.
+		tt = (520.0 - uCam.y) / t;
+		cp = uCam.xz + d.xz * tt;
+		n = vn(cp * 0.0016 + uTime * 0.012) * 0.6 + vn(cp * 0.0043 - uTime * 0.017) * 0.3 + vn(cp * 0.011) * 0.1;
+		float dens = smoothstep(0.36, 0.64, n) * exp(-tt * 0.0003) * smoothstep(0.012, 0.07, t);
+		vec2 dl = cp - uLM;
+		dl -= uL * floor(dl / uL + 0.5);
+		vec3 under = uFogCol * 0.9 + glowAt(cp) * 1.1 * uAirK + uCrown * 0.55 * exp(-dot(dl, dl) / 32000.0);
+		c = mix(c, under * (0.45 + 0.9 * vn(cp * 0.0052 + 3.0)), dens * 0.85);
+	}
+	// Sagome lontane, oltre la città disegnata: due file di megastrutture dentro la
+	// foschia, la più vicina più alta e più scura.
+	float az = atan(d.x, d.z);
+	float kh = smoothstep(-0.002, 0.04, t);
+	float h1 = 0.012 + 0.03 * pow(h2(vec2(floor(az * 90.0), 1.0)), 3.0) + 0.05 * pow(h2(vec2(floor(az * 37.0 + 4.0), 7.0)), 5.0);
+	float h0 = 0.02 + 0.05 * pow(h2(vec2(floor(az * 41.0 + 9.0), 3.0)), 2.5) + 0.13 * pow(h2(vec2(floor(az * 13.0 + 2.0), 5.0)), 7.0);
+	if (t < h1) c = mix(c, hor * 0.86, 0.5 * kh);
+	if (t < h0) {
+		c = mix(c, hor * 0.62, 0.6 * kh);
+		vec2 lg = floor(vec2(az * 520.0, t * 420.0));
+		c += step(0.982, h2(lg)) * kh * (hor * 0.6 + vec3(0.03)) * (0.4 + 0.6 * h2(lg + 5.0));
+	}
+	c = mix(c, uFogCol, 1.0 - smoothstep(-0.03, 0.0, t));
+	o = vec4(c, 1.0);
+	o1 = vec4(0.0);
+}`;
+
+			const BLIMP_VS =
+				HEAD +
+				`
+layout(location=0) in vec3 aV;
+layout(location=1) in vec3 aN;
+layout(location=2) in float aPart;
+layout(location=3) in vec4 aI; // x, y, z, asse
+layout(location=4) in vec4 aJ; // velocità, scala, seme
+out vec3 vL; out vec3 vN; out float vPart; out float vSeed; out float vDist; out vec3 vWp;
+void main() {
+	vec3 base = aI.xyz;
+	vec3 v = aV * aJ.y;
+	vec3 n = aN;
+	if (aI.w > 0.5) { base.x += uTime * aJ.x; v = vec3(v.z, v.y, -v.x); n = vec3(n.z, n.y, -n.x); }
+	else base.z += uTime * aJ.x;
+	base = wrapXZ(base);
+	base.y += sin(uTime * 0.3 + aJ.z * 6.0) * 1.5;
+	vec3 w = base + v;
+	vL = aV; vN = n; vPart = aPart; vSeed = aJ.z;
+	vDist = length(w - uCam); vWp = w;
+	gl_Position = uViewProj * vec4(w, 1.0);
+}`;
+
+			// Il dirigibile: lo scafo prende la luce della città da sotto, lo schermo sta sui due
+			// fianchi, le luci di posizione sono punti accesi sullo scafo e sulle pinne.
+			const BLIMP_FS =
+				HEAD +
+				FRAG +
+				SCREEN_FN +
+				`
+in vec3 vL; in vec3 vN; in float vPart; in float vSeed; in float vDist; in vec3 vWp;
+uniform vec3 uWall, uWinA, uSign0, uSign1, uSign2, uHead, uBlink;
+layout(location=0) out vec4 o;
+layout(location=1) out vec4 o1;
+float spot(vec3 p, float r) { return 1.0 - smoothstep(r * 0.4, r, length(vL - p)); }
+void main() {
+	vec3 n = normalize(vN);
+	float emit = 0.0;
+	// Lo scafo prende da sotto la luce del quartiere che sorvola.
+	vec3 c = uWall * (1.5 + 0.7 * n.y) + (uFogCol * 0.5 + glowAt(vWp.xz) * 0.5) * (0.06 + 0.45 * max(-n.y, 0.0));
+	float blink = step(fract(uTime * 0.8 + vSeed), 0.12);
+	if (vPart < 0.5) {
+		c *= 0.86 + 0.14 * step(0.06, fract(vL.z / 7.0));
+		vec2 suv = vec2((vL.z + 21.0) / 38.0, (vL.y + 5.2) / 10.4);
+		if (abs(vL.x) > 3.5 && suv.x > 0.0 && suv.x < 1.0 && suv.y > 0.0 && suv.y < 1.0) {
+			if (vL.x < 0.0) suv.x = 1.0 - suv.x;
+			vec3 s = screenTex(suv, vSeed, 38.0 / 10.4, vDist * 0.6, uSign0, uSign1, uSign2);
+			vec2 fr = min(suv, 1.0 - suv) * vec2(38.0, 10.4);
+			float frame = step(min(fr.x, fr.y), 0.3);
+			c = mix(uWall * 0.3 + s * 1.9, uSign0 * 0.6, frame);
+			emit = max(frame, step(0.25, max(s.r, max(s.g, s.b))));
+		}
+		// Un secondo schermo sulla pancia: è quello che si vede passandoci sotto.
+		vec2 buv = vec2((vL.z + 30.0) / 22.0, (vL.x + 4.5) / 9.0);
+		if (n.y < -0.55 && buv.x > 0.0 && buv.x < 1.0 && buv.y > 0.0 && buv.y < 1.0) {
+			vec3 s = screenTex(buv, vSeed + 0.31, 22.0 / 9.0, vDist * 0.6, uSign1, uSign2, uSign0);
+			c = uWall * 0.3 + s * 1.9;
+			emit = step(0.25, max(s.r, max(s.g, s.b)));
+		}
+		// Fila di luci che corre sotto lo schermo.
+		float run = step(abs(vL.y + 7.0), 0.3) * step(abs(vL.z), 24.0) * step(0.66, fract(vL.z / 3.0 - uTime * 0.8));
+		c += run * uSign2 * 2.0;
+		float nose = spot(vec3(0.0, 0.0, 35.0), 2.2);
+		float belly = spot(vec3(0.0, -7.4, 20.0), 1.6) * blink;
+		float topL = spot(vec3(0.0, 10.0, 0.0), 1.6) * step(fract(uTime * 0.8 + vSeed + 0.5), 0.12);
+		c += nose * uHead * 3.0 + belly * uHead * 4.0 + topL * uBlink * 4.0;
+		emit = max(emit, max(run, max(nose, max(belly, topL))));
+	} else if (vPart < 1.5) {
+		c = uWall * 1.3 + uFogCol * 0.1;
+		float tip = step(12.2, max(abs(vL.x), abs(vL.y))) * step(vL.z, -31.0) * blink;
+		c += tip * uBlink * 4.0;
+		emit = tip;
+	} else {
+		float win = step(abs(vL.y + 11.3), 0.55) * step(0.2, fract(vL.z / 1.6)) * step(abs(n.y), 0.5);
+		c = mix(c, uWinA * 1.3, win);
+		emit = win * 0.5;
+	}
+	c = fogMix(c, vWp);
+	o = vec4(c, vDist / uFar);
+	o1 = vec4(0.4, 0.0, emit, 0.0);
+}`;
+
+			const POINT_VS =
+				HEAD +
+				`
+layout(location=0) in vec4 aA;
+layout(location=1) in vec4 aB;
+uniform float uPx;
+uniform vec3 uLamp, uHead, uTail, uBlink, uWinB;
+out vec3 vC;
+void main() {
+	vec3 p;
+	float kind = aB.z;
+	if (kind > 3.5 && kind < 4.5) {
+		// Drone: gira intorno al centro dello sciame, col suo raggio che respira.
+		float a = aB.x * 6.2832 + uTime * aB.y;
+		float r = aA.z * (1.0 + 0.3 * sin(a * 3.1 + aA.w * 20.0));
+		p = vec3(aA.x + cos(a) * r, aB.w + sin(a * 2.3 + aA.w * 30.0) * 5.0, aA.y + sin(a) * r);
+	} else if ((kind > 1.5 && kind < 2.5) || (kind > 4.5 && kind < 5.5)) p = vec3(aA.y, aB.w, aA.z);
+	else {
+		float s = mod(aB.x + uTime * aB.y * aA.w, uL);
+		p = aA.x < 0.5 ? vec3(aA.y + aA.z, aB.w, s) : vec3(s, aB.w, aA.y + aA.z);
+	}
+	p = wrapXZ(p);
+	float d = length(p - uCam);
+	float size = kind < 0.5 ? 1.2 : kind < 1.5 ? 1.4 : kind < 2.5 ? 2.6 : kind < 3.5 ? 2.4 : kind < 4.5 ? 0.9 : 3.2;
+	gl_PointSize = clamp(size * uPx / d, 1.5, kind > 2.5 ? 26.0 : 16.0);
+	vec3 col;
+	if (kind < 0.5) col = uLamp * 0.8;
+	else if (kind < 1.5) col = (aA.w > 0.0 ? uHead : uTail) * 1.2;
+	else if (kind < 2.5) col = uBlink * 2.0 * step(fract(uTime * 0.7 + aB.x), 0.18);
+	else if (kind < 3.5) col = uHead * 0.9;
+	else if (kind < 4.5) col = mix(uHead, uBlink, step(0.7, aA.w)) * (0.5 + 0.5 * step(fract(uTime * 1.3 + aA.w * 7.0), 0.6));
+	else if (kind < 5.5) col = uLamp * (1.6 + 0.8 * sin(uTime * 9.0 + aB.x * 40.0) * sin(uTime * 5.3 + aB.x * 9.0));
+	else col = mix(uWinB, uBlink, step(0.5, fract(uTime * 2.2 + aB.x * 0.01))) * 2.4;
+	vC = col * (1.0 - fogA(p));
+	gl_Position = uViewProj * vec4(p, 1.0);
+}`;
+
+			const POINT_FS = `#version 300 es
+precision highp float;
+in vec3 vC;
+layout(location=0) out vec4 o;
+layout(location=1) out vec4 o1; // g: luce dei punti, sommata
+void main() {
+	float d = length(gl_PointCoord - 0.5) * 2.0;
+	float a = clamp(1.0 - d, 0.0, 1.0);
+	o = vec4(vC * a * a * 1.6, 0.0);
+	o1 = vec4(0.0, a * a * dot(vC, vec3(0.33)) * 2.0, 0.0, 0.0);
+}`;
+
+			// Nastri additivi rivolti alla camera: la scia di un'auto volante, il cono dei suoi
+			// fari, il fascio di un faro su un tetto o sulla corona. I fasci si vedono dove
+			// l'aria è fitta: forti in basso, si perdono salendo.
+			const RIBBON_VS =
+				HEAD +
+				`
+layout(location=0) in vec2 aQ;
+layout(location=1) in vec4 aA;
+layout(location=2) in vec4 aB;
+uniform float uPx;
+uniform vec3 uSign0, uSign1, uSign2, uHead, uCrown;
+out vec3 vC; out vec2 vQ; out float vK;
+void main() {
+	vec3 p, dir, col;
+	float len, w0, w1, minPx;
+	float k = aB.z;
+	if (k > 9.5) {
+		p = wrapXZ(aA.xyz);
+		float a = aA.w * 6.2832 + uTime * aB.x;
+		len = aB.y; minPx = 0.0;
+		if (k > 11.5) { dir = vec3(0.0, 1.0, 0.0); w0 = 2.0; w1 = 12.0; col = uCrown * 0.4; }
+		else {
+			dir = normalize(vec3(sin(a) * 0.6, 1.0, cos(a * 0.73 + aA.w * 9.0) * 0.6));
+			w0 = 1.5; w1 = len * 0.07;
+			col = k > 10.5 ? uCrown * 0.32 : (uFogCol * 2.4 + vec3(0.3)) * 0.2;
+		}
+	} else {
+		float s = mod(aB.x + uTime * aB.y * aA.w, uL);
+		p = aA.x < 0.5 ? vec3(aA.y + aA.z, aB.w, s) : vec3(s, aB.w, aA.y + aA.z);
+		p = wrapXZ(p);
+		dir = (aA.x < 0.5 ? vec3(0.0, 0.0, 1.0) : vec3(1.0, 0.0, 0.0)) * -aA.w;
+		if (k > 2.5) { dir = -dir; p += dir * 2.6; len = 30.0; w0 = 0.5; w1 = 3.6; minPx = 0.0; col = uHead * 0.14; }
+		else { len = aB.y * 0.75; w0 = 0.55; w1 = 0.12; minPx = 1.1; col = (k < 0.5 ? uSign0 : k < 1.5 ? uSign1 : uSign2) * 1.2; }
+	}
+	vec3 P = p + dir * len * aQ.x;
+	float d = length(P - uCam);
+	float w = max(mix(w0, w1, aQ.x), d * minPx / uPx);
+	P += normalize(cross(dir, P - uCam)) * w * aQ.y;
+	vC = col * (1.0 - fogA(P));
+	if (k > 9.5) vC *= 0.25 + 1.1 * exp(-max(P.y, 0.0) / 260.0);
+	vQ = aQ; vK = k;
+	gl_Position = uViewProj * vec4(P, 1.0);
+}`;
+
+			const RIBBON_FS = `#version 300 es
+precision highp float;
+in vec3 vC; in vec2 vQ; in float vK;
+layout(location=0) out vec4 o;
+layout(location=1) out vec4 o1;
+void main() {
+	float a = 1.0 - abs(vQ.y);
+	float beam = step(2.5, vK);
+	float f = mix(pow(1.0 - vQ.x, 2.0), pow(1.0 - vQ.x, 1.4) * smoothstep(0.0, 0.02, vQ.x), beam);
+	a = mix(a, a * a, beam);
+	o = vec4(vC * a * f, 0.0);
+	o1 = vec4(0.0, (1.0 - beam) * a * f * dot(vC, vec3(0.33)) * 0.8, 0.0, 0.0);
+}`;
+
+			// Vapore: sbuffi rivolti alla camera che salgono, si allargano e si perdono. Dai
+			// tombini, dalle ciminiere, dagli sfiati sui tetti. Prendono la luce dell'aria intorno.
+			const PUFF_VS =
+				HEAD +
+				`
+layout(location=0) in vec2 aQ;
+layout(location=1) in vec4 aA; // x, y, z, fase
+layout(location=2) in vec4 aB; // misura, ritmo, seme, tipo
+uniform vec3 uRight, uUp;
+out vec2 vQ; out float vA; out vec3 vP; out float vS;
+void main() {
+	float life = fract(uTime * aB.y + aA.w);
+	vec3 p = wrapXZ(aA.xyz);
+	float s = aB.x * (0.4 + 1.9 * life);
+	p.y += life * aB.x * 3.6;
+	p.xz += vec2(0.8, 0.35) * life * life * aB.x * 2.2 + vec2(sin(aB.z * 40.0 + life * 3.0), cos(aB.z * 23.0 + life * 2.0)) * aB.x * 0.25;
+	vP = p;
+	vA = smoothstep(0.0, 0.12, life) * (1.0 - life) * (1.0 - life) * (aB.w > 0.5 && aB.w < 1.5 ? 1.25 : 0.8);
+	p += (uRight * aQ.x + uUp * aQ.y) * s;
+	vQ = aQ; vS = aB.z + aA.w;
+	gl_Position = uViewProj * vec4(p, 1.0);
+}`;
+
+			const PUFF_FS =
+				HEAD +
+				FRAG +
+				`
+in vec2 vQ; in float vA; in vec3 vP; in float vS;
+uniform vec3 uLamp;
+layout(location=0) out vec4 o;
+layout(location=1) out vec4 o1;
+void main() {
+	float a = (1.0 - smoothstep(0.2, 1.0, length(vQ))) * vA * 0.75;
+	a *= 0.75 + 0.25 * sin(vQ.x * 5.0 + vS * 30.0) * sin(vQ.y * 4.0 + vS * 17.0);
+	vec3 c = uFogCol * 1.5 + glowAt(vP.xz) * (0.7 + 2.2 * exp(-max(vP.y, 0.0) / 40.0)) + uLamp * 0.05;
+	c = fogMix(c, vP);
+	a *= 1.0 - fogA(vP) * 0.85;
+	o = vec4(c * a, a);
+	o1 = vec4(0.0);
+}`;
+
+			// Alone a più livelli. La scena scende a metà tenendo solo le luci forti, poi a un
+			// quarto, un ottavo, un sedicesimo e un trentaduesimo; risalendo ogni livello si
+			// somma a quello sopra. Ne escono un alone stretto e uno largo insieme.
+			const PRE_FS = `#version 300 es
+precision highp float;
+in vec2 vUv;
+uniform sampler2D uSrc;
+uniform vec2 uTexel;
+out vec4 o;
+vec4 tap(vec2 d) {
+	vec3 c = texture(uSrc, vUv + uTexel * d).rgb;
+	// Media pesata: un punto fortissimo conta meno e non lampeggia quando si muove.
+	return vec4(c, 1.0) / (1.0 + max(c.r, max(c.g, c.b)));
+}
+void main() {
+	vec4 s = tap(vec2(-1.0, -1.0)) + tap(vec2(1.0, -1.0)) + tap(vec2(-1.0, 1.0)) + tap(vec2(1.0, 1.0));
+	vec3 c = s.rgb / s.a;
+	float l = max(c.r, max(c.g, c.b));
+	o = vec4(min(c, vec3(6.0)) * smoothstep(0.35, 1.0, l), 1.0);
+}`;
+
+			const DOWN_FS = `#version 300 es
+precision highp float;
+in vec2 vUv;
+uniform sampler2D uSrc;
+uniform vec2 uTexel;
+out vec4 o;
+void main() {
+	vec3 c = texture(uSrc, vUv).rgb * 4.0 + texture(uSrc, vUv + uTexel * vec2(-1.0, -1.0)).rgb + texture(uSrc, vUv + uTexel * vec2(1.0, -1.0)).rgb
+		+ texture(uSrc, vUv + uTexel * vec2(-1.0, 1.0)).rgb + texture(uSrc, vUv + uTexel * vec2(1.0, 1.0)).rgb;
+	o = vec4(c / 8.0, 1.0);
+}`;
+
+			const UP_FS = `#version 300 es
+precision highp float;
+in vec2 vUv;
+uniform sampler2D uSrc;
+uniform vec2 uTexel;
+uniform float uK;
+out vec4 o;
+void main() {
+	vec3 c = texture(uSrc, vUv).rgb * 4.0;
+	c += (texture(uSrc, vUv + uTexel * vec2(1.0, 0.0)).rgb + texture(uSrc, vUv - uTexel * vec2(1.0, 0.0)).rgb
+		+ texture(uSrc, vUv + uTexel * vec2(0.0, 1.0)).rgb + texture(uSrc, vUv - uTexel * vec2(0.0, 1.0)).rgb) * 2.0;
+	c += texture(uSrc, vUv + uTexel).rgb + texture(uSrc, vUv - uTexel).rgb
+		+ texture(uSrc, vUv + uTexel * vec2(1.0, -1.0)).rgb + texture(uSrc, vUv + uTexel * vec2(-1.0, 1.0)).rgb;
+	o = vec4(c / 16.0 * uK, 1.0);
+}`;
+
+			const CELL_FS = `#version 300 es
+precision highp float;
+uniform sampler2D uScene, uCls;
+uniform vec2 uCell;
+uniform ivec2 uSize;
+layout(location=0) out vec4 o;
+layout(location=1) out vec4 k1; // r palazzo, g luce dei punti (massimo), b finestre accese, a insegne
+layout(location=2) out vec4 k2; // r strada
+void main() {
+	vec2 org = floor(gl_FragCoord.xy) * uCell;
+	vec3 sum = vec3(0.0); vec3 peak = vec3(0.0); float pl = 0.0; float dmin = 1.0;
+	vec4 acc = vec4(0.0); float road = 0.0;
+	for (int j = 0; j < 6; j++) for (int i = 0; i < 6; i++) {
+		ivec2 p = ivec2(org + (vec2(i, j) + 0.5) / 6.0 * uCell);
+		p = clamp(p, ivec2(0), uSize - 1);
+		vec4 t = texelFetch(uScene, p, 0);
+		vec4 k = texelFetch(uCls, p, 0);
+		acc.r += step(0.3, k.r);
+		acc.g = max(acc.g, k.g);
+		acc.b += step(0.3, k.b) * step(k.b, 0.7);
+		acc.a += step(0.9, k.b);
+		road += step(abs(k.r - 0.25), 0.02);
+		sum += t.rgb;
+		float l = dot(t.rgb, vec3(0.2126, 0.7152, 0.0722));
+		if (l > pl) { pl = l; peak = t.rgb; }
+		dmin = min(dmin, t.a);
+	}
+	o = vec4(sum / 36.0 * 0.8 + peak * 0.3, dmin);
+	k1 = vec4(acc.r / 36.0, acc.g, acc.b / 36.0, acc.a / 36.0);
+	k2 = vec4(road / 36.0, 0.0, 0.0, 0.0);
+}`;
+
+			const SCREEN_FS = `#version 300 es
+precision highp float;
+uniform sampler2D uScene, uCells, uAtlas, uK1, uK2, uBloomT, uBloomW;
+uniform vec2 uCell, uRes;
+uniform ivec2 uGrid;
+uniform float uMode, uExpo, uUnder, uEdge, uMono, uRamp, uGlyphs, uFog, uFar, uLetters;
+uniform float uBloom, uPix, uLevels, uGrain, uFuse, uClock, uRain;
+uniform vec3 uTint, uFogCol, uLamp, uShadow, uHigh;
+out vec4 o;
+float lum(vec3 c) { return dot(c, vec3(0.2126, 0.7152, 0.0722)); }
+float h21(vec2 p) {
+	vec3 q = fract(vec3(p.xyx) * 0.1031);
+	q += dot(q, q.yzx + 33.33);
+	return fract((q.x + q.y) * q.z);
+}
+// Correzione colore: la spalla morbida sulle luci, il contrasto che affonda i neri, ombre
+// e luci tinte in due direzioni diverse, un filo di saturazione.
+vec3 tone(vec3 c) {
+	c = 1.0 - exp(-c * uExpo);
+	c = mix(c, c * c * (3.0 - 2.0 * c), 0.45);
+	c *= mix(uShadow, uHigh, smoothstep(0.02, 0.55, lum(c)));
+	return max(mix(vec3(lum(c)), c, 1.1), 0.0);
+}
+// L'alone in un punto: quello stretto più quello largo, che pesa di più dove l'aria è
+// fitta (la distanza sta nell'alfa della scena). È la luce delle insegne che si spande
+// nella foschia.
+vec3 halo(vec2 uv, float a) {
+	float fg = 1.0 - exp(-pow(a * uFar * uFog * 0.0022, 1.3));
+	return (texture(uBloomT, uv).rgb * 0.16 + texture(uBloomW, uv).rgb * (0.05 + 0.2 * fg)) * uBloom;
+}
+// Pioggia: tre strati di tratti che cadono appena di sbieco. Si vede dove c'è luce dietro.
+float rain(vec2 p) {
+	vec2 g = vec2(p.x + p.y * 0.07, p.y) / uRes.y;
+	float n = 0.0;
+	for (int i = 0; i < 3; i++) {
+		float sc = 1.0 + float(i) * 0.6;
+		float cols = 70.0 * sc;
+		float cx = floor(g.x * cols), fx = fract(g.x * cols);
+		float y = g.y * 5.0 * sc + uClock * (9.0 + 3.0 * h21(vec2(cx, float(i) + 2.0))) * sc;
+		float cy = floor(y), fy = fract(y);
+		float hh = h21(vec2(cx * 1.7 + float(i) * 31.0, cy));
+		float xp = 0.2 + 0.6 * h21(vec2(cx, cy + 9.0));
+		float line = 1.0 - smoothstep(0.0, 1.5 - 0.3 * float(i), abs(fx - xp) * uRes.y / cols);
+		n += line * smoothstep(0.0, 0.08, fy) * (1.0 - smoothstep(0.2, 0.42, fy)) * step(1.0 - uRain * 0.75, hh) * (1.0 - 0.25 * float(i));
+	}
+	return n;
+}
+// La scena con il suo alone e la pioggia, a un punto qualsiasi dello schermo (in pixel).
+vec3 lit(vec2 p) {
+	vec2 uv = p / uRes;
+	vec4 s = texture(uScene, uv);
+	vec3 c = s.rgb + halo(uv, s.a);
+	if (uRain > 0.0) c += rain(p) * (uFogCol * 0.35 + texture(uBloomW, uv).rgb * 0.5 + 0.012);
+	return c;
+}
+// La media di un blocco quadrato: quattro prese sulla scena, una sull'alone.
+vec3 block(vec2 ctr, float size) {
+	vec2 q = vec2(size * 0.25);
+	vec4 c = texture(uScene, (ctr + q) / uRes) + texture(uScene, (ctr - q) / uRes)
+		+ texture(uScene, (ctr + vec2(q.x, -q.y)) / uRes) + texture(uScene, (ctr + vec2(-q.x, q.y)) / uRes);
+	return c.rgb * 0.25 + halo(ctr / uRes, c.a * 0.25);
+}
+const float BAYER[16] = float[16](0.0, 8.0, 2.0, 10.0, 12.0, 4.0, 14.0, 6.0, 3.0, 11.0, 1.0, 9.0, 15.0, 7.0, 13.0, 5.0);
+vec4 C(ivec2 p) { return texelFetch(uCells, clamp(p, ivec2(0), uGrid - 1), 0); }
+float inv(ivec2 p) { return 1.0 / max(C(p).a, 1e-4); }
+float L(ivec2 p) { return lum(tone(C(p).rgb)); }
+void main() {
+	vec2 fc = gl_FragCoord.xy;
+	if (uMode < 0.5) {
+		// A: la scena, con i bordi che calano appena e un rumore fine contro le bande nei
+		// gradienti scuri del cielo.
+		vec2 cc = fc / uRes - 0.5;
+		vec3 c = tone(lit(fc)) * (1.0 - dot(cc, cc) * 0.5);
+		o = vec4(c + (h21(fc) - 0.5) / 255.0, 1.0);
+		return;
+	}
+	if (uMode > 4.5 && uMode < 5.5) {
+		// F: pixel grandi, pochi livelli di luce, soglia ordinata di Bayer 4x4.
+		vec2 b = floor(fc / uPix);
+		vec3 c = tone(block((b + 0.5) * uPix, uPix));
+		float th = (BAYER[int(mod(b.y, 4.0)) * 4 + int(mod(b.x, 4.0))] + 0.5) / 16.0;
+		// La soglia lavora sulla luce, non canale per canale: al buio i tre canali separati
+		// diventavano coriandoli. La tinta scende a tre passi per canale, senza retino.
+		float n = uLevels - 1.0;
+		float v = max(c.r, max(c.g, c.b));
+		vec3 hue = floor(c / max(v, 0.02) * 2.0 + 0.5) / 2.0;
+		float q = floor(pow(max(v - 0.035, 0.0), 0.7) * n + th) / n;
+		c = (uMono > 0.5 ? uTint : hue) * pow(q, 1.667);
+		o = vec4(c, 1.0);
+		return;
+	}
+	if (uMode > 5.5 && uMode < 6.5) {
+		// G: grana che cambia 24 volte al secondo, più forte nel buio; ai bordi i colori si
+		// separano appena e la luce cala.
+		vec2 cc = fc / uRes - 0.5;
+		vec2 ab = cc * dot(cc, cc) * 14.0 * uGrain;
+		vec3 c = tone(vec3(lit(fc + ab).r, lit(fc).g, lit(fc - ab).b));
+		float tk = floor(uClock * 24.0);
+		float g = h21(floor(fc / 2.0) + tk * 37.0) + h21(fc + tk * 11.0) - 1.0;
+		c += g * uGrain * 0.22 * (0.4 + 0.6 * (1.0 - lum(c)));
+		c *= 1.0 + (h21(vec2(tk, 3.0)) - 0.5) * 0.05 * uGrain;
+		c *= 1.0 - dot(cc, cc) * 1.1 * uGrain;
+		o = vec4(max(c, 0.0), 1.0);
+		return;
+	}
+	if (uMode > 7.5) {
+		// I: retino a 45 gradi, il punto cresce con la luce del suo riquadro.
+		float sz = uPix * 2.0;
+		vec2 p = vec2(fc.x + fc.y, fc.y - fc.x) * 0.7071;
+		vec2 cp = (floor(p / sz) + 0.5) * sz;
+		vec2 ctr = vec2(cp.x - cp.y, cp.x + cp.y) * 0.7071;
+		vec3 c = tone(block(ctr, sz));
+		float l = lum(c);
+		float r = sqrt(clamp(l * 1.5, 0.0, 1.0)) * 0.74 * sz;
+		float m = 1.0 - smoothstep(r - 1.0, r + 1.0, length(p - cp));
+		vec3 ink = uMono > 0.5 ? uTint : c / max(max(c.r, max(c.g, c.b)), 0.04);
+		o = vec4(mix(uFogCol * 0.07, ink * (0.5 + 0.5 * sqrt(l)), m), 1.0);
+		return;
+	}
+	ivec2 cell = ivec2(floor(fc / uCell));
+	vec2 lc = fract(fc / uCell);
+	vec4 c0 = C(cell);
+	vec3 col = tone(c0.rgb);
+	float bright = lum(col);
+
+	// Spigoli: laplaciano dell'inverso della distanza (zero su ogni piano) e salto di luce.
+	float i0 = inv(cell);
+	float lap = abs(4.0 * i0 - inv(cell + ivec2(1, 0)) - inv(cell - ivec2(1, 0)) - inv(cell + ivec2(0, 1)) - inv(cell - ivec2(0, 1))) / i0;
+	float gx = 0.0, gy = 0.0;
+	for (int j = -1; j <= 1; j++) for (int i = -1; i <= 1; i++) {
+		if (i == 0 && j == 0) continue;
+		ivec2 q = cell + ivec2(i, j);
+		float f = inv(q) / i0 * 0.5 + L(q) * 2.0;
+		float wx = float(i) * (j == 0 ? 2.0 : 1.0);
+		float wy = float(j) * (i == 0 ? 2.0 : 1.0);
+		gx += f * wx; gy += f * wy;
+	}
+	float lumEdge = 0.0;
+	{
+		float a = L(cell + ivec2(1, 0)) - L(cell - ivec2(1, 0));
+		float b = L(cell + ivec2(0, 1)) - L(cell - ivec2(0, 1));
+		lumEdge = length(vec2(a, b));
+	}
+	// Solo gli spigoli vicini: lontano la foschia li confonde e diventano rumore.
+	lap *= 1.0 - smoothstep(0.1, 0.28, c0.a);
+	bool isEdge = uMode > 1.5 && (lap > uEdge || lumEdge > uEdge * 4.0) && length(vec2(gx, gy)) > 1e-4;
+
+	if (uMode > 3.5) {
+		// E e H: il glifo dice cosa c'è nella cella, non quanta luce ha.
+		vec4 k1 = texelFetch(uK1, cell, 0);
+		vec4 k2 = texelFetch(uK2, cell, 0);
+		float d = c0.a * uFar;
+		float fog = 1.0 - exp(-pow(d * uFog * 0.0022, 1.6));
+		float near = 1.0 - fog;
+		float idx = -1.0;
+		vec3 gc = vec3(0.0);
+		vec3 hue = col / max(max(col.r, max(col.g, col.b)), 0.02);
+		float h = fract(sin(dot(vec2(cell), vec2(12.9898, 78.233))) * 43758.5453);
+		if (k1.g > 0.35) { idx = 6.0; gc = hue; }
+		else if (k1.a > 0.1) { idx = uRamp + 4.0 + floor(h * uLetters); gc = hue; }
+		else if (k1.b > 0.06) {
+			idx = k1.b > 0.3 ? 7.0 : k1.b > 0.16 ? 5.0 : k1.b > 0.1 ? 2.0 : 1.0;
+			gc = hue * (0.45 + 0.55 * near);
+		}
+		else if (lap > uEdge && length(vec2(gx, gy)) > 1e-4) {
+			float a = atan(gy, gx);
+			idx = uRamp + mod(floor((a + 0.3927) / 0.7854), 4.0);
+			gc = mix(uFogCol * 2.2, uTint, 0.35) * (0.35 + 0.4 * near);
+		}
+		else if (k2.r > 0.4 && k1.r < 0.3) { idx = 1.0; gc = uLamp * 0.55 * near; }
+		if (uMono > 0.5) gc = uTint * max(max(gc.r, gc.g), gc.b);
+		float g = idx < 0.0 ? 0.0 : texture(uAtlas, vec2((idx + lc.x) / uGlyphs, 1.0 - lc.y)).r;
+		vec3 under = tone(texelFetch(uScene, ivec2(fc), 0).rgb) * uUnder;
+		if (uMode > 6.5) {
+			// H: sotto resta la scena 3D, abbassata; il tratto del glifo la buca e ci scrive sopra.
+			under = tone(lit(fc)) * uFuse;
+			gc = min(gc * 1.35, vec3(1.0));
+		}
+		o = vec4(under * (1.0 - g * (uMode > 6.5 ? 0.85 : 0.0)) + g * gc, 1.0);
+		return;
+	}
+	// Rampa: la luce media di una cella è bassa (una finestra è più piccola della cella), la curva la rialza.
+	bright = uMode > 2.5 ? smoothstep(0.32, 0.75, bright) : pow(bright, 0.55);
+	float idx;
+	if (isEdge) {
+		float a = atan(gy, gx);
+		float o4 = mod(floor((a + 0.3927) / 0.7854), 4.0);
+		idx = uRamp + o4;
+		bright = uMode > 2.5 ? max(bright, 0.3) : max(bright, 0.55);
+	} else {
+		idx = floor(clamp(bright, 0.0, 0.999) * uRamp);
+	}
+	float g = texture(uAtlas, vec2((idx + lc.x) / uGlyphs, 1.0 - lc.y)).r;
+	vec3 hue = col / max(max(col.r, max(col.g, col.b)), 0.02);
+	vec3 gc = mix(hue, uTint, uMono) * (0.3 + 0.7 * bright);
+	if (isEdge && uMode > 2.5) gc *= 0.55;
+	vec3 under = tone(texelFetch(uScene, ivec2(fc), 0).rgb) * uUnder;
+	o = vec4(under + g * gc, 1.0);
+}`;
+
+			function shader(type, src) {
+				const s = gl.createShader(type);
+				gl.shaderSource(s, src);
+				gl.compileShader(s);
+				if (!gl.getShaderParameter(s, gl.COMPILE_STATUS)) throw new Error(gl.getShaderInfoLog(s));
+				return s;
+			}
+			function program(vs, fs) {
+				const p = gl.createProgram();
+				gl.attachShader(p, shader(gl.VERTEX_SHADER, vs));
+				gl.attachShader(p, shader(gl.FRAGMENT_SHADER, fs));
+				gl.linkProgram(p);
+				if (!gl.getProgramParameter(p, gl.LINK_STATUS)) throw new Error(gl.getProgramInfoLog(p));
+				const u = {};
+				const n = gl.getProgramParameter(p, gl.ACTIVE_UNIFORMS);
+				for (let i = 0; i < n; i++) {
+					const info = gl.getActiveUniform(p, i);
+					u[info.name] = gl.getUniformLocation(p, info.name);
+				}
+				return { p, u };
+			}
+
+			// Matrici (colonna per colonna, come vuole WebGL).
+			function perspective(fovy, aspect, near, far) {
+				const f = 1 / Math.tan(fovy / 2);
+				const nf = 1 / (near - far);
+				return [f / aspect, 0, 0, 0, 0, f, 0, 0, 0, 0, (far + near) * nf, -1, 0, 0, 2 * far * near * nf, 0];
+			}
+			function lookAt(e, t, up) {
+				let zx = e[0] - t[0], zy = e[1] - t[1], zz = e[2] - t[2];
+				let l = Math.hypot(zx, zy, zz);
+				zx /= l; zy /= l; zz /= l;
+				let xx = up[1] * zz - up[2] * zy, xy = up[2] * zx - up[0] * zz, xz = up[0] * zy - up[1] * zx;
+				l = Math.hypot(xx, xy, xz);
+				xx /= l; xy /= l; xz /= l;
+				const yx = zy * xz - zz * xy, yy = zz * xx - zx * xz, yz = zx * xy - zy * xx;
+				return [
+					xx, yx, zx, 0, xy, yy, zy, 0, xz, yz, zz, 0,
+					-(xx * e[0] + xy * e[1] + xz * e[2]),
+					-(yx * e[0] + yy * e[1] + yz * e[2]),
+					-(zx * e[0] + zy * e[1] + zz * e[2]),
+					1
+				];
+			}
+			function mul(a, b) {
+				const o = new Array(16);
+				for (let c = 0; c < 4; c++)
+					for (let r = 0; r < 4; r++) {
+						let s = 0;
+						for (let k = 0; k < 4; k++) s += a[k * 4 + r] * b[c * 4 + k];
+						o[c * 4 + r] = s;
+					}
+				return o;
+			}
+			function invert(m) {
+				const [a00, a01, a02, a03, a10, a11, a12, a13, a20, a21, a22, a23, a30, a31, a32, a33] = m;
+				const b00 = a00 * a11 - a01 * a10, b01 = a00 * a12 - a02 * a10, b02 = a00 * a13 - a03 * a10;
+				const b03 = a01 * a12 - a02 * a11, b04 = a01 * a13 - a03 * a11, b05 = a02 * a13 - a03 * a12;
+				const b06 = a20 * a31 - a21 * a30, b07 = a20 * a32 - a22 * a30, b08 = a20 * a33 - a23 * a30;
+				const b09 = a21 * a32 - a22 * a31, b10 = a21 * a33 - a23 * a31, b11 = a22 * a33 - a23 * a32;
+				const det = 1 / (b00 * b11 - b01 * b10 + b02 * b09 + b03 * b08 - b04 * b07 + b05 * b06);
+				return [
+					(a11 * b11 - a12 * b10 + a13 * b09) * det, (a02 * b10 - a01 * b11 - a03 * b09) * det,
+					(a31 * b05 - a32 * b04 + a33 * b03) * det, (a22 * b04 - a21 * b05 - a23 * b03) * det,
+					(a12 * b08 - a10 * b11 - a13 * b07) * det, (a00 * b11 - a02 * b08 + a03 * b07) * det,
+					(a32 * b02 - a30 * b05 - a33 * b01) * det, (a20 * b05 - a22 * b02 + a23 * b01) * det,
+					(a10 * b10 - a11 * b08 + a13 * b06) * det, (a01 * b08 - a00 * b10 - a03 * b06) * det,
+					(a30 * b04 - a31 * b02 + a33 * b00) * det, (a21 * b02 - a20 * b04 - a23 * b00) * det,
+					(a11 * b07 - a10 * b09 - a12 * b06) * det, (a00 * b09 - a01 * b07 + a02 * b06) * det,
+					(a31 * b01 - a30 * b03 - a32 * b00) * det, (a20 * b03 - a21 * b01 + a22 * b00) * det
+				];
+			}
+
+			// Inquadrature: posizione e bersaglio della camera al tempo t. Tutte e tre guardano la
+			// torre simbolo e la tengono a sinistra del centro: a destra, dove il sito mette la
+			// finestra col testo, restano le masse scure e la città che si allontana. Si muovono
+			// piano, senza mai fermarsi né tornare di scatto.
+			const FOV = (55 * Math.PI) / 180;
+			// Il bersaglio che lascia focus spostato a sinistra di una frazione di mezzo schermo.
+			function aim(e, focus, shift) {
+				const dx = focus[0] - e[0];
+				const dz = focus[2] - e[2];
+				const th = Math.atan(shift * Math.tan(FOV / 2) * (W / H || 1.75));
+				const c = Math.cos(th);
+				const s = Math.sin(th);
+				return [e[0] + dx * c - dz * s, focus[1], e[2] + dz * c + dx * s];
+			}
+			// Regia: una sequenza in loop di inquadrature composte, staccate una dall'altra da una
+			// breve dissolvenza al nero. Ogni inquadratura ha un movimento suo, a velocità
+			// costante: lo stacco la prende già in corsa. at(u, t, t0) dà occhio e bersaglio, con u
+			// da 0 a 1 lungo l'inquadratura, t il tempo della scena e t0 quello dello stacco.
+			// Dove volano: sopra i 246 metri non c'è niente tranne la torre (i tetti si fermano a
+			// 218 più gli impianti, le corsie alte stanno a 236); più in basso solo in vie senza
+			// corsie in volo e senza monorotaia, o sopra un isolato controllato a mano. Le due
+			// che inseguono qualcosa cambiano posto a ogni giro, perché il traffico non si
+			// ripete: per questo stanno tutte e due nella fascia sopra i tetti.
+			// La corsia sopra i tetti che va verso nord a est della torre, la più vicina a 150 m.
+			const chaseLane = (() => {
+				const lanes = new Map();
+				for (let b = 0; b < boxes.length; b += 14) {
+					if (boxes[b + 9] !== 8 || boxes[b + 12] !== 1 || boxes[b + 10] <= 0 || boxes[b + 1] < 200) continue;
+					if (!lanes.has(boxes[b])) lanes.set(boxes[b], { x: boxes[b], sp: boxes[b + 10], z: [] });
+					lanes.get(boxes[b]).z.push(boxes[b + 2]);
+				}
+				const off = (l) => Math.abs(wrapD(l.x, LM.x) - 150);
+				return [...lanes.values()].sort((p, q) => off(p) - off(q))[0];
+			})();
+			const REGIA = [
+				{
+					// Campo lungo: da sud-ovest, alta, in avanti verso la torre che esce dalla foschia.
+					name: 'campo lungo',
+					d: 12,
+					at(u) {
+						const a = -2.3 + 0.1 * u;
+						const r = 620 - 140 * u;
+						const e = [LM.x + Math.cos(a) * r, 320 - 45 * u, LM.z + Math.sin(a) * r];
+						return [e, aim(e, [LM.x, 215, LM.z], 0.62)];
+					}
+				},
+				{
+					// Quartiere vecchio: carrellata a dieci metri da terra lungo una via senza corsie in
+					// volo, fra i mattoni, le insegne a bandiera e il vapore.
+					name: 'quartiere vecchio',
+					d: 11,
+					at(u) {
+						const e = [-158 + 116 * u, 10 + 1.5 * u, -153.5];
+						return [e, [e[0] + 30, 10.5, -151]];
+					}
+				},
+				{
+					// Inseguimento: dietro un'auto della corsia sopra i tetti, di fianco e un po' più
+					// in alto, mentre la camera le gira intorno. L'auto è quella che allo stacco sta
+					// 380 metri a sud della torre.
+					name: 'inseguimento',
+					d: 10,
+					at(u, t, t0) {
+						const l = chaseLane;
+						let z0 = l.z[0];
+						for (const z of l.z) if (Math.abs(wrapD(z + t0 * l.sp, LM.z - 380)) < Math.abs(wrapD(z0 + t0 * l.sp, LM.z - 380))) z0 = z;
+						const cz = z0 + t * l.sp;
+						const e = [l.x + 8 + 5 * u, 246 + 2 * u, cz - 20 + 9 * u];
+						return [e, aim(e, [l.x, 236, cz + 3], 0.3)];
+					}
+				},
+				{
+					// Zona industriale: panoramica da ovest a nord sopra le ciminiere, mentre la camera
+					// scivola di lato.
+					name: 'zona industriale',
+					d: 11,
+					at(u) {
+						const e = [350 - 76 * u, 124, -70 + 34 * u];
+						const a = 3.5 - 1.4 * u;
+						return [e, [e[0] + Math.cos(a) * 200, 62, e[2] + Math.sin(a) * 200]];
+					}
+				},
+				{
+					// Salita: dal basso lungo la torre, fino alla corona.
+					name: 'salita',
+					d: 11,
+					at(u) {
+						const e = [-90 + 6 * u, 206 + 120 * u, 302 - 8 * u];
+						return [e, aim(e, [LM.x, 250 + 90 * u, LM.z], 0.5)];
+					}
+				},
+				{
+					// A piombo: sopra il secondo centro, guardando giù le vie e il traffico.
+					name: 'a piombo',
+					d: 10,
+					at(u) {
+						const e = [520, 330, 660 + 150 * u];
+						return [e, [430, 30, e[2] + 110]];
+					}
+				},
+				{
+					// Fra le torri: lungo una via senza corsie in volo, a 88 metri, fra una quota di
+					// traffico e l'altra, fino alla megastruttura che la chiude.
+					name: 'fra le torri',
+					d: 11,
+					at(u) {
+						const e = [5 * P + R / 2 + 0.8 * Math.sin(u * 3), 88, 150 + 290 * u];
+						return [e, [e[0], 94, e[2] + 100]];
+					}
+				},
+				{
+					// Dirigibile: da sotto la prua, nel corridoio tenuto basso in cui vola, guardando
+					// indietro la pancia; poi la camera lo distanzia e lo scopre tutto. Il corridoio è
+					// libero da 106 a 152 metri per tutta la città: sotto ha le corsie a 100, sopra lui.
+					name: 'dirigibile',
+					d: 12,
+					at(u, t) {
+						const bx = blimps[16] + t * blimps[20];
+						const e = [bx + 34 + 64 * u, 122 + 6 * u, blimps[18] + 2 - 3 * u];
+						return [e, aim(e, [bx + 6, blimps[17] - 3, blimps[18]], 0.25)];
+					}
+				},
+				{
+					// Corona: un arco stretto intorno ai corni, alle lame e all'anello, sotto le nubi.
+					name: 'corona',
+					d: 10,
+					at(u) {
+						const a = -2.4 + 0.9 * u;
+						const e = [LM.x + Math.cos(a) * 135, 372 + 14 * u, LM.z + Math.sin(a) * 135];
+						return [e, aim(e, [LM.x, 350, LM.z], 0.5)];
+					}
+				}
+			];
+			const REGIA_LEN = REGIA.reduce((n, q) => n + q.d, 0);
+			const CUT = 0.3; // secondi di dissolvenza al nero, in uscita e in entrata
+			// L'inquadratura in onda al tempo t e i secondi passati dal suo stacco.
+			function regiaAt(t) {
+				let sec = ((t % REGIA_LEN) + REGIA_LEN) % REGIA_LEN;
+				let k = 0;
+				while (sec >= REGIA[k].d) sec -= REGIA[k++].d;
+				return [k, sec];
+			}
+			// Quanta luce passa: zero sullo stacco, piena dopo CUT secondi.
+			function regiaFade(t) {
+				if (S.cam !== '4') return 1;
+				const [k, sec] = regiaAt(t);
+				const f = Math.min(1, sec / CUT, (REGIA[k].d - sec) / CUT);
+				return f * f * (3 - 2 * f);
+			}
+			function camera(t) {
+				if (S.cam === '1') {
+					// Drone: alto, da sud-ovest, un arco lento. Sotto il quartiere vecchio, in
+					// mezzo il centro, la torre nella foschia.
+					// Un arco ampio avanti e indietro: circa 300 metri, fino a 15 m/s a metà corsa.
+					const a = -2.05 + 0.6 * Math.sin(t * 0.05);
+					const r = 520 + 60 * Math.sin(t * 0.031 + 1);
+					const e = [LM.x + Math.cos(a) * r, 268 + 10 * Math.sin(t * 0.013), LM.z + Math.sin(a) * r];
+					return [e, aim(e, [LM.x, 190, LM.z], 0.64)];
+				}
+				if (S.cam === '2') {
+					// Radente: sopra il viale che porta alla torre, appena sopra i tetti del quartiere
+					// vecchio, fra una corsia in volo e l'altra. Avanza e arretra di qualche decina di metri.
+					// Corre lungo il viale verso la torre e torna: 400 metri, fino a 10 m/s.
+					const e = [R / 2 + 1.2 * Math.sin(t * 0.027), 58 + 3 * Math.sin(t * 0.017 + 2), -350 + 200 * Math.sin(t * 0.05)];
+					return [e, aim(e, [LM.x, e[1] + 112, LM.z], 0.66)];
+				}
+				if (S.cam === '4') {
+					const [k, sec] = regiaAt(t);
+					return REGIA[k].at(sec / REGIA[k].d, t, t - sec);
+				}
+				// Orbita: un giro lento intorno alla torre, sopra un anello di palazzi tenuti bassi.
+				const a = t * 0.035 + 4.2; // un giro in tre minuti, 12 m/s
+				const e = [LM.x + Math.cos(a) * 340, 188 + 8 * Math.sin(t * 0.02), LM.z + Math.sin(a) * 340];
+				return [e, aim(e, [LM.x, 256, LM.z], 0.64)];
+			}
+
+			let progs, vaoB, vaoC, vaoG, vaoP, vaoS, vaoR, vaoZ, vaoU, nB, nC, nCv, nP, nR, nZ, nZv, nU, lotsTex, airTex, atlasTex, glyphCount, rampCount;
+			let sceneFbo, sceneTex, clsTex, depthRb, cellFbo, cellTex, k1Tex, k2Tex;
+			const BLOOM_N = 5; // livelli dell'alone: da metà a un trentaduesimo
+			let bloomFbo = [], bloomTex = [], bloomSize = [];
+			let W = 0, H = 0, cols = 0, rows = 0, cellW = 0, cellH = 0, atlasFont = 0;
+			const RAMP = ' .:-=+*#%@';
+			const EDGES = '|\\-/';
+			const LETTERS = 'ABCDEFHKMNRSTXZ';
+
+			// Un triangolo con le normali per vertice, girato in modo che guardi fuori.
+			function tri(out, a, b, c, na, nb, nc, extra = []) {
+				const ux = b[0] - a[0], uy = b[1] - a[1], uz = b[2] - a[2];
+				const vx = c[0] - a[0], vy = c[1] - a[1], vz = c[2] - a[2];
+				const fx = uy * vz - uz * vy, fy = uz * vx - ux * vz, fz = ux * vy - uy * vx;
+				const front = fx * (na[0] + nb[0] + nc[0]) + fy * (na[1] + nb[1] + nc[1]) + fz * (na[2] + nb[2] + nc[2]) >= 0;
+				if (front) out.push(...a, ...na, ...extra, ...b, ...nb, ...extra, ...c, ...nc, ...extra);
+				else out.push(...a, ...na, ...extra, ...c, ...nc, ...extra, ...b, ...nb, ...extra);
+			}
+			function quad(out, q, n, extra) {
+				tri(out, q[0], q[1], q[2], n, n, n, extra);
+				tri(out, q[0], q[2], q[3], n, n, n, extra);
+			}
+			function boxMesh(out, c, sz, extra) {
+				const [x0, y0, z0] = [c[0] - sz[0] / 2, c[1] - sz[1] / 2, c[2] - sz[2] / 2];
+				const [x1, y1, z1] = [c[0] + sz[0] / 2, c[1] + sz[1] / 2, c[2] + sz[2] / 2];
+				quad(out, [[x1, y0, z0], [x1, y1, z0], [x1, y1, z1], [x1, y0, z1]], [1, 0, 0], extra);
+				quad(out, [[x0, y0, z0], [x0, y1, z0], [x0, y1, z1], [x0, y0, z1]], [-1, 0, 0], extra);
+				quad(out, [[x0, y0, z1], [x1, y0, z1], [x1, y1, z1], [x0, y1, z1]], [0, 0, 1], extra);
+				quad(out, [[x0, y0, z0], [x1, y0, z0], [x1, y1, z0], [x0, y1, z0]], [0, 0, -1], extra);
+				quad(out, [[x0, y1, z0], [x1, y1, z0], [x1, y1, z1], [x0, y1, z1]], [0, 1, 0], extra);
+				quad(out, [[x0, y0, z0], [x1, y0, z0], [x1, y0, z1], [x0, y0, z1]], [0, -1, 0], extra);
+			}
+			function attribs(data, stride, list, divisor = 0) {
+				const buf = gl.createBuffer();
+				gl.bindBuffer(gl.ARRAY_BUFFER, buf);
+				gl.bufferData(gl.ARRAY_BUFFER, data instanceof Float32Array ? data : new Float32Array(data), gl.STATIC_DRAW);
+				for (const [loc, size, off] of list) {
+					gl.enableVertexAttribArray(loc);
+					gl.vertexAttribPointer(loc, size, gl.FLOAT, false, stride, off);
+					gl.vertexAttribDivisor(loc, divisor);
+				}
+			}
+			const INST = [[2, 3, 0], [3, 3, 12], [4, 4, 24], [5, 4, 40]];
+
+			function setup() {
+				progs = {
+					depth: program(BUILD_VS, DEPTH_FS),
+					build: program(BUILD_VS, BUILD_FS),
+					ground: program(GROUND_VS, GROUND_FS),
+					sky: program(SKY_VS, SKY_FS),
+					blimp: program(BLIMP_VS, BLIMP_FS),
+					point: program(POINT_VS, POINT_FS),
+					ribbon: program(RIBBON_VS, RIBBON_FS),
+					puff: program(PUFF_VS, PUFF_FS),
+					pre: program(SKY_VS, PRE_FS),
+					down: program(SKY_VS, DOWN_FS),
+					up: program(SKY_VS, UP_FS),
+					cell: program(SKY_VS, CELL_FS),
+					screen: program(SKY_VS, SCREEN_FS)
+				};
+				// Cubo: y da 0 a 1, x e z da -0.5 a 0.5. Ha anche il fondo: passerelle, vagoni e
+				// auto si vedono da sotto.
+				const cube = [];
+				boxMesh(cube, [0, 0.5, 0], [1, 1, 1]);
+				vaoB = gl.createVertexArray();
+				gl.bindVertexArray(vaoB);
+				attribs(cube, 24, [[0, 3, 0], [1, 3, 12]]);
+				attribs(boxes, 56, INST, 1);
+				nB = boxes.length / 14;
+
+				// Cilindro a 20 lati per le torri tonde, con il tetto.
+				const cyl = [];
+				for (let k = 0; k < 20; k++) {
+					const a0 = (k / 20) * 2 * Math.PI;
+					const a1 = ((k + 1) / 20) * 2 * Math.PI;
+					const n0 = [Math.cos(a0), 0, Math.sin(a0)];
+					const n1 = [Math.cos(a1), 0, Math.sin(a1)];
+					const p = (n, y) => [n[0] * 0.5, y, n[2] * 0.5];
+					tri(cyl, p(n0, 0), p(n1, 0), p(n1, 1), n0, n1, n1);
+					tri(cyl, p(n0, 0), p(n1, 1), p(n0, 1), n0, n1, n0);
+					tri(cyl, [0, 1, 0], p(n0, 1), p(n1, 1), [0, 1, 0], [0, 1, 0], [0, 1, 0]);
+				}
+				vaoC = gl.createVertexArray();
+				gl.bindVertexArray(vaoC);
+				attribs(cyl, 24, [[0, 3, 0], [1, 3, 12]]);
+				attribs(cyls, 56, INST, 1);
+				nC = cyls.length / 14;
+				nCv = cyl.length / 6;
+
+				// Dirigibile: scafo a ellissoide lungo z (parte 0), quattro pinne (1), gondola (2).
+				const bl = [];
+				const hull = (i, j) => {
+					const ph = (i / 22) * Math.PI;
+					const th = (j / 16) * 2 * Math.PI;
+					const r = 10 * Math.sin(ph) * (1 - 0.18 * Math.cos(ph));
+					const p = [r * Math.cos(th), r * Math.sin(th), 35 * Math.cos(ph)];
+					const n = [p[0] / 100, p[1] / 100, p[2] / 1225];
+					const l = Math.hypot(...n) || 1;
+					return [p, n.map((v) => v / l)];
+				};
+				for (let i = 0; i < 22; i++)
+					for (let j = 0; j < 16; j++) {
+						const [a, na] = hull(i, j), [b, nb] = hull(i + 1, j), [c, nc] = hull(i + 1, j + 1), [d, nd] = hull(i, j + 1);
+						tri(bl, a, b, c, na, nb, nc, [0]);
+						tri(bl, a, c, d, na, nc, nd, [0]);
+					}
+				for (const [ax, sg] of [[0, 1], [0, -1], [1, 1], [1, -1]]) {
+					const pt = (z, r) => (ax ? [0, r * sg, z] : [r * sg, 0, z]);
+					quad(bl, [pt(-20, 6), pt(-35, 3), pt(-36, 13), pt(-27, 13)], ax ? [1, 0, 0] : [0, 1, 0], [1]);
+				}
+				boxMesh(bl, [0, -11.2, 3], [3.6, 3, 16], [2]);
+				vaoZ = gl.createVertexArray();
+				gl.bindVertexArray(vaoZ);
+				attribs(bl, 28, [[0, 3, 0], [1, 3, 12], [2, 1, 24]]);
+				attribs(blimps, 32, [[3, 4, 0], [4, 4, 16]], 1);
+				nZ = blimps.length / 8;
+				nZv = bl.length / 7;
+
+				vaoG = gl.createVertexArray();
+				gl.bindVertexArray(vaoG);
+				attribs([-1, -1, 1, -1, 1, 1, -1, -1, 1, 1, -1, 1], 0, [[0, 2, 0]]);
+
+				vaoP = gl.createVertexArray();
+				gl.bindVertexArray(vaoP);
+				attribs(points, 32, [[0, 4, 0], [1, 4, 16]]);
+				nP = points.length / 8;
+
+				vaoR = gl.createVertexArray();
+				gl.bindVertexArray(vaoR);
+				attribs([0, -1, 1, -1, 1, 1, 0, -1, 1, 1, 0, 1], 0, [[0, 2, 0]]);
+				attribs(ribbons, 32, [[1, 4, 0], [2, 4, 16]], 1);
+				nR = ribbons.length / 8;
+
+				vaoU = gl.createVertexArray();
+				gl.bindVertexArray(vaoU);
+				attribs([-1, -1, 1, -1, 1, 1, -1, -1, 1, 1, -1, 1], 0, [[0, 2, 0]]);
+				attribs(puffs, 32, [[1, 4, 0], [2, 4, 16]], 1);
+				nU = puffs.length / 8;
+
+				vaoS = gl.createVertexArray();
+				gl.bindVertexArray(null);
+
+				airTex = gl.createTexture();
+				gl.bindTexture(gl.TEXTURE_2D, airTex);
+				gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA8, AG, AG, 0, gl.RGBA, gl.UNSIGNED_BYTE, airBytes);
+				gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
+				gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
+
+				lotsTex = gl.createTexture();
+				gl.bindTexture(gl.TEXTURE_2D, lotsTex);
+				gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA8, 2 * N, 2 * N, 0, gl.RGBA, gl.UNSIGNED_BYTE, lotGrid);
+				gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.NEAREST);
+				gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.NEAREST);
+			}
+
+			function makeTex(w, h, float, linear) {
+				const t = gl.createTexture();
+				gl.bindTexture(gl.TEXTURE_2D, t);
+				if (float) gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA16F, w, h, 0, gl.RGBA, gl.HALF_FLOAT, null);
+				else gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA8, w, h, 0, gl.RGBA, gl.UNSIGNED_BYTE, null);
+				gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, linear ? gl.LINEAR : gl.NEAREST);
+				gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, linear ? gl.LINEAR : gl.NEAREST);
+				gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
+				gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+				return t;
+			}
+
+			// Atlante: la rampa e poi i quattro glifi degli spigoli, in Departure Mono.
+			function buildAtlas(fontPx) {
+				const c = document.createElement('canvas');
+				const x = c.getContext('2d');
+				x.font = `${fontPx}px 'Departure Mono'`;
+				cellW = Math.max(3, Math.round(x.measureText('M').width));
+				cellH = Math.max(5, Math.round(fontPx * 1.3));
+				const glyphs = RAMP + EDGES + LETTERS;
+				glyphCount = glyphs.length;
+				rampCount = RAMP.length;
+				c.width = cellW * glyphCount;
+				c.height = cellH;
+				x.font = `${fontPx}px 'Departure Mono'`;
+				x.fillStyle = '#000';
+				x.fillRect(0, 0, c.width, c.height);
+				x.fillStyle = '#fff';
+				x.textBaseline = 'middle';
+				x.textAlign = 'center';
+				for (let i = 0; i < glyphCount; i++) x.fillText(glyphs[i], i * cellW + cellW / 2, cellH / 2 + 0.5);
+				if (!atlasTex) atlasTex = gl.createTexture();
+				gl.bindTexture(gl.TEXTURE_2D, atlasTex);
+				gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, c);
+				gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.NEAREST);
+				gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.NEAREST);
+				gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
+				gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+				atlasFont = fontPx;
+			}
+
+			function resize() {
+				const dpr = Math.min(devicePixelRatio || 1, 2);
+				const w = Math.round(innerWidth * dpr);
+				const h = Math.round(innerHeight * dpr);
+				const fontPx = Math.round(S.font * dpr);
+				const sizeChanged = w !== W || h !== H;
+				if (fontPx !== atlasFont) buildAtlas(fontPx);
+				const c2 = Math.ceil(w / cellW);
+				const r2 = Math.ceil(h / cellH);
+				if (sizeChanged) {
+					W = w; H = h;
+					canvas.width = W; canvas.height = H;
+					if (sceneTex) gl.deleteTexture(sceneTex);
+					if (clsTex) gl.deleteTexture(clsTex);
+					// Filtro lineare: l'alone e i filtri a blocchi leggono la scena fra un pixel e l'altro.
+					sceneTex = makeTex(W, H, floatOK, true);
+					clsTex = makeTex(W, H, false);
+					for (let k = 0; k < BLOOM_N; k++) {
+						bloomSize[k] = [Math.max(1, Math.ceil(W / (2 << k))), Math.max(1, Math.ceil(H / (2 << k)))];
+						if (bloomTex[k]) gl.deleteTexture(bloomTex[k]);
+						bloomTex[k] = makeTex(bloomSize[k][0], bloomSize[k][1], floatOK, true);
+						if (!bloomFbo[k]) bloomFbo[k] = gl.createFramebuffer();
+						gl.bindFramebuffer(gl.FRAMEBUFFER, bloomFbo[k]);
+						gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, bloomTex[k], 0);
+					}
+					if (!depthRb) depthRb = gl.createRenderbuffer();
+					gl.bindRenderbuffer(gl.RENDERBUFFER, depthRb);
+					gl.renderbufferStorage(gl.RENDERBUFFER, gl.DEPTH_COMPONENT24, W, H);
+					if (!sceneFbo) sceneFbo = gl.createFramebuffer();
+					gl.bindFramebuffer(gl.FRAMEBUFFER, sceneFbo);
+					gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, sceneTex, 0);
+					gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT1, gl.TEXTURE_2D, clsTex, 0);
+					gl.drawBuffers([gl.COLOR_ATTACHMENT0, gl.COLOR_ATTACHMENT1]);
+					gl.framebufferRenderbuffer(gl.FRAMEBUFFER, gl.DEPTH_ATTACHMENT, gl.RENDERBUFFER, depthRb);
+				}
+				if (sizeChanged || c2 !== cols || r2 !== rows) {
+					cols = c2; rows = r2;
+					for (const t of [cellTex, k1Tex, k2Tex]) if (t) gl.deleteTexture(t);
+					cellTex = makeTex(cols, rows, floatOK);
+					k1Tex = makeTex(cols, rows, false);
+					k2Tex = makeTex(cols, rows, false);
+					if (!cellFbo) cellFbo = gl.createFramebuffer();
+					gl.bindFramebuffer(gl.FRAMEBUFFER, cellFbo);
+					gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, cellTex, 0);
+					gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT1, gl.TEXTURE_2D, k1Tex, 0);
+					gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT2, gl.TEXTURE_2D, k2Tex, 0);
+					gl.drawBuffers([gl.COLOR_ATTACHMENT0, gl.COLOR_ATTACHMENT1, gl.COLOR_ATTACHMENT2]);
+				}
+				gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+			}
+
+			// Camera, tempo, foschia e i colori della palette che il programma usa.
+			function setWorld(u, vp, eye, pal, t) {
+				gl.uniformMatrix4fv(u.uViewProj, false, vp);
+				gl.uniform3fv(u.uCam, eye);
+				gl.uniform1f(u.uL, L);
+				gl.uniform1f(u.uTime, t);
+				gl.uniform1f(u.uFog, S.fog);
+				gl.uniform1f(u.uFar, FAR);
+				gl.uniform3fv(u.uFogCol, pal.fog);
+				gl.uniform1f(u.uAirK, S.air);
+				gl.uniform1f(u.uPxK, (2 * Math.tan(FOV / 2)) / H);
+				gl.uniform1i(u.uAir, 7);
+				gl.uniform2f(u.uLM, LM.x, LM.z);
+				// La luce che le zone mettono nell'aria: lampioni e i tre colori delle insegne.
+				[pal.lamp, ...pal.sign].forEach((col, k) => gl.uniform3f(u['uGlow' + k], col[0] * 0.6, col[1] * 0.6, col[2] * 0.6));
+				for (const [name, col] of [
+					['uWall', pal.wall], ['uWinA', pal.winA], ['uWinB', pal.winB], ['uZenith', pal.zenith],
+					['uSign0', pal.sign[0]], ['uSign1', pal.sign[1]], ['uSign2', pal.sign[2]],
+					['uLamp', pal.lamp], ['uHead', pal.head], ['uTail', pal.tail], ['uBlink', pal.blink], ['uCrown', pal.crown]
+				])
+					if (u[name]) gl.uniform3fv(u[name], col);
+			}
+
+			let simT = 0, wallT = 0, last = performance.now(), paused = false;
+			let frameMs = 16, gpuMs = null, pendingQ = null;
+
+			function frame(now) {
+				const dt = Math.min((now - last) / 1000, 0.1);
+				frameMs = frameMs * 0.92 + (now - last) * 0.08;
+				last = now;
+				if (S.v !== 'x') {
+					if (!paused) simT += dt * S.speed;
+					wallT += dt;
+					render(simT);
+				}
+				requestAnimationFrame(frame);
+			}
+
+			function render(t) {
+				resize();
+				const pal = PALETTES[S.palette];
+				const [eye, target] = camera(t);
+				const proj = perspective(FOV, W / H, 1, FAR);
+				const view = lookAt(eye, target, [0, 1, 0]);
+				const vp = mul(proj, view);
+
+				let q = null;
+				if (timerExt && !pendingQ) {
+					q = gl.createQuery();
+					gl.beginQuery(timerExt.TIME_ELAPSED_EXT, q);
+				}
+
+				gl.activeTexture(gl.TEXTURE7);
+				gl.bindTexture(gl.TEXTURE_2D, airTex);
+				gl.bindFramebuffer(gl.FRAMEBUFFER, sceneFbo);
+				gl.viewport(0, 0, W, H);
+				gl.disable(gl.BLEND);
+				gl.enable(gl.DEPTH_TEST);
+				gl.depthFunc(gl.LESS);
+				gl.depthMask(true);
+				gl.clear(gl.DEPTH_BUFFER_BIT);
+				gl.enable(gl.CULL_FACE);
+
+				// Palazzi, monorotaia, passerelle, auto volanti e tutto il resto fatto di cubi e
+				// cilindri. Prima la sola profondità, poi il colore dove il pixel è quello davanti.
+				const solids = (pr) => {
+					gl.uniform1f(pr.u.uCyl, 0);
+					gl.bindVertexArray(vaoB);
+					gl.drawArraysInstanced(gl.TRIANGLES, 0, 36, nB);
+					gl.uniform1f(pr.u.uCyl, 1);
+					gl.bindVertexArray(vaoC);
+					gl.drawArraysInstanced(gl.TRIANGLES, 0, nCv, nC);
+				};
+				let pr = progs.depth;
+				gl.useProgram(pr.p);
+				setWorld(pr.u, vp, eye, pal, t);
+				gl.colorMask(false, false, false, false);
+				solids(pr);
+				gl.colorMask(true, true, true, true);
+				pr = progs.build;
+				gl.useProgram(pr.p);
+				setWorld(pr.u, vp, eye, pal, t);
+				gl.depthFunc(gl.LEQUAL);
+				gl.depthMask(false);
+				solids(pr);
+				gl.depthFunc(gl.LESS);
+				gl.depthMask(true);
+				gl.disable(gl.CULL_FACE);
+
+				// Dirigibili
+				pr = progs.blimp;
+				gl.useProgram(pr.p);
+				setWorld(pr.u, vp, eye, pal, t);
+				gl.bindVertexArray(vaoZ);
+				gl.drawArraysInstanced(gl.TRIANGLES, 0, nZv, nZ);
+
+				// Suolo: dopo i palazzi, così sotto di loro non si calcola.
+				pr = progs.ground;
+				gl.useProgram(pr.p);
+				setWorld(pr.u, vp, eye, pal, t);
+				gl.uniform1f(pr.u.uP, P);
+				gl.uniform1f(pr.u.uR, R);
+				gl.uniform1f(pr.u.uRain, S.rain);
+				gl.activeTexture(gl.TEXTURE0);
+				gl.bindTexture(gl.TEXTURE_2D, lotsTex);
+				gl.uniform1i(pr.u.uLots, 0);
+				gl.bindVertexArray(vaoG);
+				gl.drawArrays(gl.TRIANGLES, 0, 6);
+
+				// Cielo: solo dove non è stato disegnato niente.
+				gl.depthMask(false);
+				gl.depthFunc(gl.LEQUAL);
+				pr = progs.sky;
+				gl.useProgram(pr.p);
+				setWorld(pr.u, vp, eye, pal, t);
+				gl.uniformMatrix4fv(pr.u.uInv, false, invert(vp));
+				gl.bindVertexArray(vaoS);
+				gl.drawArrays(gl.TRIANGLES, 0, 3);
+				gl.depthFunc(gl.LESS);
+
+				// Vapore: si posa sopra la scena, non tocca la distanza nell'alfa.
+				gl.enable(gl.BLEND);
+				gl.blendFuncSeparate(gl.ONE, gl.ONE_MINUS_SRC_ALPHA, gl.ZERO, gl.ONE);
+				pr = progs.puff;
+				gl.useProgram(pr.p);
+				setWorld(pr.u, vp, eye, pal, t);
+				gl.uniform3f(pr.u.uRight, view[0], view[4], view[8]);
+				gl.uniform3f(pr.u.uUp, view[1], view[5], view[9]);
+				gl.bindVertexArray(vaoU);
+				gl.drawArraysInstanced(gl.TRIANGLES, 0, 6, nU);
+
+				// Luci, scie e fari: additivi, non toccano la distanza nell'alfa.
+				gl.blendFuncSeparate(gl.ONE, gl.ONE, gl.ZERO, gl.ONE);
+				const px = H / (2 * Math.tan(FOV / 2));
+				pr = progs.ribbon;
+				gl.useProgram(pr.p);
+				setWorld(pr.u, vp, eye, pal, t);
+				gl.uniform1f(pr.u.uPx, px);
+				gl.bindVertexArray(vaoR);
+				gl.drawArraysInstanced(gl.TRIANGLES, 0, 6, nR);
+				pr = progs.point;
+				gl.useProgram(pr.p);
+				setWorld(pr.u, vp, eye, pal, t);
+				gl.uniform1f(pr.u.uPx, px);
+				gl.bindVertexArray(vaoP);
+				gl.drawArrays(gl.POINTS, 0, nP);
+				gl.disable(gl.BLEND);
+				gl.disable(gl.DEPTH_TEST);
+
+				const mode = MODE[S.v];
+				const glow = mode === 0 || mode >= 5;
+				gl.activeTexture(gl.TEXTURE0);
+				if (glow) {
+					// Alone: giù fino a un trentaduesimo, poi su sommando.
+					gl.bindVertexArray(vaoS);
+					const pass = (pr, k, src, sw, sh) => {
+						gl.bindFramebuffer(gl.FRAMEBUFFER, bloomFbo[k]);
+						gl.viewport(0, 0, bloomSize[k][0], bloomSize[k][1]);
+						gl.bindTexture(gl.TEXTURE_2D, src);
+						gl.uniform2f(pr.u.uTexel, 1 / sw, 1 / sh);
+						gl.drawArrays(gl.TRIANGLES, 0, 3);
+					};
+					pr = progs.pre;
+					gl.useProgram(pr.p);
+					gl.uniform1i(pr.u.uSrc, 0);
+					pass(pr, 0, sceneTex, W, H);
+					pr = progs.down;
+					gl.useProgram(pr.p);
+					gl.uniform1i(pr.u.uSrc, 0);
+					for (let k = 1; k < BLOOM_N; k++) pass(pr, k, bloomTex[k - 1], bloomSize[k - 1][0], bloomSize[k - 1][1]);
+					pr = progs.up;
+					gl.useProgram(pr.p);
+					gl.uniform1i(pr.u.uSrc, 0);
+					gl.enable(gl.BLEND);
+					gl.blendFunc(gl.ONE, gl.ONE);
+					for (let k = BLOOM_N - 2; k >= 0; k--) {
+						gl.uniform1f(pr.u.uK, k === 0 ? 0.8 : 1);
+						pass(pr, k, bloomTex[k + 1], bloomSize[k + 1][0], bloomSize[k + 1][1]);
+					}
+					gl.disable(gl.BLEND);
+				}
+				if ((mode > 0 && mode < 5) || mode === 7) {
+					gl.bindFramebuffer(gl.FRAMEBUFFER, cellFbo);
+					gl.viewport(0, 0, cols, rows);
+					pr = progs.cell;
+					gl.useProgram(pr.p);
+					gl.activeTexture(gl.TEXTURE0);
+					gl.bindTexture(gl.TEXTURE_2D, sceneTex);
+					gl.uniform1i(pr.u.uScene, 0);
+					gl.activeTexture(gl.TEXTURE1);
+					gl.bindTexture(gl.TEXTURE_2D, clsTex);
+					gl.uniform1i(pr.u.uCls, 1);
+					gl.uniform2f(pr.u.uCell, cellW, cellH);
+					gl.uniform2i(pr.u.uSize, W, H);
+					gl.bindVertexArray(vaoS);
+					gl.drawArrays(gl.TRIANGLES, 0, 3);
+				}
+
+				gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+				gl.viewport(0, 0, W, H);
+				pr = progs.screen;
+				gl.useProgram(pr.p);
+				gl.activeTexture(gl.TEXTURE0);
+				gl.bindTexture(gl.TEXTURE_2D, sceneTex);
+				gl.uniform1i(pr.u.uScene, 0);
+				gl.activeTexture(gl.TEXTURE1);
+				gl.bindTexture(gl.TEXTURE_2D, cellTex);
+				gl.uniform1i(pr.u.uCells, 1);
+				gl.activeTexture(gl.TEXTURE2);
+				gl.bindTexture(gl.TEXTURE_2D, atlasTex);
+				gl.uniform1i(pr.u.uAtlas, 2);
+				gl.activeTexture(gl.TEXTURE3);
+				gl.bindTexture(gl.TEXTURE_2D, k1Tex);
+				gl.uniform1i(pr.u.uK1, 3);
+				gl.activeTexture(gl.TEXTURE4);
+				gl.bindTexture(gl.TEXTURE_2D, k2Tex);
+				gl.uniform1i(pr.u.uK2, 4);
+				gl.activeTexture(gl.TEXTURE5);
+				gl.bindTexture(gl.TEXTURE_2D, bloomTex[0]);
+				gl.uniform1i(pr.u.uBloomT, 5);
+				gl.activeTexture(gl.TEXTURE6);
+				gl.bindTexture(gl.TEXTURE_2D, bloomTex[2]);
+				gl.uniform1i(pr.u.uBloomW, 6);
+				const dpr = Math.min(devicePixelRatio || 1, 2);
+				gl.uniform2f(pr.u.uRes, W, H);
+				gl.uniform1f(pr.u.uBloom, glow ? S.bloom : 0);
+				gl.uniform1f(pr.u.uRain, glow ? S.rain : 0);
+				gl.uniform3fv(pr.u.uShadow, pal.shadow);
+				gl.uniform3fv(pr.u.uHigh, pal.high);
+				gl.uniform1f(pr.u.uPix, Math.max(1, Math.round(S.px * dpr)));
+				gl.uniform1f(pr.u.uLevels, S.levels);
+				gl.uniform1f(pr.u.uGrain, S.grain);
+				gl.uniform1f(pr.u.uFuse, S.fuse);
+				gl.uniform1f(pr.u.uClock, wallT % 600);
+				gl.uniform1f(pr.u.uFog, S.fog);
+				gl.uniform1f(pr.u.uFar, FAR);
+				gl.uniform1f(pr.u.uLetters, LETTERS.length);
+				gl.uniform3fv(pr.u.uFogCol, pal.fog);
+				gl.uniform3fv(pr.u.uLamp, pal.lamp);
+				gl.uniform2f(pr.u.uCell, cellW, cellH);
+				gl.uniform2i(pr.u.uGrid, cols, rows);
+				gl.uniform1f(pr.u.uMode, mode);
+				gl.uniform1f(pr.u.uExpo, S.expo * regiaFade(t));
+				gl.uniform1f(pr.u.uUnder, S.under);
+				gl.uniform1f(pr.u.uEdge, S.edge);
+				gl.uniform1f(pr.u.uMono, S.mono ? 1 : 0);
+				gl.uniform1f(pr.u.uRamp, rampCount);
+				gl.uniform1f(pr.u.uGlyphs, glyphCount);
+				gl.uniform3fv(pr.u.uTint, pal.tint);
+				gl.bindVertexArray(vaoS);
+				gl.drawArrays(gl.TRIANGLES, 0, 3);
+				gl.bindVertexArray(null);
+
+				if (q) {
+					gl.endQuery(timerExt.TIME_ELAPSED_EXT);
+					pendingQ = q;
+				} else if (pendingQ && gl.getQueryParameter(pendingQ, gl.QUERY_RESULT_AVAILABLE)) {
+					if (!gl.getParameter(timerExt.GPU_DISJOINT_EXT)) gpuMs = gl.getQueryParameter(pendingQ, gl.QUERY_RESULT) / 1e6;
+					gl.deleteQuery(pendingQ);
+					pendingQ = null;
+				}
+			}
+
+			// Interfaccia
+			const body = document.body;
+			const fork = document.getElementById('fork');
+			const bar = document.querySelector('[data-variants]');
+			bar.innerHTML =
+				Object.keys(DESC).map((k) => `<button data-v="${k}">${LABEL[k]}</button>`).join('') +
+				'<span class="sep" data-only-city></span>' +
+				Object.keys(CAMS).map((k) => `<button data-cam="${k}" data-only-city>${CAMS[k]}</button>`).join('');
+			document.querySelector('[data-palettes]').innerHTML = Object.keys(PALETTES)
+				.map((k) => `<button data-pal="${k}">${k}</button>`)
+				.join('');
+
+			function sync() {
+				body.dataset.v = S.v;
+				body.dataset.win = S.win ? 'on' : 'off';
+				document.documentElement.style.setProperty('--blur', S.blur + 'px');
+				for (const b of bar.querySelectorAll('[data-v]')) b.setAttribute('aria-pressed', String(b.dataset.v === S.v));
+				for (const b of bar.querySelectorAll('[data-cam]')) b.setAttribute('aria-pressed', String(b.dataset.cam === S.cam));
+				for (const b of document.querySelectorAll('[data-pal]')) b.setAttribute('aria-pressed', String(b.dataset.pal === S.palette));
+				document.querySelector('[data-mono]').setAttribute('aria-pressed', String(S.mono));
+				document.querySelector('[data-mono]').textContent = S.mono ? 'glifi in tinta unica' : 'glifi a colori';
+				document.querySelector('[data-winbtn]').setAttribute('aria-pressed', String(S.win));
+				document.querySelector('[data-pause]').setAttribute('aria-pressed', String(paused));
+				document.querySelector('[data-desc]').textContent = DESC[S.v];
+				for (const lab of document.querySelectorAll('[data-for]')) lab.hidden = !lab.dataset.for.includes(S.v);
+				for (const inp of document.querySelectorAll('[data-k]')) {
+					inp.value = S[inp.dataset.k];
+					inp.nextElementSibling.textContent = S[inp.dataset.k];
+				}
+				document.querySelector('[data-vals]').textContent =
+					`${S.v}${S.cam} ${S.palette} ${S.mono ? 'mono' : 'colori'} cella ${S.font} foschia ${S.fog} esposizione ${S.expo} sotto ${S.under} contorni ${S.edge} velocità ${S.speed} vetro ${S.blur} alone ${S.bloom} pixel ${S.px} livelli ${S.levels} grana ${S.grain} fusione ${S.fuse} aria ${S.air} pioggia ${S.rain}`;
+				history.replaceState(null, '', '#' + S.v + S.cam);
+				if (S.v === 'x' && !fork.src) fork.src = 'concept-x-citta.html#c';
+				save();
+			}
+			fork.addEventListener('load', () => {
+				try {
+					fork.contentDocument.body.dataset.chrome = 'off';
+				} catch {}
+			});
+
+			bar.addEventListener('click', (e) => {
+				const v = e.target.closest('[data-v]');
+				if (v) S.v = v.dataset.v;
+				const c = e.target.closest('[data-cam]');
+				if (c) S.cam = c.dataset.cam;
+				sync();
+			});
+			document.querySelector('.tweaks').addEventListener('click', (e) => {
+				const p = e.target.closest('[data-pal]');
+				if (p) S.palette = p.dataset.pal;
+				if (e.target.closest('[data-mono]')) S.mono = !S.mono;
+				if (e.target.closest('[data-winbtn]')) S.win = !S.win;
+				if (e.target.closest('[data-pause]')) paused = !paused;
+				sync();
+			});
+			for (const inp of document.querySelectorAll('[data-k]'))
+				inp.addEventListener('input', () => {
+					S[inp.dataset.k] = Number(inp.value);
+					sync();
+				});
+			addEventListener('keydown', (e) => {
+				if (e.metaKey || e.ctrlKey || e.altKey || e.target.closest?.('input, textarea, select')) return;
+				const k = e.key.toLowerCase();
+				if (DESC[k]) S.v = k;
+				else if (CAMS[k]) S.cam = k;
+				else if (k === 'k') {
+					const ks = Object.keys(PALETTES);
+					S.palette = ks[(ks.indexOf(S.palette) + 1) % ks.length];
+				} else if (k === 'm') S.mono = !S.mono;
+				else if (k === 'w') S.win = !S.win;
+				else if (k === 'p') body.dataset.chrome = body.dataset.chrome === 'off' ? 'on' : 'off';
+				else if (k === ' ') {
+					paused = !paused;
+					e.preventDefault();
+				} else return;
+				sync();
+			});
+
+			setInterval(() => {
+				const el = document.querySelector('[data-perf]');
+				el.textContent =
+					`${cols}x${rows} celle · ${Math.round(1000 / frameMs)} fps (${frameMs.toFixed(1)} ms fra frame)` +
+					(gpuMs != null ? ` · GPU ${gpuMs.toFixed(2)} ms` : '') +
+					(floatOK ? '' : ' · distanza a 8 bit');
+			}, 500);
+
+			if (gl) {
+				setup();
+				sync();
+				document.fonts.load("16px 'Departure Mono'").finally(() => {
+					atlasFont = 0;
+					requestAnimationFrame(frame);
+				});
+			}
+		</script>
+	</body>
+</html>

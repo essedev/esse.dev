@@ -1,0 +1,798 @@
+<!doctype html>
+<html lang="it" data-pal="1">
+	<head>
+		<meta charset="utf-8" />
+		<meta name="viewport" content="width=device-width, initial-scale=1" />
+		<title>Concept Y - Riquadri</title>
+		<!--
+			Concept Y: dove il riquadro col titolo sul bordo (la variante B di concept W) diventa uno
+			standard del sito, e dove no.
+			Tasti: p c a g per la pagina, 1 2 3 per lo stato, n palette neutra di concept W (on/off),
+			t tema, h nasconde la barra.
+
+			Il riquadro: un bordo sottile (--rule), il raggio dei pannelli, il nome sul bordo in mono
+			minuscolo e grigio, al posto dell'etichetta maiuscola. Nome sul bordo e contenuto non si
+			ripetono mai (giro 2 di concept W).
+
+			Stati (cifre), uguali per ogni pagina:
+			1  oggi: la pagina com'è, dal codice (index.astro, [slug].astro, AgentChat.svelte).
+			2  dove servono: la proposta. Un riquadro raggruppa poche informazioni brevi che si
+			   leggono insieme e non sono il contenuto principale: metadati, link, un comando, una
+			   nota, i contatti, quello che l'agente sa fare. Restano aperti il titolo della pagina,
+			   la prosa e le liste in cui si naviga.
+			3  ovunque: lo stesso riquadro anche su prosa, timeline e liste, per vedere dove smette di
+			   aiutare. Non è una proposta, è il limite.
+
+			Pagine (lettere):
+			P  progetto (Relay). Oggi la riga sotto il titolo (in corso · 2026 · in evidenza) ripete
+			   stato e anno della colonna, e "github" nella barra ripete "codice": in 2 la riga sparisce
+			   ("in evidenza" va nel riquadro progetto) e "github" resta solo nel riquadro codice. La
+			   colonna diventa tre riquadri: progetto, codice, stack (tag e tecnologie). "Il perché"
+			   passa da blocco pieno a riquadro, il comando d'installazione prende il nome "installa".
+			C  chi sono. La colonna "Scrivimi" (con la foto, scelta di concept U) diventa il riquadro
+			   "scrivimi"; percorso e certificazione restano aperti.
+			A  adesso. "Questo mese" passa da blocco pieno a riquadro col giorno sul bordo. Le liste
+			   in movimento e in pausa restano aperte (ci si naviga), e il loro conteggio passa
+			   nell'etichetta: la riga "6 in movimento · 2 in pausa" ripeteva le due liste.
+			G  agente, a conversazione vuota. "Cosa sa fare" diventa un riquadro con la nota sui
+			   crediti in fondo; "Prova a chiedere" resta aperto (sono bottoni).
+
+			Mappatura sul codice di oggi (fattibilità, non piano): un componente Box.astro (e il suo
+			gemello Svelte per AgentChat) con `title` e uno slot, fatto con <fieldset>/<legend>, che
+			tagliano il bordo senza un fondo (sul vetro un fondo pieno si vedrebbe). Un solo token
+			nuovo, --color-rule, nei due temi. Sostituisce i blocchi `bg-surface/60` di "Il perché" e
+			di "Questo mese" e la <dl> della colonna del progetto. Il conteggio nelle etichette di
+			Adesso c'è già nei dati (board.moving, board.paused).
+			Dati: testi veri da it.md di relay, about, contact, now (dicembre), site/it.json; le righe
+			di Adesso sono i campi `now` dei progetti (quella di webshard è presa dalla nota del mese).
+			Inventati: le barre di attività e le date dell'ultima modifica (nel sito arrivano da
+			GitHub alla build), i 200 crediti al giorno della nota dell'agente. I gettoni dell'agente
+			sono approssimati, non sono StepToken.
+			Verificato solo desktop, in entrambi i temi.
+
+			Giro 2: "dove servono" (2) piace. Ora si tara lo stile del riquadro: pannello in basso a
+			sinistra (sopra la lista), con sei preset e "regola tu"; tasto s per scorrere i preset. I
+			preset, e la scommessa di ognuno:
+			- filo: quello del giro 1, linea al 9%, raggio dei pannelli, titolo grigio.
+			- tenue: linea al 5% e un velo di fondo al 2%: separa con la superficie più che col bordo.
+			- marcato: linea al 18%, raggio 8, titolo in inchiostro: la struttura si vede da lontano.
+			- tratteggio: linea tratteggiata, raggio 4: più terminale, più "bozza tecnica".
+			- angoli: solo i quattro angoli, come le tacche di un mirino, raggio 0 e titolo maiuscolo
+			  come le etichette: la struttura suggerita, quasi senza linea.
+			- scheda: raggio 0, un velo all'1%, il titolo in una pillola: tecnico, da modulo.
+			Le alpha valgono per lo scuro; nel chiaro sono moltiplicate per 1,45 (--bx-k), come oggi
+			--color-line regge di più sul vetro chiaro. I filetti interni (fra righe di un riquadro)
+			seguono la linea al 75%.
+		-->
+		<style>
+			@font-face { font-family: 'Geist'; font-weight: 400; src: url(https://cdn.jsdelivr.net/fontsource/fonts/geist@latest/latin-400-normal.woff2) format('woff2'); }
+			@font-face { font-family: 'Geist'; font-weight: 500; src: url(https://cdn.jsdelivr.net/fontsource/fonts/geist@latest/latin-500-normal.woff2) format('woff2'); }
+			@font-face { font-family: 'Geist Mono'; font-weight: 400; src: url(https://cdn.jsdelivr.net/fontsource/fonts/geist-mono@latest/latin-400-normal.woff2) format('woff2'); }
+			@font-face { font-family: 'Departure Mono'; src: url(https://cdn.jsdelivr.net/gh/rektdeckard/departure-mono@main/public/assets/DepartureMono-Regular.woff2) format('woff2'); }
+
+			/* Scuro: i token di @theme (global.css). */
+			:root {
+				--desk: #0a0912;
+				--wall-a: rgb(181 156 255 / 0.24);
+				--wall-b: rgb(110 80 255 / 0.2);
+				--light: rgb(181 156 255 / 0.32);
+				--grid: rgb(255 255 255 / 0.03);
+				--frame: rgb(8 8 11 / 0.2);
+				--glass: rgb(14 14 18 / 0.48);
+				--edge: rgb(255 255 255 / 0.12);
+				--rim-end: rgb(181 156 255 / 0.11);
+				--shadow: 0 12px 32px rgb(0 0 0 / 0.35);
+				--surface: rgb(255 255 255 / 0.05);
+				--surface-60: rgb(255 255 255 / 0.03);
+				--hover: rgb(255 255 255 / 0.08);
+				--rule: rgb(255 255 255 / 0.09);
+				/* The box (giro 2): presets and the panel write these. */
+				--veil: 255 255 255;
+				--bx-k: 1;
+				--bx-a: 0.09;
+				--bx-r: 10px;
+				--bx-fill: 0;
+				--bx-pad: 20px;
+				--bx-line: rgb(var(--veil) / calc(var(--bx-a) * var(--bx-k)));
+				--bx-inner: rgb(var(--veil) / calc(var(--bx-a) * var(--bx-k) * 0.75));
+				--bx-corner: rgb(var(--veil) / calc(var(--bx-a) * var(--bx-k) * 2.2));
+				--line: #23232b;
+				--fg: #efedf5;
+				--text: #cbc9d4;
+				--muted: #9c9aa8;
+				--subtle: #908e9b;
+				--accent: #b59cff;
+				--live: #7dff9b;
+				--glow: 3.5px;
+				--scan: rgb(255 255 255 / 0.018);
+				--vignette: rgb(0 0 0 / 0.14);
+				--radius-control: 6px;
+				--radius-panel: 10px;
+				--radius-card: 11px;
+				--sans: 'Geist', ui-sans-serif, system-ui, sans-serif;
+				--mono: 'Departure Mono', ui-monospace, monospace;
+				--code: 'Geist Mono', ui-monospace, monospace;
+				--pad: clamp(1.25rem, 3.5vw, 3rem);
+				--tint: var(--accent);
+				--ident: var(--accent);
+				color-scheme: dark;
+			}
+			:root[data-theme='light'] {
+				--desk: #aeb6da;
+				--wall-a: rgb(79 85 224 / 0.3);
+				--wall-b: rgb(138 149 255 / 0.25);
+				--light: rgb(79 85 224 / 0.4);
+				--grid: rgb(25 35 90 / 0.04);
+				--frame: rgb(226 230 244 / 0.3);
+				--glass: rgb(229 232 242 / 0.62);
+				--edge: rgb(255 255 255 / 0.55);
+				--rim-end: rgb(95 64 214 / 0.26);
+				--shadow: 0 1px 2px rgb(25 35 90 / 0.08), 0 14px 36px rgb(25 35 90 / 0.16);
+				--surface: rgb(25 35 90 / 0.07);
+				--surface-60: rgb(25 35 90 / 0.042);
+				--hover: rgb(25 35 90 / 0.1);
+				--rule: rgb(25 35 90 / 0.13);
+				--veil: 25 35 90;
+				--bx-k: 1.45;
+				--line: #c8cde2;
+				--fg: #13151f;
+				--text: #2c3040;
+				--muted: #4a5064;
+				--subtle: #525870;
+				--accent: #5f40d6;
+				--live: #179a4c;
+				--glow: 2px;
+				--scan: rgb(25 35 90 / 0.03);
+				--vignette: rgb(25 34 90 / 0.07);
+				color-scheme: light;
+			}
+			/* La palette neutra di concept W (tasto n). */
+			:root[data-pal='2'] {
+				--desk: #0b0c0e;
+				--wall-a: rgb(150 160 185 / 0.12);
+				--wall-b: rgb(95 105 130 / 0.12);
+				--light: rgb(205 212 230 / 0.16);
+				--rim-end: rgb(255 255 255 / 0.05);
+				--tint: #c9cdd8;
+				--ident: var(--fg);
+			}
+			:root[data-pal='2'][data-theme='light'] {
+				--desk: #b8bcc7;
+				--wall-a: rgb(90 100 130 / 0.2);
+				--wall-b: rgb(130 140 165 / 0.18);
+				--light: rgb(255 255 255 / 0.4);
+				--rim-end: rgb(255 255 255 / 0.3);
+				--tint: #4a5064;
+			}
+
+			* { box-sizing: border-box; }
+			html, body { height: 100%; margin: 0; }
+			body {
+				font-family: var(--sans);
+				font-weight: 380;
+				color: var(--fg);
+				background:
+					repeating-linear-gradient(to right, var(--grid) 0 1px, transparent 1px 48px),
+					repeating-linear-gradient(to bottom, var(--grid) 0 1px, transparent 1px 48px),
+					radial-gradient(22% 26% at 14% 6%, var(--light), transparent 70%),
+					linear-gradient(135deg, var(--wall-a) 0%, var(--wall-b) 50%, transparent 100%),
+					var(--desk);
+				-webkit-font-smoothing: antialiased;
+				display: flex;
+				flex-direction: column;
+			}
+			body::after { content: ''; position: fixed; inset: 0; pointer-events: none; z-index: 10; background: repeating-linear-gradient(to bottom, var(--scan) 0 1px, transparent 1px 3px), radial-gradient(ellipse at center, transparent 50%, var(--vignette)); }
+			a { color: inherit; text-decoration: none; }
+			p, h1, h2, h3, ol, ul, dl, dd, figure, fieldset { margin: 0; }
+			ol, ul { list-style: none; padding: 0; }
+			img { display: block; }
+			svg.i { width: 16px; height: 16px; flex: none; }
+			[hidden] { display: none !important; }
+			button { font: inherit; color: inherit; cursor: pointer; }
+
+			/* Il selettore, fuori dalla finestra. Non fa parte del design. */
+			.switch { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; padding: 10px 14px; font-family: var(--mono); font-size: 12px; color: var(--muted); }
+			.switch button { border: 0; padding: 6px 10px; border-radius: 6px; background: var(--surface); color: var(--text); }
+			.switch button[aria-pressed='true'] { background: var(--fg); color: var(--desk); }
+			.switch .sep { width: 1px; height: 18px; background: var(--line); margin: 0 4px; }
+			.switch .end { margin-left: auto; display: flex; gap: 6px; }
+			.switch p { margin: 0 0 0 10px; flex: 1 1 260px; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+			body[data-chrome='off'] .switch, body[data-chrome='off'] .tweaks { display: none; }
+			/* Tuning panel, over the list so it never covers the boxes. Not part of the design. */
+			.tweaks { position: fixed; left: 20px; bottom: 20px; z-index: 100; width: 300px; padding: 12px; border-radius: 10px; background: #0d0d10; color: #ccc; font: 11px/1.4 var(--mono); box-shadow: 0 12px 32px rgb(0 0 0 / 0.5); display: flex; flex-direction: column; gap: 10px; }
+			.tweaks .grp { display: flex; flex-wrap: wrap; gap: 4px; align-items: center; }
+			.tweaks .grp > span { width: 100%; color: #888; }
+			.tweaks button { border: 0; padding: 4px 7px; border-radius: 5px; background: #222; color: #ddd; font: inherit; }
+			.tweaks button[aria-pressed='true'] { background: #eee; color: #111; }
+			.tweaks label { display: grid; grid-template-columns: 1fr auto; gap: 2px 8px; }
+			.tweaks input { grid-column: 1 / -1; width: 100%; }
+			.tweaks output { color: #fff; }
+			.tweaks p { margin: 0; color: #fff; user-select: all; word-break: break-word; }
+
+			/* Il guscio. */
+			.window { flex: 1; min-height: 0; margin: 0 12px 12px; padding: 8px; display: grid; grid-template-columns: clamp(17rem, 22vw, 22rem) minmax(0, 1fr); gap: 8px; border-radius: 18px; background: var(--frame); box-shadow: inset 0 1px 0 var(--edge), var(--shadow); }
+			body[data-chrome='off'] .window { margin-top: 12px; }
+			.card { border-radius: var(--radius-card); overflow: hidden; position: relative; background: var(--glass); -webkit-backdrop-filter: blur(32px) saturate(110%); backdrop-filter: blur(32px) saturate(110%); box-shadow: inset 0 1px 0 var(--edge), var(--shadow); }
+			.card::before { content: ''; position: absolute; inset: 0; z-index: 1; border-radius: inherit; padding: 1px; pointer-events: none; background: linear-gradient(140deg, var(--edge), transparent 40%, transparent 70%, var(--rim-end)); -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0); -webkit-mask-composite: xor; mask-composite: exclude; }
+			.side { padding: 14px; display: flex; flex-direction: column; gap: 2px; overflow: auto; }
+			.pane { display: flex; flex-direction: column; min-height: 0; }
+			.logo { font-family: var(--mono); font-size: 13px; padding: 4px 8px 14px; text-shadow: 0 0 var(--glow) color-mix(in srgb, var(--tint) 55%, transparent); }
+			.caret { display: inline-block; width: 0.5em; height: 1.05em; vertical-align: -0.15em; margin-left: 0.15em; background: var(--ident); box-shadow: 0 0 4px var(--ident); animation: blink 1.1s steps(1) infinite; }
+			@keyframes blink { 50% { opacity: 0; } }
+			.search { display: flex; justify-content: space-between; font-family: var(--mono); font-size: 12px; color: var(--subtle); background: var(--surface); border-radius: var(--radius-control); padding: 9px 10px; margin-bottom: 14px; }
+			.kbd { display: inline-flex; align-items: center; justify-content: center; min-width: 1.4rem; height: 1.4rem; padding: 0 0.35rem; border-radius: 4px; background: var(--surface); color: var(--muted); font-family: var(--mono); font-size: 0.7rem; line-height: 1; }
+			.row { display: flex; align-items: center; gap: 12px; padding: 7px 8px; border-radius: var(--radius-control); font-size: 14.5px; color: var(--fg); }
+			.row.on { background: var(--surface); }
+			.row .meta { margin-left: auto; font-family: var(--mono); font-size: 11px; color: var(--subtle); }
+			.row .n { font-family: var(--mono); font-size: 11px; color: var(--subtle); }
+			.row svg.i { width: 14px; height: 14px; color: var(--subtle); }
+			.row svg.live { color: var(--live); }
+			.row svg.bot { color: var(--ident); }
+			.row.more { color: var(--muted); font-family: var(--mono); font-size: 12px; }
+			.side .group { font-family: var(--mono); font-size: 11px; letter-spacing: 0.1em; text-transform: uppercase; color: var(--subtle); padding: 18px 8px 6px; display: flex; justify-content: space-between; }
+			.side img { width: 20px; height: 20px; border-radius: 5px; }
+			.bar { height: 48px; flex: none; display: flex; align-items: center; padding: 0 var(--pad); font-family: var(--mono); font-size: 13px; color: var(--subtle); gap: 8px; }
+			.bar b { font-weight: 400; color: var(--fg); }
+			.bar .end { margin-left: auto; display: flex; align-items: center; gap: 18px; }
+			.bar .end span { display: inline-flex; align-items: center; gap: 6px; }
+			.bar .end svg { width: 13px; height: 13px; }
+			.scroll { flex: 1; min-height: 0; overflow: auto; overscroll-behavior: none; display: flex; flex-direction: column; }
+			.page { flex: 1; display: flex; flex-direction: column; padding: clamp(1.5rem, 3vw, 3.5rem) var(--pad) clamp(2rem, 4vw, 4rem); }
+
+			/* Pezzi comuni. */
+			.label { font-family: var(--mono); font-size: 0.7rem; letter-spacing: 0.1em; text-transform: uppercase; color: var(--subtle); font-weight: 400; text-shadow: 0 0 var(--glow) color-mix(in srgb, var(--tint) 55%, transparent), 0 0 calc(var(--glow) / 4) color-mix(in srgb, var(--tint) 35%, transparent); }
+			.led { display: inline-block; flex: none; width: 7px; height: 7px; border-radius: 999px; background: var(--live); box-shadow: 0 0 5px color-mix(in srgb, var(--live) 75%, transparent); animation: breathe 2.8s cubic-bezier(0.16, 1, 0.3, 1) infinite; }
+			.led.off { background: var(--subtle); box-shadow: none; animation: none; }
+			@keyframes breathe { 50% { opacity: 0.45; } }
+			.h1 { font-size: clamp(2rem, 1.2rem + 2.6vw, 3.5rem); line-height: 1.05; font-weight: 500; letter-spacing: -0.025em; }
+			.desc { color: var(--muted); font-size: clamp(1rem, 0.92rem + 0.28vw, 1.1875rem); text-wrap: pretty; margin-top: 16px; }
+			.lead { color: var(--fg); font-size: clamp(1.125rem, 0.98rem + 0.45vw, 1.4375rem); line-height: 1.55; text-wrap: pretty; }
+			.prose { display: flex; flex-direction: column; gap: 1.1em; font-size: clamp(1rem, 0.92rem + 0.28vw, 1.1875rem); line-height: 1.75; color: var(--text); text-wrap: pretty; }
+			.prose h3 { font-size: 1.5rem; font-weight: 500; letter-spacing: -0.015em; color: var(--fg); margin-top: 0.6em; }
+			.prose ul { display: flex; flex-direction: column; gap: 0.5em; padding-left: 1.2em; list-style: disc; }
+			.prose li::marker { color: var(--accent); }
+			.prose a { color: var(--fg); text-decoration: underline; text-decoration-color: var(--subtle); text-underline-offset: 4px; }
+			.chips { display: flex; flex-wrap: wrap; gap: 6px; }
+			.chip { font-family: var(--mono); font-size: 0.75rem; color: var(--text); background: var(--surface); border-radius: var(--radius-control); padding: 4px 9px; }
+			.ext { display: inline-flex; align-items: center; gap: 6px; font-family: var(--mono); font-size: 0.875rem; color: var(--text); }
+			.ext svg { width: 13px; height: 13px; color: var(--subtle); }
+			.ext:hover { color: var(--accent); }
+
+			/* Il riquadro. Senza stato è un gruppo aperto con l'etichetta maiuscola; "boxed" lo
+			   chiude nel bordo col nome sopra; "fill" è il blocco pieno di oggi. */
+			.bx { border: 0; padding: 0; min-width: 0; display: flex; flex-direction: column; gap: 12px; }
+			.bx > legend { padding: 0; float: left; width: 100%; }
+			.bx > legend + * { clear: both; }
+			.bx > legend .t { font-family: var(--mono); font-size: 0.7rem; letter-spacing: 0.1em; text-transform: uppercase; color: var(--subtle); text-shadow: 0 0 var(--glow) color-mix(in srgb, var(--tint) 55%, transparent); }
+			.bx > legend .k { font-family: var(--mono); font-size: 0.8125rem; color: var(--fg); margin-left: 12px; }
+			.bx.fill { background: var(--surface-60); border-radius: var(--radius-panel); padding: 16px 20px 18px; }
+			/* The box's style is a handful of variables, set by the presets and the tuning panel.
+			   Alphas are on the veil channel and scaled by --bx-k, so the light theme gets the
+			   stronger line it needs on paler glass. */
+			.bx.boxed { position: relative; border: 1px solid var(--bx-line); border-radius: var(--bx-r); background: rgb(var(--veil) / calc(var(--bx-fill) * var(--bx-k))); padding: calc(var(--bx-pad) / 2) var(--bx-pad) var(--bx-pad); }
+			:root[data-bxline='dashed'] .bx.boxed { border-style: dashed; }
+			:root[data-bxline='corners'] .bx.boxed { border-color: transparent; }
+			:root[data-bxline='corners'] .bx.boxed::before {
+				--c: linear-gradient(var(--bx-corner), var(--bx-corner));
+				content: ''; position: absolute; inset: -1px; pointer-events: none;
+				background: var(--c) left top / 12px 1px, var(--c) left top / 1px 12px, var(--c) right top / 12px 1px, var(--c) right top / 1px 12px, var(--c) left bottom / 12px 1px, var(--c) left bottom / 1px 12px, var(--c) right bottom / 12px 1px, var(--c) right bottom / 1px 12px;
+				background-repeat: no-repeat;
+			}
+			.bx.boxed > legend { float: none; width: auto; padding: 0 8px; margin-left: -8px; }
+			.bx.boxed > legend .t { font-size: 0.8125rem; letter-spacing: 0; text-transform: none; text-shadow: none; }
+			.bx.boxed > legend .k { color: var(--subtle); margin-left: 0; }
+			.bx.boxed > legend .k::before { content: '· '; margin-left: 6px; }
+			:root[data-bxlg='ink'] .bx.boxed > legend .t { color: var(--fg); }
+			:root[data-bxlg='label'] .bx.boxed > legend .t { font-size: 0.7rem; letter-spacing: 0.1em; text-transform: uppercase; text-shadow: 0 0 var(--glow) color-mix(in srgb, var(--tint) 55%, transparent); }
+			:root[data-bxlg='pill'] .bx.boxed > legend { padding: 0 6px; margin-left: -6px; }
+			:root[data-bxlg='pill'] .bx.boxed > legend .t { display: inline-block; font-size: 0.75rem; color: var(--text); background: var(--surface); border-radius: var(--radius-control); padding: 2px 8px; }
+			.bx .sub { font-family: var(--mono); font-size: 0.7rem; color: var(--subtle); }
+			/* Inside a box the rows are split by rules, not by gaps. */
+			.kv { display: flex; flex-direction: column; gap: 14px; }
+			.kv div { display: flex; flex-direction: column; gap: 5px; }
+			.bx.boxed .kv { gap: 0; }
+			.bx.boxed .kv div { flex-direction: row; justify-content: space-between; align-items: baseline; gap: 16px; padding: 9px 0; }
+			.bx.boxed .kv div + div { border-top: 1px solid var(--bx-inner); }
+			.bx.boxed .kv div:first-child { padding-top: 2px; }
+			.bx.boxed .kv div:last-child { padding-bottom: 0; }
+			.bx.boxed .kv dt { font-family: var(--mono); font-size: 0.75rem; color: var(--subtle); text-transform: none; letter-spacing: 0; text-shadow: none; }
+			.kv dd { color: var(--text); font-size: 0.9375rem; display: flex; align-items: center; gap: 8px; }
+			.kv dd.m { font-family: var(--mono); font-size: 0.875rem; }
+
+			/* P, progetto. */
+			.cover { position: relative; aspect-ratio: 21 / 9; border-radius: var(--radius-card); overflow: hidden; }
+			.cover img { width: 100%; height: 100%; object-fit: cover; object-position: top; }
+			.detail { margin-top: 32px; display: grid; grid-template-columns: minmax(0, 1fr) minmax(15rem, 19rem); gap: 40px clamp(2rem, 5vw, 6rem); }
+			.p-logo { width: 72px; height: 72px; border-radius: 16px; margin-top: -84px; position: relative; filter: drop-shadow(0 8px 18px rgb(0 0 0 / 0.55)); }
+			.p-head { display: flex; flex-direction: column; gap: 20px; }
+			.metaline { display: flex; align-items: center; gap: 10px; font-family: var(--mono); font-size: 0.8125rem; color: var(--muted); }
+			.metaline span { color: var(--subtle); }
+			.p-main { display: flex; flex-direction: column; gap: 32px; min-width: 0; }
+			.cmd { display: flex; align-items: center; gap: 12px; font-family: var(--code); font-size: 0.875rem; color: var(--fg); }
+			.cmd .dollar { color: var(--accent); }
+			.cmd svg { width: 14px; height: 14px; color: var(--subtle); }
+			.bx:not(.boxed) > .cmd { background: var(--surface); border-radius: var(--radius-control); padding: 11px 14px; }
+			.why { color: var(--text); text-wrap: pretty; line-height: 1.6; }
+			.aside { display: flex; flex-direction: column; gap: 28px; align-self: start; position: sticky; top: 0; padding-top: 8px; }
+			body[data-s='2'] .aside, body[data-s='3'] .aside { gap: 14px; }
+			.aside .bx.boxed { gap: 10px; }
+			.stack-split { display: flex; flex-direction: column; gap: 12px; }
+			.bx.boxed .stack-split .sub { display: block; margin-bottom: 6px; }
+			.bx:not(.boxed) .stack-split { gap: 28px; }
+			.bx:not(.boxed) .stack-split .sub { font-size: 0.7rem; letter-spacing: 0.1em; text-transform: uppercase; display: block; margin-bottom: 10px; text-shadow: 0 0 var(--glow) color-mix(in srgb, var(--tint) 55%, transparent); }
+			.bx:not(.boxed) .stack-split .first { display: none; }
+
+			/* C, chi sono. */
+			.about { margin-top: clamp(2rem, 4vw, 3.5rem); display: grid; grid-template-columns: minmax(0, 1fr) minmax(16rem, 21rem); gap: 48px clamp(2rem, 5vw, 6rem); }
+			.about-main { display: flex; flex-direction: column; gap: 40px; min-width: 0; }
+			.tl { display: flex; flex-direction: column; gap: 18px; }
+			.tl li { display: grid; grid-template-columns: 4rem minmax(0, 1fr); gap: 4px 16px; }
+			.tl .when { font-family: var(--mono); font-size: 0.8125rem; color: var(--subtle); padding-top: 3px; }
+			.tl .what { color: var(--fg); font-weight: 500; }
+			.tl .note { grid-column: 2; color: var(--muted); font-size: 0.9375rem; line-height: 1.5; text-wrap: pretty; }
+			.cert { display: inline-flex; align-items: center; gap: 10px; font-size: 0.9375rem; color: var(--text); background: var(--surface-60); border-radius: var(--radius-control); padding: 8px 12px; align-self: flex-start; }
+			.cert svg { width: 16px; height: 16px; color: var(--ident); }
+			.bx.boxed > .cert { background: none; padding: 0; }
+			.photo { width: 100%; aspect-ratio: 4 / 5; border-radius: var(--radius-panel); overflow: hidden; box-shadow: inset 0 0 0 1px var(--edge); }
+			.photo img { width: 100%; height: 100%; object-fit: cover; }
+			.bx.boxed .photo { border-radius: max(calc(var(--bx-r) - 6px), 0px); }
+			.contact-links { display: flex; flex-direction: column; gap: 10px; }
+			.write { color: var(--text); text-wrap: pretty; line-height: 1.6; font-size: 0.9375rem; }
+			.copy { display: inline-flex; align-items: center; gap: 12px; padding: 6px 10px 6px 12px; border: 0; border-radius: var(--radius-control); background: var(--surface); font-family: var(--mono); font-size: 0.8125rem; color: var(--fg); align-self: flex-start; }
+			.copy svg { width: 14px; height: 14px; color: var(--subtle); }
+
+			/* A, adesso. */
+			.now { margin-top: clamp(2rem, 4vw, 3.5rem); display: flex; flex-direction: column; gap: clamp(2.5rem, 4vw, 3.5rem); }
+			.month-head { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; }
+			.written { display: inline-flex; align-items: center; gap: 8px; font-family: var(--mono); font-size: 0.8125rem; color: var(--fg); }
+			.written svg { width: 14px; height: 14px; color: var(--accent); }
+			.month { color: var(--fg); font-size: clamp(1.125rem, 1rem + 0.4vw, 1.375rem); line-height: 1.5; text-wrap: pretty; }
+			.month a { text-decoration: underline; text-decoration-color: var(--accent); text-decoration-thickness: 1.5px; text-underline-offset: 5px; }
+			.count { font-family: var(--mono); font-size: 0.8125rem; color: var(--muted); margin-bottom: -16px; }
+			.group-head { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 4px 24px; }
+			.group-head .note { font-family: var(--mono); font-size: 0.75rem; color: var(--subtle); }
+			.repos { margin: 0 -12px; display: flex; flex-direction: column; }
+			.bx.boxed .repos { margin: 0 -8px; }
+			.repo { display: grid; grid-template-columns: 1.25rem minmax(0, 1fr) auto 5.5rem; align-items: center; gap: 2px 16px; padding: 14px 12px; border-radius: var(--radius-panel); transition: background 0.15s; }
+			.bx.boxed .repo { padding: 12px 8px; }
+			.repo:hover { background: var(--surface-60); }
+			.repo img { width: 20px; height: 20px; border-radius: 5px; grid-row: span 2; align-self: start; margin-top: 2px; }
+			.repo .name { color: var(--fg); font-size: 1.0625rem; font-weight: 500; letter-spacing: -0.01em; }
+			.repo .line { grid-column: 2; color: var(--muted); font-size: 0.9375rem; line-height: 1.5; text-wrap: pretty; }
+			.repo .bars { grid-column: 3; grid-row: 1 / span 2; display: flex; align-items: flex-end; gap: 3px; height: 24px; }
+			.repo .bars i { width: 5px; border-radius: 1px; background: var(--accent); }
+			.repo time { grid-column: 4; grid-row: 1 / span 2; text-align: right; font-family: var(--mono); font-size: 0.75rem; color: var(--fg); }
+			.paused .repo .name { color: var(--text); }
+
+			/* G, agente. */
+			.agent { margin-top: clamp(2rem, 4vw, 3rem); flex: 1; display: flex; flex-direction: column; gap: 40px; }
+			.asks { display: flex; flex-wrap: wrap; gap: 8px; }
+			.asks button { border: 0; border-radius: var(--radius-control); background: var(--surface); color: var(--text); padding: 8px 12px; font-size: 0.9375rem; text-align: left; transition: background 0.15s; }
+			.asks button:hover { background: var(--hover); color: var(--fg); }
+			.abil { display: flex; flex-direction: column; }
+			.abil li { display: grid; grid-template-columns: 9.5rem minmax(0, 1fr) minmax(0, 17rem); align-items: center; gap: 2px 16px; padding: 8px 0; }
+			.abil li + li { border-top: 1px solid color-mix(in srgb, var(--line) 50%, transparent); }
+			.bx.boxed .abil li + li { border-top-color: var(--bx-inner); }
+			.abil .ti { color: var(--fg); font-size: 0.9375rem; font-weight: 500; }
+			.abil .no { color: var(--muted); font-size: 0.9375rem; }
+			.token { display: inline-flex; align-items: center; gap: 8px; font-family: var(--mono); font-size: 0.75rem; color: var(--muted); background: var(--surface-60); border-radius: var(--radius-control); padding: 5px 9px; }
+			.token b { font-weight: 400; color: var(--fg); }
+			.tools-note { font-size: 0.875rem; color: var(--subtle); text-wrap: pretty; }
+			.bx.boxed .tools-note { border-top: 1px solid var(--bx-inner); padding-top: 12px; }
+			.composer { margin-top: auto; display: flex; flex-direction: column; gap: 8px; }
+			.field { display: flex; align-items: center; gap: 12px; padding: 14px 14px 14px 16px; border-radius: var(--radius-card); background: var(--surface); }
+			.field span { flex: 1; color: var(--subtle); }
+			.field b { display: grid; place-items: center; width: 30px; height: 30px; border-radius: var(--radius-control); background: var(--accent); color: #140c2b; }
+			.field svg { width: 15px; height: 15px; }
+			.status { display: flex; justify-content: space-between; font-family: var(--mono); font-size: 0.7rem; color: var(--subtle); padding: 0 4px; }
+			.status span { display: inline-flex; align-items: center; gap: 8px; }
+
+			@media (width < 1180px) {
+				.detail, .about { grid-template-columns: 1fr; }
+				.aside { position: static; display: grid; grid-template-columns: repeat(auto-fit, minmax(15rem, 1fr)); }
+				.abil li { grid-template-columns: 9.5rem minmax(0, 1fr); }
+				.abil .tk { display: none; }
+			}
+			@media (width < 760px) {
+				.window { grid-template-columns: 1fr; }
+				.side { display: none; }
+				.repo { grid-template-columns: 1.25rem minmax(0, 1fr) auto; }
+				.repo .bars { display: none; }
+				.repo time { grid-column: 3; }
+				.abil li { grid-template-columns: 1fr; }
+			}
+		</style>
+	</head>
+	<body data-v="p2" data-s="2">
+		<svg width="0" height="0" style="position: absolute">
+			<symbol id="arrow" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14" /><path d="m12 5 7 7-7 7" /></symbol>
+			<symbol id="out" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M7 7h10v10" /><path d="M7 17 17 7" /></symbol>
+			<symbol id="copy" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect width="14" height="14" x="8" y="8" rx="2" ry="2" /><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2" /></symbol>
+			<symbol id="link" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71" /><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71" /></symbol>
+			<symbol id="house" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 21v-8a1 1 0 0 0-1-1h-4a1 1 0 0 0-1 1v8" /><path d="M3 10a2 2 0 0 1 .709-1.528l7-5.999a2 2 0 0 1 2.582 0l7 5.999A2 2 0 0 1 21 10v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z" /></symbol>
+			<symbol id="user" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2" /><circle cx="12" cy="7" r="4" /></symbol>
+			<symbol id="activity" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 12h-2.48a2 2 0 0 0-1.93 1.46l-2.35 8.36a.25.25 0 0 1-.48 0L9.24 2.18a.25.25 0 0 0-.48 0l-2.35 8.36A2 2 0 0 1 4.49 12H2" /></symbol>
+			<symbol id="bot" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 6V2H8" /><path d="m8 18-4 4V8a2 2 0 0 1 2-2h12a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2Z" /><path d="M2 12h2" /><path d="M9 11v2" /><path d="M15 11v2" /><path d="M20 12h2" /></symbol>
+			<symbol id="award" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m15.477 12.89 1.515 8.526a.5.5 0 0 1-.81.47l-3.58-2.687a1 1 0 0 0-1.197 0l-3.586 2.686a.5.5 0 0 1-.81-.469l1.514-8.526" /><circle cx="12" cy="8" r="6" /></symbol>
+			<symbol id="pen" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M13 21h8" /><path d="M21.174 6.812a1 1 0 0 0-3.986-3.987L3.842 16.174a2 2 0 0 0-.5.83l-1.321 4.352a.5.5 0 0 0 .623.622l4.353-1.32a2 2 0 0 0 .83-.497z" /></symbol>
+			<symbol id="up" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m5 12 7-7 7 7" /><path d="M12 19V5" /></symbol>
+		</svg>
+
+		<div class="switch">
+			<span data-pages></span>
+			<span class="sep"></span>
+			<span data-states></span>
+			<p data-desc></p>
+			<span class="end"><button data-pal-toggle>n neutro</button><button data-theme-toggle>t tema</button></span>
+		</div>
+
+		<div class="window">
+			<aside class="card side">
+				<div class="logo">esse.dev<span class="caret"></span></div>
+				<div class="search">Cerca <span class="kbd">/</span></div>
+				<div class="row" data-nav=""><svg class="i"><use href="#house" /></svg>Benvenuto</div>
+				<div class="row" data-nav="c"><svg class="i"><use href="#user" /></svg>Chi sono</div>
+				<div class="row" data-nav="a"><svg class="i live"><use href="#activity" /></svg>Adesso<span class="meta">dic 2026</span></div>
+				<div class="row" data-nav="g"><svg class="i bot"><use href="#bot" /></svg>Agente</div>
+				<div class="group">Progetti <span>29</span></div>
+				<div class="row" data-nav="p"><img data-logo="relay" alt="" />Relay<span class="meta">2026</span></div>
+				<div class="row"><img data-logo="darwin-chess" alt="" />darwin-chess<span class="meta">2026</span></div>
+				<div class="row"><img data-logo="nexus" alt="" />Nexus<span class="meta">2026</span></div>
+				<div class="row"><img data-logo="motio" alt="" />Motio<span class="meta">2026</span></div>
+				<div class="row"><img data-logo="varco" alt="" />Varco<span class="meta">2026</span></div>
+				<div class="row"><img data-logo="floppy" alt="" />Floppy<span class="meta">2026</span></div>
+				<div class="row more"><svg class="i"><use href="#arrow" /></svg>tutti i 29</div>
+				<div class="group">Metodo <span>4</span></div>
+				<div class="row"><span class="n">01</span>Architettura prima del codice</div>
+				<div class="row"><span class="n">02</span>Il contesto è il lavoro</div>
+				<div class="row"><span class="n">03</span>Misurare invece di fidarsi</div>
+				<div class="row"><span class="n">04</span>Il mio setup</div>
+			</aside>
+
+			<main class="card pane">
+				<div class="bar">
+					<span data-crumb></span>
+					<span class="end">
+						<span data-page="p"><svg><use href="#link" /></svg>link</span>
+						<span data-page="p" data-s="1"><svg><use href="#out" /></svg>github</span>
+						<span>en <b>it</b></span>
+					</span>
+				</div>
+				<div class="scroll">
+					<!-- P, progetto: Relay. -->
+					<div class="page" data-page="p">
+						<div class="cover"><img src="../../src/content/projects/relay/cover.webp" alt="" /></div>
+						<div class="detail">
+							<article class="p-main">
+								<header class="p-head">
+									<img class="p-logo" data-logo="relay" alt="" />
+									<h1 class="h1">Relay</h1>
+									<p class="metaline" data-s="1"><span class="led"></span>in corso <span>· 2026 · in evidenza</span></p>
+								</header>
+								<p class="lead">Terminale nativo per macOS pensato per far girare tanti coding agent in parallelo, con lo stato di ogni agente letto dagli hook e non dall'output.</p>
+								<fieldset class="bx" data-box="2 3">
+									<legend data-s="2 3"><span class="t">installa</span></legend>
+									<div class="cmd"><span class="dollar">$</span>brew install --cask essedev/relay/relay-terminal<svg><use href="#copy" /></svg></div>
+								</fieldset>
+								<fieldset class="bx" data-fill="1" data-box="2 3">
+									<legend><span class="t">il perché</span></legend>
+									<p class="why">Lo stato di ogni agente arriva dagli hook di Claude Code e Codex, non dal parsing dell'output, quindi resta giusto anche sotto un muro di log. L'ho scritto in Swift senza averlo mai usato prima.</p>
+								</fieldset>
+								<fieldset class="bx" data-box="3">
+									<legend data-s="3"><span class="t">come nasce</span></legend>
+									<div class="prose">
+										<p>Lavoro con cinque o sei sessioni di Claude Code e Codex aperte insieme, su progetti diversi. In un terminale normale, per capire quale agente sta aspettando una risposta, devo passare tab per tab. Relay nasce per togliere quel giro.</p>
+										<h3>Come funziona</h3>
+										<ul>
+											<li>Lo stato di ogni agente (in esecuzione, in attesa di input, errore, finito) arriva dagli hook nativi di Claude Code e Codex, non dal parsing dell'output. Resta giusto anche sotto un muro di log di build.</li>
+											<li>Un modello di attenzione in tre passi: una sessione che ha bisogno di te si fa notare, una che hai già visto resta in sottofondo.</li>
+										</ul>
+									</div>
+								</fieldset>
+							</article>
+
+							<aside class="aside">
+								<fieldset class="bx" data-box="2 3">
+									<legend data-s="2 3"><span class="t">progetto</span></legend>
+									<dl class="kv">
+										<div><dt class="label">stato</dt><dd><span class="led"></span>In corso</dd></div>
+										<div><dt class="label">anno</dt><dd class="m">2026</dd></div>
+										<div data-s="2 3"><dt class="label">vetrina</dt><dd>in evidenza</dd></div>
+										<div><dt class="label">licenza</dt><dd class="m">MIT</dd></div>
+									</dl>
+								</fieldset>
+								<fieldset class="bx" data-box="2 3">
+									<legend data-s="2 3"><span class="t">codice</span></legend>
+									<dl class="kv">
+										<div><dt class="label">repo</dt><dd><a class="ext" href="#">github.com/essedev/relay<svg><use href="#out" /></svg></a></dd></div>
+										<div><dt class="label">release</dt><dd><a class="ext" href="#">/releases<svg><use href="#out" /></svg></a></dd></div>
+									</dl>
+								</fieldset>
+								<fieldset class="bx" data-box="2 3">
+									<legend data-s="2 3"><span class="t">stack</span></legend>
+									<div class="stack-split">
+										<div><span class="sub">tag</span><ul class="chips"><li class="chip">macOS</li><li class="chip">Agenti AI</li><li class="chip">Strumenti per sviluppatori</li><li class="chip">Swift</li></ul></div>
+										<div><span class="sub">tecnologie</span><ul class="chips"><li class="chip">AppKit</li><li class="chip">Claude Code</li><li class="chip">Homebrew</li></ul></div>
+									</div>
+								</fieldset>
+							</aside>
+						</div>
+					</div>
+
+					<!-- C, chi sono. -->
+					<div class="page" data-page="c">
+						<h1 class="h1">Chi sono</h1>
+						<p class="desc">Chi sono, da dove arrivo e come scrivermi.</p>
+						<div class="about">
+							<div class="about-main">
+								<p class="lead">Sono Lead AI Engineer in Yellow Tech, a Milano. Con il team costruiamo soluzioni AI per aziende italiane, dalla valutazione di fattibilità alla messa in produzione. Io mi occupo soprattutto di architettura, delle piattaforme interne che usiamo ogni giorno e del metodo con cui lavoriamo, cioè le convenzioni e la documentazione che lo rendono ripetibile.</p>
+								<fieldset class="bx" data-box="3">
+									<legend><span class="t">il percorso</span></legend>
+									<ol class="tl">
+										<li><span class="when">2021</span><span class="what">Intelligenza Artificiale a Pavia</span><span class="note">Un anno in uno dei primi corsi di laurea italiani in Intelligenza Artificiale, quando AI Engineer non era ancora un mestiere. Poi ho scelto il lavoro.</span></li>
+										<li><span class="when">poi</span><span class="what">Insegnare a programmare</span><span class="note">Ho insegnato a programmare ai ragazzi.</span></li>
+										<li><span class="when">poi</span><span class="what">Let's Code Italia, poi Ethicode</span><span class="note">Una startup nell'EdTech, di cui ho progettato e sviluppato tutta la piattaforma.</span></li>
+										<li><span class="when">2023</span><span class="what">Software house e freelance</span><span class="note">Progetti in una software house, con lavori da freelance in parallelo.</span></li>
+										<li><span class="when">oggi</span><span class="what">Lead AI Engineer in Yellow Tech</span><span class="note">Con il team: l'architettura delle soluzioni AI per i clienti, il metodo, le piattaforme interne.</span></li>
+									</ol>
+								</fieldset>
+								<fieldset class="bx" data-box="3">
+									<legend data-s="3"><span class="t">certificazione</span></legend>
+									<p class="cert"><svg><use href="#award" /></svg>Claude Certified Architect - Foundations, Anthropic</p>
+								</fieldset>
+								<div class="prose"><p>Il resto del tempo lo passo a costruire cose mie, che trovi tra i <a href="#">progetti</a>, e a capire cosa di nuovo nell'AI regge davvero in produzione. Come lavoro con gli agenti l'ho scritto nel <a href="#">metodo</a>.</p></div>
+							</div>
+							<fieldset class="bx" data-box="2 3">
+								<legend><span class="t">scrivimi</span></legend>
+								<figure class="photo"><img data-photo alt="Simone Salerno" /></figure>
+								<p class="write">Sono aperto a talk, collaborazioni su articoli e side project selezionati. Per tutto il resto, una mail va benissimo.</p>
+								<button class="copy">hello@esse.dev<svg><use href="#copy" /></svg></button>
+								<div class="contact-links">
+									<a class="ext" href="#">linkedin<svg><use href="#out" /></svg></a>
+									<a class="ext" href="#">github<svg><use href="#out" /></svg></a>
+									<a class="ext" href="#">instagram<svg><use href="#out" /></svg></a>
+								</div>
+							</fieldset>
+						</div>
+					</div>
+
+					<!-- A, adesso. -->
+					<div class="page" data-page="a">
+						<h1 class="h1">Adesso</h1>
+						<p class="desc">Su cosa mi muovo adesso: una riga scritta da me, poi i progetti in corso e l'ultima volta che li ho toccati.</p>
+						<div class="now">
+							<fieldset class="bx" data-fill="1" data-box="2 3">
+								<legend>
+									<span class="month-head" data-s="1"><span class="t">questo mese</span><span class="written"><svg><use href="#pen" /></svg>scritto il 2 dic 2026</span></span>
+									<span data-s="2 3"><span class="t">questo mese</span><span class="k">scritto il 2 dic 2026</span></span>
+								</legend>
+								<p class="month">L'orologio si è fermato, e la voce verso <a href="#">Nexus</a> è passata a un ciondolo: con <a href="#">pendant</a> l'Omi che porto addosso manda le conversazioni della giornata al mio server invece che al suo cloud, e Nexus le trascrive. Adesso lo sto provando sul serio, ore di fila addosso. Intanto i mock li pubblico con <a href="#">webshard</a>: chi ha il link li commenta sul punto esatto, e un agente applica i commenti e pubblica la versione dopo.</p>
+							</fieldset>
+							<p class="count" data-s="1">6 in movimento · 2 in pausa</p>
+							<fieldset class="bx" data-box="3">
+								<legend>
+									<span class="group-head"><span><span class="t">in movimento</span><span class="k" data-s="2 3">6</span></span><span class="note" data-s="1 2">per ultima attività · letto da GitHub il 11 dic 2026</span></span>
+								</legend>
+								<p class="sub" data-s="3">per ultima attività · letto da GitHub il 11 dic 2026</p>
+								<ul class="repos" data-repos="moving"></ul>
+							</fieldset>
+							<fieldset class="bx paused" data-box="3">
+								<legend>
+									<span class="group-head"><span><span class="t">in pausa</span><span class="k" data-s="2 3">2</span></span><span class="note" data-s="1 2">fermi da più di 3 settimane, scendono qui da soli</span></span>
+								</legend>
+								<p class="sub" data-s="3">fermi da più di 3 settimane, scendono qui da soli</p>
+								<ul class="repos" data-repos="paused"></ul>
+							</fieldset>
+						</div>
+					</div>
+
+					<!-- G, agente a conversazione vuota. -->
+					<div class="page" data-page="g">
+						<h1 class="h1">Agente</h1>
+						<p class="desc">Un agente con tool veri che lavora sui miei progetti e mostra come lo fa: ogni chiamata, i token e il costo.</p>
+						<div class="agent">
+							<fieldset class="bx" data-box="3">
+								<legend><span class="t">prova a chiedere</span></legend>
+								<div class="asks">
+									<button>Che differenza c'è tra Relay e Portsage?</button>
+									<button>Come lavora Simone con i coding agent?</button>
+									<button>Su cosa sta lavorando adesso?</button>
+									<button>Come fa Portsage a sapere quali porte sono occupate? Mostrami il codice</button>
+								</div>
+							</fieldset>
+							<fieldset class="bx" data-box="2 3">
+								<legend><span class="t">cosa sa fare</span></legend>
+								<ul class="abil">
+									<li><span class="ti">Cerca nel sito</span><span class="no">progetti, metodo, scritti, cosa sta facendo adesso</span><span class="tk"><span class="token"><span class="led off"></span>cerca <b>relay</b> · 6 risultati</span></span></li>
+									<li><span class="ti">Legge il codice</span><span class="no">dei repo pubblici, riga per riga</span><span class="tk"><span class="token"><span class="led off"></span>legge <b>src/agent/triage.ts</b></span></span></li>
+									<li><span class="ti">Lancia sotto-agenti</span><span class="no">sui lavori lunghi, e intanto parlate</span><span class="tk"><span class="token"><span class="led"></span>delega <b>2 sotto-agenti</b></span></span></li>
+								</ul>
+								<p class="tools-note">Prima di ogni messaggio un classificatore decide se è in tema, in circa 300 ms. Sotto ogni risposta vedi token e crediti usati: ne hai 200 al giorno.</p>
+							</fieldset>
+							<div class="composer">
+								<div class="field"><span>Chiedimi qualcosa</span><b><svg><use href="#up" /></svg></b></div>
+								<div class="status"><span><span class="led"></span>Pronto site-agent</span><span>conversazioni salvate 90 giorni</span></div>
+							</div>
+						</div>
+					</div>
+				</div>
+			</main>
+		</div>
+
+		<div class="tweaks" data-tweaks>
+			<div class="grp"><span>preset (s)</span><span data-presets style="width: auto; display: contents"></span></div>
+			<label>linea <output></output><input type="range" data-var="--bx-a" min="0" max="0.3" step="0.01" /></label>
+			<label>raggio <output></output><input type="range" data-var="--bx-r" data-unit="px" min="0" max="16" step="1" /></label>
+			<label>fondo <output></output><input type="range" data-var="--bx-fill" min="0" max="0.06" step="0.005" /></label>
+			<label>spazio <output></output><input type="range" data-var="--bx-pad" data-unit="px" min="12" max="28" step="1" /></label>
+			<div class="grp"><span>linea</span><button data-line="solid">piena</button><button data-line="dashed">tratteggio</button><button data-line="corners">angoli</button></div>
+			<div class="grp"><span>titolo sul bordo</span><button data-lg="grey">grigio</button><button data-lg="ink">inchiostro</button><button data-lg="label">etichetta</button><button data-lg="pill">pillola</button></div>
+			<p data-values></p>
+		</div>
+
+		<script>
+			// Box style: each preset is a full set of values, the panel edits any of them.
+			const PRESETS = {
+				filo: { '--bx-a': 0.09, '--bx-r': 10, '--bx-fill': 0, '--bx-pad': 20, line: 'solid', lg: 'grey' },
+				tenue: { '--bx-a': 0.05, '--bx-r': 12, '--bx-fill': 0.02, '--bx-pad': 20, line: 'solid', lg: 'grey' },
+				marcato: { '--bx-a': 0.18, '--bx-r': 8, '--bx-fill': 0, '--bx-pad': 20, line: 'solid', lg: 'ink' },
+				tratteggio: { '--bx-a': 0.16, '--bx-r': 4, '--bx-fill': 0, '--bx-pad': 18, line: 'dashed', lg: 'grey' },
+				angoli: { '--bx-a': 0.14, '--bx-r': 0, '--bx-fill': 0, '--bx-pad': 20, line: 'corners', lg: 'label' },
+				scheda: { '--bx-a': 0.11, '--bx-r': 0, '--bx-fill': 0.01, '--bx-pad': 18, line: 'solid', lg: 'pill' }
+			};
+
+			const PAGES = {
+				p: 'progetto: Relay, la colonna dei metadati, il comando e il perché',
+				c: 'chi sono: la colonna Scrivimi con la foto',
+				a: 'adesso: la nota del mese e i conteggi delle liste',
+				g: 'agente: cosa sa fare, a conversazione vuota'
+			};
+			const STATES = {
+				1: 'oggi',
+				2: 'dove servono: la proposta',
+				3: 'ovunque: il limite, non una proposta'
+			};
+			const CRUMBS = { p: '~ / progetti / <b>relay</b>', c: '~ / <b>chi-sono</b>', a: '~ / <b>adesso</b>', g: '~ / <b>agente</b>' };
+			const KEY = `concept:${location.pathname}`;
+			const root = document.documentElement;
+			const body = document.body;
+			const load = () => { try { return JSON.parse(localStorage.getItem(KEY) || '{}'); } catch { return {}; } };
+			const save = (s) => { try { localStorage.setItem(KEY, JSON.stringify({ ...load(), ...s })); } catch {} };
+
+			// Now's rows: the projects' `now` lines; dates and bars are invented (GitHub at build).
+			const REPOS = {
+				moving: [
+					['pendant', 'pendant', 'È sul mio telefono e l\'audio arriva su Nexus; manca la prova completa sul ciondolo.', '11 dic', [0, 0, 1, 3, 2, 5, 7, 6]],
+					['nexus', 'Nexus', 'È in produzione e lo uso ogni giorno; sta diventando multi-utente, con una seconda persona che vede e cambia solo quello che le è concesso.', '10 dic', [4, 6, 5, 7, 3, 6, 5, 4]],
+					['webshard', 'webshard', 'Pubblica i mock: chi ha il link li commenta sul punto esatto, e un agente applica i commenti.', '10 dic', [0, 0, 0, 2, 6, 7, 5, 6]],
+					['relay', 'Relay', 'È il terminale in cui lavoro ogni giorno; i prossimi passi sono la distribuzione firmata e un terzo agente.', '8 dic', [5, 4, 6, 3, 2, 4, 3, 2]],
+					['darwin-chess', 'darwin-chess', 'Gira giorno e notte dal 25 novembre ed è alla quindicesima generazione.', '7 dic', [0, 1, 2, 6, 7, 5, 3, 2]],
+					['piezo', 'piezo', 'È online sul mio server, con la registrazione chiusa; sto lavorando ai brani a tracce.', '3 dic', [3, 5, 6, 4, 2, 2, 1, 1]]
+				],
+				paused: [
+					['motio', 'Motio', 'È in pre-alpha e si prova da un clone; il prossimo passo è la pubblicazione su npm.', '9 nov', [6, 5, 3, 1, 0, 0, 0, 0]],
+					['varco', 'Varco', 'È online e ora porta in tutta Italia, con le regole di Milano; il prossimo passo è la prova in auto.', '4 nov', [4, 7, 5, 2, 0, 0, 0, 0]]
+				]
+			};
+			const H = [3, 7, 11, 15, 19, 24];
+			const OP = [0.18, 0.4, 0.55, 0.7, 0.85, 1];
+			document.querySelectorAll('[data-repos]').forEach((ul) => {
+				const paused = ul.dataset.repos === 'paused';
+				ul.innerHTML = REPOS[ul.dataset.repos]
+					.map(([id, name, line, when, weeks]) => `<li><a class="repo" href="#"><img data-logo="${id}" alt="" /><span class="name">${name}</span><span class="bars">${weeks.map((w) => { const l = Math.min(5, Math.ceil(w / 1.4)); return `<i style="height:${H[l]}px;opacity:${OP[l]}"></i>`; }).join('')}</span><time>${when}</time><span class="line">${line}</span></a></li>`)
+					.join('');
+			});
+
+			const LIGHT = ['darwin-chess', 'nexus', 'motio', 'pendant', 'webshard', 'piezo'];
+			const media = () => {
+				document.querySelectorAll('[data-logo]').forEach((img) => {
+					const p = img.dataset.logo;
+					img.src = `../../src/content/projects/${p}/logo${root.dataset.theme === 'light' && LIGHT.includes(p) ? '-light' : ''}.svg`;
+				});
+				document.querySelector('[data-photo]').src = `../../src/content/pages/about/photo${root.dataset.theme === 'light' ? '' : '-dark'}.webp`;
+			};
+
+			document.querySelector('[data-pages]').innerHTML = Object.keys(PAGES).map((p) => `<button data-p="${p}">${p.toUpperCase()} ${PAGES[p].split(':')[0]}</button>`).join(' ');
+			document.querySelector('[data-states]').innerHTML = Object.keys(STATES).map((s) => `<button data-st="${s}">${s} ${STATES[s].split(':')[0]}</button>`).join(' ');
+
+			const pick = (p, s) => {
+				if (!PAGES[p] || !STATES[s]) return;
+				body.dataset.v = p + s;
+				body.dataset.s = s;
+				document.querySelectorAll('.switch [data-p]').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.p === p)));
+				document.querySelectorAll('.switch [data-st]').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.st === s)));
+				document.querySelectorAll('[data-page]').forEach((el) => (el.hidden = el.dataset.page !== p));
+				document.querySelectorAll('[data-s]').forEach((el) => { if (el !== body) el.hidden = !el.dataset.s.split(' ').includes(s); });
+				document.querySelectorAll('.bx').forEach((el) => {
+					el.classList.toggle('boxed', (el.dataset.box || '').split(' ').includes(s));
+					el.classList.toggle('fill', (el.dataset.fill || '').split(' ').includes(s));
+				});
+				document.querySelectorAll('[data-nav]').forEach((r) => r.classList.toggle('on', r.dataset.nav === p));
+				document.querySelector('[data-crumb]').innerHTML = CRUMBS[p];
+				document.querySelector('[data-desc]').textContent = `${PAGES[p]}  ·  ${STATES[s]}`;
+				document.querySelector('.scroll').scrollTop = 0;
+				history.replaceState(null, '', `${location.search}#${p}${s}`);
+			};
+			const setTheme = (t) => { root.dataset.theme = t; save({ theme: t }); media(); };
+			const setPal = (n) => { root.dataset.pal = n; save({ pal: n }); document.querySelector('[data-pal-toggle]').setAttribute('aria-pressed', String(n === '2')); };
+
+			document.querySelector('.switch').addEventListener('click', (e) => {
+				const p = e.target.closest('[data-p]');
+				const s = e.target.closest('[data-st]');
+				if (p) pick(p.dataset.p, body.dataset.s);
+				if (s) pick(body.dataset.v[0], s.dataset.st);
+			});
+			document.querySelector('[data-theme-toggle]').addEventListener('click', () => setTheme(root.dataset.theme === 'dark' ? 'light' : 'dark'));
+			document.querySelector('[data-pal-toggle]').addEventListener('click', () => setPal(root.dataset.pal === '2' ? '1' : '2'));
+			document.addEventListener('click', (e) => { if (e.target.closest('a[href="#"]')) e.preventDefault(); });
+			addEventListener('keydown', (e) => {
+				if (e.metaKey || e.ctrlKey || e.altKey || e.target.closest('input, textarea, select, [contenteditable]')) return;
+				const k = e.key.toLowerCase();
+				if (k === 't') setTheme(root.dataset.theme === 'dark' ? 'light' : 'dark');
+				else if (k === 'n') setPal(root.dataset.pal === '2' ? '1' : '2');
+				else if (k === 'h') body.dataset.chrome = body.dataset.chrome === 'off' ? 'on' : 'off';
+				else if (k === 's') { const names = Object.keys(PRESETS); applyPreset(names[(names.indexOf(root.dataset.preset) + 1) % names.length]); }
+				else if (STATES[k]) pick(body.dataset.v[0], k);
+				else if (PAGES[k]) pick(k, body.dataset.s);
+			});
+
+			// Tuning: sliders drive the --bx-* variables, buttons the two discrete choices; the
+			// values line is what Simone copies back. Touching anything leaves the preset.
+			const tweaks = [...document.querySelectorAll('[data-tweaks] input[data-var]')];
+			const unit = (i) => i.dataset.unit || '';
+			const markPressed = () => {
+				document.querySelectorAll('[data-preset]').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.preset === root.dataset.preset)));
+				document.querySelectorAll('[data-line]').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.line === root.dataset.bxline)));
+				document.querySelectorAll('[data-lg]').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.lg === root.dataset.bxlg)));
+			};
+			const showValues = () => {
+				tweaks.forEach((i) => (i.previousElementSibling.textContent = i.value + unit(i)));
+				document.querySelector('[data-values]').textContent = `${root.dataset.preset || 'regola tu'}: ${tweaks.map((i) => `${i.dataset.var}: ${i.value}${unit(i)}`).join('; ')}; linea ${root.dataset.bxline}; titolo ${root.dataset.bxlg}`;
+				markPressed();
+			};
+			const persist = () => save({ box: { preset: root.dataset.preset || '', line: root.dataset.bxline, lg: root.dataset.bxlg, vars: Object.fromEntries(tweaks.map((i) => [i.dataset.var, i.value])) } });
+			const applyVars = (vars) => tweaks.forEach((i) => {
+				if (vars[i.dataset.var] != null) i.value = vars[i.dataset.var];
+				root.style.setProperty(i.dataset.var, i.value + unit(i));
+			});
+			const applyPreset = (name) => {
+				const p = PRESETS[name];
+				root.dataset.preset = name;
+				root.dataset.bxline = p.line;
+				root.dataset.bxlg = p.lg;
+				applyVars(p);
+				showValues();
+				persist();
+			};
+			document.querySelector('[data-presets]').innerHTML = Object.keys(PRESETS).map((n) => `<button data-preset="${n}">${n}</button>`).join('');
+			document.querySelector('[data-tweaks]').addEventListener('click', (e) => {
+				const pr = e.target.closest('[data-preset]');
+				const ln = e.target.closest('[data-line]');
+				const lg = e.target.closest('[data-lg]');
+				if (pr) return applyPreset(pr.dataset.preset);
+				if (ln) root.dataset.bxline = ln.dataset.line;
+				if (lg) root.dataset.bxlg = lg.dataset.lg;
+				if (ln || lg) { delete root.dataset.preset; showValues(); persist(); }
+			});
+			tweaks.forEach((i) => i.addEventListener('input', () => {
+				root.style.setProperty(i.dataset.var, i.value + unit(i));
+				delete root.dataset.preset;
+				showValues();
+				persist();
+			}));
+
+			const saved = load();
+			root.dataset.theme = saved.theme || (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light');
+			if (saved.box && !saved.box.preset) {
+				root.dataset.bxline = saved.box.line;
+				root.dataset.bxlg = saved.box.lg;
+				applyVars(saved.box.vars || {});
+				showValues();
+			} else applyPreset(saved.box?.preset && PRESETS[saved.box.preset] ? saved.box.preset : 'filo');
+			setPal(saved.pal || '1');
+			media();
+			const [, hp, hs] = location.hash.match(/^#([a-z])(\d)$/) || [];
+			pick(PAGES[hp] ? hp : 'p', STATES[hs] ? hs : '2');
+		</script>
+	</body>
+</html>
