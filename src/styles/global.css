@@ -111,6 +111,13 @@
 		   a bluer indigo, so the wallpaper stays cool while the accent keeps the site's violet. */
 		--wall-tint: var(--color-accent);
 		--glass-blur: 32px;
+		/* How much of the panel's color the list and the pane lay over what they blur. */
+		--glass-veil: 48%;
+		/* The same two over the city (src/scripts/city), which is darker than the wallpaper and
+		   moves: a thinner veil and a quarter of the blur, so its shapes and lights read. The
+		   tuning panel (dev) sets them on <html>. */
+		--city-blur: 8px;
+		--city-veil: 44%;
 		--glass-sat: 110%;
 		--glass-tint: 0;
 		--glass-rim: 0.12;
@@ -931,6 +938,35 @@
 			transparent 100%
 		),
 		var(--color-desk);
+}
+
+/* The city (src/scripts/city) takes the wallpaper's place where it runs: a wide screen in the
+   dark theme, once its first frame is drawn (`data-city` on <html>, set by the script). Until
+   then, and wherever it does not run, the wallpaper is what shows. The browser's bars keep the
+   wallpaper's colors (--color-bar-*): they matter on phones, where there is no city. */
+.city {
+	position: absolute;
+	inset: 0;
+	display: none;
+	width: 100%;
+	height: 100%;
+	opacity: 0;
+	pointer-events: none;
+	transition: opacity 600ms var(--ease-out);
+}
+@media (width >= 64rem) {
+	.city {
+		display: block;
+	}
+	:root[data-city='on'] .city {
+		opacity: 1;
+	}
+	/* The glass over the city: the list and the pane only. Menus and the agent field keep the
+	   glass of every other page, they lie on text and not on the city. */
+	:root[data-city='on'] :is([data-pane-glass], [data-drawer-panel]) {
+		--glass-blur: var(--city-blur);
+		--glass-veil: var(--city-veil);
+	}
 }
 
 /* Glass: what is behind it, blurred and with colors lifted (without saturation it looks like
