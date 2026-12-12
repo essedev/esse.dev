@@ -87,4 +87,24 @@ test.describe('hardening', () => {
 		await expect(page.getByRole('heading', { level: 1 })).toHaveText('Pagina non trovata');
 		await expect(page.locator('meta[name="robots"]')).toHaveAttribute('content', 'noindex');
 	});
+
+	test("the weather endpoint answers Milan's sky or nothing, never an error", async ({
+		request
+	}) => {
+		const res = await request.get('/api/weather');
+		// 204 when Open-Meteo cannot be reached from here: the city then keeps its own night.
+		expect([200, 204]).toContain(res.status());
+		expect(res.headers()['x-content-type-options']).toBe('nosniff');
+		expect(res.headers()['x-frame-options']).toBe('DENY');
+		expect(res.headers()['content-security-policy']).toContain("frame-ancestors 'none'");
+		if (res.status() === 200) {
+			expect(res.headers()['cache-control']).toMatch(/^public, max-age=\d+$/);
+			const sky = await res.json();
+			expect(sky.sunset).toBeGreaterThan(sky.sunrise);
+			expect(sky.cloud).toBeGreaterThanOrEqual(0);
+			expect(sky.cloud).toBeLessThanOrEqual(1);
+		} else {
+			expect(res.headers()['cache-control']).toBe('no-store');
+		}
+	});
 });
