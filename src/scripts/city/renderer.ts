@@ -486,6 +486,8 @@ export function createRenderer(canvas: HTMLCanvasElement, world: World): Rendere
 		gl.uniform1f(u.uL, L);
 		gl.uniform1f(u.uTime, t);
 		gl.uniform1f(u.uFog, look.fog);
+		gl.uniform1f(u.uLit, look.lit);
+		gl.uniform1f(u.uCloud, look.cloud);
 		gl.uniform1f(u.uFar, FAR);
 		gl.uniform3fv(u.uFogCol, PALETTE.fog);
 		gl.uniform1f(u.uAirK, 1);
