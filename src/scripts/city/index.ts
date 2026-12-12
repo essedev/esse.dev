@@ -147,7 +147,7 @@ function tooSlow(now: number) {
 function drawStill() {
 	if (!renderer || !director) return;
 	fit();
-	renderer.draw(director.still(), 0, 0, look(true));
+	renderer.draw(director.still(shotForPage()), 0, 0, look(true));
 	show();
 }
 
