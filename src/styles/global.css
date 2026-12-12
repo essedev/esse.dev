@@ -111,6 +111,17 @@
 		   a bluer indigo, so the wallpaper stays cool while the accent keeps the site's violet. */
 		--wall-tint: var(--color-accent);
 		--glass-blur: 32px;
+		/* How much of the panel's color the list and the pane lay over what they blur. */
+		--glass-veil: 48%;
+		/* The same two over the city (src/scripts/city), which is darker than the wallpaper and
+		   moves: a thinner veil, so it shows. The tuning panel (dev) sets them on <html>. */
+		--city-blur: 32px;
+		--city-veil: 40%;
+		/* On the home the top of the pane is open on the city: how much of the glass is left
+		   there, and where it starts to come back and is whole again, down the pane. */
+		--city-open: 0.18;
+		--city-open-from: 20%;
+		--city-open-to: 40%;
 		--glass-sat: 110%;
 		--glass-tint: 0;
 		--glass-rim: 0.12;
@@ -931,6 +942,51 @@
 			transparent 100%
 		),
 		var(--color-desk);
+}
+
+/* The city (src/scripts/city) takes the wallpaper's place where it runs: a wide screen in the
+   dark theme, once its first frame is drawn (`data-city` on <html>, set by the script). Until
+   then, and wherever it does not run, the wallpaper is what shows. The browser's bars keep the
+   wallpaper's colors (--color-bar-*): they matter on phones, where there is no city. */
+.city {
+	position: absolute;
+	inset: 0;
+	display: none;
+	width: 100%;
+	height: 100%;
+	opacity: 0;
+	pointer-events: none;
+	transition: opacity 600ms var(--ease-out);
+}
+@media (width >= 64rem) {
+	.city {
+		display: block;
+	}
+	:root[data-city='on'] .city {
+		opacity: 1;
+	}
+	/* The glass over the city: the list and the pane only. Menus and the agent field keep the
+	   glass of every other page, they lie on text and not on the city. */
+	:root[data-city='on'] :is([data-pane-glass], [data-drawer-panel]) {
+		--glass-blur: var(--city-blur);
+		--glass-veil: var(--city-veil);
+	}
+	/* The home opens on the city: the pane's glass, veil and blur together, fades in from
+	   the top, so the city is sharp behind the name and the title and the glass is whole
+	   from the first row of text down. The mask is on the layer behind the content: the
+	   text and the toolbar are not masked. */
+	:root[data-city='on'] [data-view='home'] [data-pane-glass] {
+		-webkit-mask-image: linear-gradient(
+			to bottom,
+			rgb(0 0 0 / var(--city-open)) var(--city-open-from),
+			#000 var(--city-open-to)
+		);
+		mask-image: linear-gradient(
+			to bottom,
+			rgb(0 0 0 / var(--city-open)) var(--city-open-from),
+			#000 var(--city-open-to)
+		);
+	}
 }
 
 /* Glass: what is behind it, blurred and with colors lifted (without saturation it looks like
