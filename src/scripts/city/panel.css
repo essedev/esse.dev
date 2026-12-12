@@ -6,6 +6,7 @@
 	bottom: 1.25rem;
 	z-index: 70;
 	display: grid;
+	grid-template-columns: minmax(0, 1fr);
 	gap: 0.5rem;
 	width: 19rem;
 	max-height: calc(100vh - 2.5rem);
@@ -90,6 +91,7 @@
 	border-radius: var(--radius-control);
 	background: var(--color-surface);
 	color: var(--color-muted);
+	overflow-wrap: anywhere;
 	user-select: all;
 }
 .city-panel footer {
