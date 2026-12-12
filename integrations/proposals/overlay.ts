@@ -118,6 +118,8 @@ h3 { margin: 10px 0 4px; font-weight: 700; color: #a8a29e; text-transform: upper
 	cursor: pointer; color: #d6d3d1; }
 .btn:hover, .seg button:hover { background: #292524; }
 .seg button[aria-pressed='true']:hover { background: #f59e0b; }
+.btn[aria-pressed='true'] { background: #fbbf24; border-color: #fbbf24; color: #1c1917; font-weight: 700; }
+.btn[aria-pressed='true']:hover { background: #f59e0b; }
 .count { color: #a8a29e; }
 .busy .body, .busy .foot { opacity: 0.5; pointer-events: none; }
 .chip { z-index: 2147483647; width: 360px; padding: 10px; display: none; max-height: 70vh; overflow: auto; }
@@ -615,7 +617,11 @@ function mountPanel(root: ShadowRoot) {
 			unattributed.map((p) => p.id)
 		);
 
-	const hideMarks = el('button', { type: 'button', class: 'btn' }, 'Marks');
+	const hideMarks = el(
+		'button',
+		{ type: 'button', class: 'btn', title: 'Outline what the proposals change' },
+		'Marks'
+	);
 	hideMarks.setAttribute('aria-pressed', String(pref.get('marks') !== '0'));
 	hideMarks.addEventListener('click', () => {
 		const visible = pref.get('marks') === '0';
