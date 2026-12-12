@@ -577,6 +577,10 @@ export function createRenderer(canvas: HTMLCanvasElement, world: World): Rendere
 		gl.activeTexture(gl.TEXTURE0);
 		gl.bindTexture(gl.TEXTURE_2D, lotsTex);
 		gl.uniform1i(u.uLots, 0);
+		// The bloom of the frame before: the lights the wet ground mirrors (materials.ts).
+		gl.activeTexture(gl.TEXTURE5);
+		gl.bindTexture(gl.TEXTURE_2D, bloomTex[0]);
+		gl.uniform1i(u.uPrev, 5);
 		gl.bindVertexArray(vaoGround);
 		gl.drawArrays(gl.TRIANGLES, 0, 6);
 
