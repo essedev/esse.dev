@@ -1,0 +1,646 @@
+<!doctype html>
+<html lang="it" data-pal="1">
+	<head>
+		<meta charset="utf-8" />
+		<meta name="viewport" content="width=device-width, initial-scale=1" />
+		<title>Concept W - Struttura della home</title>
+		<!--
+			Concept W: come dare struttura alla parte alta della home (nome, titolo, intro, fatti,
+			contatti) e quanto viola lasciare nel sito.
+			Tasti: x a b c per la struttura, 1 2 3 per la palette (valgono per ogni struttura), t tema,
+			p nasconde la barra. Le cifre qui non sono sottovarianti: sono il secondo asse.
+
+			Il problema (screenshot di Simone, home in inglese a ~1000 px di pannello):
+			- La parte alta è una pila di blocchi di testo senza bordi né griglia: riga di stato,
+			  titolo, intro, due fatti, contatti. Ognuno finisce a una larghezza diversa (il titolo a
+			  ~1400 px, i fatti a ~960, i contatti a ~1200), la metà destra resta vuota e i contatti
+			  pendono in fondo senza chiudere niente. Le card sotto hanno invece bordi, griglia e
+			  ritmo: la differenza fa sembrare la parte alta non finita.
+			- Il viola è in dieci posti insieme: il wallpaper (velo e punto di luce), il filo del vetro
+			  in basso a destra, l'alone di tutte le etichette, l'alone del titolo, metà del titolo, la
+			  bolla della chat, l'icona dell'agente, le virgolette e la parola della citazione, il
+			  cursore del logo. Quando tutto è viola, niente lo è: l'accento non segna più cosa conta
+			  né cosa si tocca.
+
+			Struttura (lettere):
+			X  oggi: la replica di src/pages/[lang]/index.astro, testi di welcome/it.md.
+			A  scheda: la parte alta diventa un foglio con i filetti, come una scheda tecnica: una
+			   riga d'intestazione a celle (nome, ruolo, dove), il titolo, poi intro e fatti affiancati
+			   su una griglia, i contatti come riga di chiusura del foglio. Scommette che la struttura
+			   la danno i filetti e gli allineamenti, senza aggiungere superfici.
+			B  riquadri: tre riquadri da terminale col titolo sul bordo (il pannello grande con nome,
+			   titolo e intro; accanto "stack" coi fatti e "contatti"), sulla stessa griglia a 12 delle
+			   card sotto. Scommette sull'identità terminale che il sito ha già (mono, CRT) e che la
+			   parte alta debba parlare la stessa lingua a scatole delle card.
+			C  colonne: una colonna d'identità a sinistra (nome, ruolo, fatti, contatti in verticale)
+			   divisa da un filetto, il titolo grande a destra con l'intro. Scommette su un impianto
+			   editoriale: chi sei da una parte, cosa fai dall'altra, letti in parallelo.
+
+			Palette (cifre):
+			1  viola di oggi, ovunque.
+			2  neutro: wallpaper grafite, filo del vetro e aloni bianchi, il titolo si gerarchizza
+			   con la luminanza (prima metà grigia, seconda piena). Il viola resta solo dove si tocca:
+			   frecce al passaggio, focus, link. Il verde resta il "vivo".
+			3  ambra: la struttura di 2 con un accento ambra fosforo al posto del viola, nei soli
+			   posti d'identità (seconda metà del titolo, cursore, agente, citazione). Nota: DECISIONS
+			   #15 aveva scartato l'ambra come palette intera; qui è solo l'accento su una base
+			   neutra, ed è la richiesta di Simone (meno viola) a riaprire la questione.
+
+			Mappatura sul codice di oggi (fattibilità, non piano): tutto poggia su index.astro e sui
+			token di global.css. A, B e C cambiano solo il markup della prima <section> della home: i
+			dati sono gli stessi del frontmatter di welcome (eyebrow, title, headline, intro, facts)
+			e dei contatti. L'eyebrow oggi è una stringa sola ("Lead AI Engineer in Yellow Tech ·
+			Milano"): A e C la spezzano in ruolo e luogo, quindi servirebbero due campi (role, place)
+			nello schema, in ogni lingua. Il titolo sul bordo di B qui è un <fieldset>/<legend>, che
+			taglia il bordo senza fondo (sul vetro un fondo pieno si vedrebbe): nel sito sarebbe un
+			fieldset vero o una mask CSS, niente stili inline. La palette 2 e 3 cambia valori di
+			token (--wall-tint, --color-glow, l'alone di .label e [data-glow], --glass-accent) più una
+			regola: il titolo prende la luminanza invece dell'accento, e la bolla della chat il velo.
+			Dati: testi veri da welcome/it.md, contact/it.md, site/it.json, method/contesto; loghi e
+			cover veri dai progetti in vetrina (featured.json). Inventato niente; "24" progetti è il
+			conteggio di concept U.
+			Verificato solo desktop: sotto 760 px le griglie vanno in colonna, ma la barra a schede del
+			telefono (#31) non è replicata.
+
+			Giro 2: B piace, da capire se il riquadro diventa un pezzo standard anche altrove. Tolta la
+			ripetizione: il titolo sul bordo del riquadro grande era "~/simone-salerno" e la riga sotto
+			ridiceva il nome. Ora il nome col LED è il titolo sul bordo (ed è l'h1), dentro resta solo
+			"Lead AI Engineer in Yellow Tech · Milano". Tutti i titoli sul bordo hanno lo stesso corpo;
+			quello grande è in inchiostro pieno perché è il titolo della pagina, gli altri in grigio.
+		-->
+		<style>
+			@font-face { font-family: 'Geist'; font-weight: 400; src: url(https://cdn.jsdelivr.net/fontsource/fonts/geist@latest/latin-400-normal.woff2) format('woff2'); }
+			@font-face { font-family: 'Geist'; font-weight: 500; src: url(https://cdn.jsdelivr.net/fontsource/fonts/geist@latest/latin-500-normal.woff2) format('woff2'); }
+			@font-face { font-family: 'Departure Mono'; src: url(https://cdn.jsdelivr.net/gh/rektdeckard/departure-mono@main/public/assets/DepartureMono-Regular.woff2) format('woff2'); }
+
+			/* Scuro: i token di @theme (global.css). */
+			:root {
+				--desk: #0a0912;
+				--wall-a: rgb(181 156 255 / 0.24);
+				--wall-b: rgb(110 80 255 / 0.2);
+				--light: rgb(181 156 255 / 0.32);
+				--grid: rgb(255 255 255 / 0.03);
+				--frame: rgb(8 8 11 / 0.2);
+				--glass: rgb(14 14 18 / 0.48);
+				--edge: rgb(255 255 255 / 0.12);
+				--rim-end: rgb(181 156 255 / 0.11);
+				--shadow: 0 12px 32px rgb(0 0 0 / 0.35);
+				--surface: rgb(255 255 255 / 0.05);
+				--surface-60: rgb(255 255 255 / 0.03);
+				--hover: rgb(255 255 255 / 0.08);
+				--rule: rgb(255 255 255 / 0.09);
+				--line: #23232b;
+				--fg: #efedf5;
+				--text: #cbc9d4;
+				--muted: #9c9aa8;
+				--subtle: #908e9b;
+				--accent: #b59cff;
+				--live: #7dff9b;
+				--glow: 3.5px;
+				--scan: rgb(255 255 255 / 0.018);
+				--vignette: rgb(0 0 0 / 0.14);
+				--stack-shadow: drop-shadow(-1.5px 0 2px rgb(0 0 0 / 0.38)) drop-shadow(0 1px 1.5px rgb(0 0 0 / 0.25));
+				--radius-control: 6px;
+				--radius-panel: 10px;
+				--radius-card: 11px;
+				--sans: 'Geist', ui-sans-serif, system-ui, sans-serif;
+				--mono: 'Departure Mono', ui-monospace, monospace;
+				--pad: clamp(1.25rem, 3.5vw, 3rem);
+
+				/* I ruoli del viola, separati: cambiano con la palette. */
+				--tint: var(--accent); /* l'alone di etichette e titolo */
+				--ident: var(--accent); /* identità: metà del titolo, cursore, agente, citazione */
+				--head-a: var(--fg); /* la prima metà del titolo */
+				--emph: var(--ident); /* la seconda metà */
+				--bubble: rgb(181 156 255 / 0.18);
+				color-scheme: dark;
+			}
+			/* Chiaro: periwinkle (DECISIONS #49). */
+			:root[data-theme='light'] {
+				--desk: #aeb6da;
+				--wall-a: rgb(79 85 224 / 0.3);
+				--wall-b: rgb(138 149 255 / 0.25);
+				--light: rgb(79 85 224 / 0.4);
+				--grid: rgb(25 35 90 / 0.04);
+				--frame: rgb(226 230 244 / 0.3);
+				--glass: rgb(229 232 242 / 0.62);
+				--edge: rgb(255 255 255 / 0.55);
+				--rim-end: rgb(95 64 214 / 0.26);
+				--shadow: 0 1px 2px rgb(25 35 90 / 0.08), 0 14px 36px rgb(25 35 90 / 0.16);
+				--surface: rgb(25 35 90 / 0.07);
+				--surface-60: rgb(25 35 90 / 0.042);
+				--hover: rgb(25 35 90 / 0.1);
+				--rule: rgb(25 35 90 / 0.13);
+				--line: #c8cde2;
+				--fg: #13151f;
+				--text: #2c3040;
+				--muted: #4a5064;
+				--subtle: #525870;
+				--accent: #5f40d6;
+				--live: #179a4c;
+				--glow: 2px;
+				--scan: rgb(25 35 90 / 0.03);
+				--vignette: rgb(25 34 90 / 0.07);
+				--stack-shadow: drop-shadow(-1.5px 0 2px rgb(25 34 90 / 0.24)) drop-shadow(0 1px 1.5px rgb(25 34 90 / 0.16));
+				--bubble: rgb(95 64 214 / 0.14);
+				color-scheme: light;
+			}
+
+			/* Palette 2, neutro: grafite, il viola solo dove si tocca. */
+			:root[data-pal='2'], :root[data-pal='3'] {
+				--desk: #0b0c0e;
+				--wall-a: rgb(150 160 185 / 0.12);
+				--wall-b: rgb(95 105 130 / 0.12);
+				--light: rgb(205 212 230 / 0.16);
+				--rim-end: rgb(255 255 255 / 0.05);
+				--tint: #c9cdd8;
+				--ident: var(--fg);
+				--head-a: var(--muted);
+				--emph: var(--fg);
+				--bubble: var(--hover);
+			}
+			:root[data-pal='2'][data-theme='light'], :root[data-pal='3'][data-theme='light'] {
+				--desk: #b8bcc7;
+				--wall-a: rgb(90 100 130 / 0.2);
+				--wall-b: rgb(130 140 165 / 0.18);
+				--light: rgb(255 255 255 / 0.4);
+				--rim-end: rgb(255 255 255 / 0.3);
+				--tint: #4a5064;
+			}
+			/* Palette 3, ambra: la base di 2, un accento fosforo nei posti d'identità. */
+			:root[data-pal='3'] {
+				--ident: #ffb454;
+				--emph: var(--ident);
+				--head-a: var(--fg);
+				--bubble: rgb(255 180 84 / 0.13);
+				--light: rgb(255 200 140 / 0.12);
+			}
+			:root[data-pal='3'][data-theme='light'] {
+				--ident: #9a5200;
+				--bubble: rgb(154 82 0 / 0.1);
+			}
+
+			* { box-sizing: border-box; }
+			html, body { height: 100%; margin: 0; }
+			body {
+				font-family: var(--sans);
+				font-weight: 380;
+				color: var(--fg);
+				background:
+					repeating-linear-gradient(to right, var(--grid) 0 1px, transparent 1px 48px),
+					repeating-linear-gradient(to bottom, var(--grid) 0 1px, transparent 1px 48px),
+					radial-gradient(22% 26% at 14% 6%, var(--light), transparent 70%),
+					linear-gradient(135deg, var(--wall-a) 0%, var(--wall-b) 50%, transparent 100%),
+					var(--desk);
+				-webkit-font-smoothing: antialiased;
+				display: flex;
+				flex-direction: column;
+			}
+			body::after { content: ''; position: fixed; inset: 0; pointer-events: none; z-index: 10; background: repeating-linear-gradient(to bottom, var(--scan) 0 1px, transparent 1px 3px), radial-gradient(ellipse at center, transparent 50%, var(--vignette)); }
+			a { color: inherit; text-decoration: none; }
+			p, h1, h2, ol, ul, dl, dd, figure, fieldset { margin: 0; }
+			ol, ul { list-style: none; padding: 0; }
+			img { display: block; }
+			svg.i { width: 16px; height: 16px; flex: none; }
+			[hidden] { display: none !important; }
+			button { font: inherit; color: inherit; cursor: pointer; }
+
+			/* Il selettore delle varianti, fuori dalla finestra. Non fa parte del design. */
+			.switch { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; padding: 10px 14px; font-family: var(--mono); font-size: 12px; color: var(--muted); }
+			.switch button { border: 0; padding: 6px 10px; border-radius: 6px; background: var(--surface); color: var(--text); }
+			.switch button[aria-pressed='true'] { background: var(--fg); color: var(--desk); }
+			.switch .sep { width: 1px; height: 18px; background: var(--line); margin: 0 4px; }
+			.switch .theme { margin-left: auto; }
+			.switch p { margin: 0 0 0 10px; flex: 1 1 260px; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+			body[data-chrome='off'] .switch { display: none; }
+
+			/* Il guscio: la finestra con lista e pannello. */
+			.window { flex: 1; min-height: 0; margin: 0 12px 12px; padding: 8px; display: grid; grid-template-columns: clamp(17rem, 22vw, 22rem) minmax(0, 1fr); gap: 8px; border-radius: 18px; background: var(--frame); box-shadow: inset 0 1px 0 var(--edge), var(--shadow); }
+			body[data-chrome='off'] .window { margin-top: 12px; }
+			.card { border-radius: var(--radius-card); overflow: hidden; position: relative; background: var(--glass); -webkit-backdrop-filter: blur(32px) saturate(110%); backdrop-filter: blur(32px) saturate(110%); box-shadow: inset 0 1px 0 var(--edge), var(--shadow); }
+			.card::before { content: ''; position: absolute; inset: 0; z-index: 1; border-radius: inherit; padding: 1px; pointer-events: none; background: linear-gradient(140deg, var(--edge), transparent 40%, transparent 70%, var(--rim-end)); -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0); -webkit-mask-composite: xor; mask-composite: exclude; }
+			.side { padding: 14px; display: flex; flex-direction: column; gap: 2px; overflow: auto; }
+			.pane { display: flex; flex-direction: column; min-height: 0; }
+			.logo { font-family: var(--mono); font-size: 13px; padding: 4px 8px 14px; text-shadow: 0 0 var(--glow) color-mix(in srgb, var(--tint) 55%, transparent); }
+			.caret { display: inline-block; width: 0.5em; height: 1.05em; vertical-align: -0.15em; margin-left: 0.15em; background: var(--ident); box-shadow: 0 0 4px var(--ident); animation: blink 1.1s steps(1) infinite; }
+			@keyframes blink { 50% { opacity: 0; } }
+			.search { display: flex; justify-content: space-between; font-family: var(--mono); font-size: 12px; color: var(--subtle); background: var(--surface); border-radius: var(--radius-control); padding: 9px 10px; margin-bottom: 14px; }
+			.kbd { display: inline-flex; align-items: center; justify-content: center; min-width: 1.4rem; height: 1.4rem; padding: 0 0.35rem; border-radius: 4px; background: var(--surface); color: var(--muted); font-family: var(--mono); font-size: 0.7rem; line-height: 1; }
+			.row { display: flex; align-items: center; gap: 12px; padding: 7px 8px; border-radius: var(--radius-control); font-size: 14.5px; color: var(--fg); }
+			.row.on { background: var(--surface); }
+			.row .meta { margin-left: auto; font-family: var(--mono); font-size: 11px; color: var(--subtle); }
+			.row .n { font-family: var(--mono); font-size: 11px; color: var(--subtle); }
+			.row svg.i { width: 14px; height: 14px; color: var(--subtle); }
+			.row svg.live { color: var(--live); }
+			.row svg.bot { color: var(--ident); filter: drop-shadow(0 0 3px color-mix(in srgb, var(--ident) 60%, transparent)); }
+			.row.more { color: var(--muted); font-family: var(--mono); font-size: 12px; }
+			.side .group { font-family: var(--mono); font-size: 11px; letter-spacing: 0.1em; text-transform: uppercase; color: var(--subtle); padding: 18px 8px 6px; display: flex; justify-content: space-between; }
+			.side img { width: 20px; height: 20px; border-radius: 5px; }
+			.bar { height: 48px; flex: none; display: flex; align-items: center; padding: 0 var(--pad); font-family: var(--mono); font-size: 13px; color: var(--subtle); gap: 8px; }
+			.bar b { font-weight: 400; color: var(--fg); }
+			.bar .end { margin-left: auto; display: flex; gap: 14px; }
+			.scroll { flex: 1; min-height: 0; overflow: auto; overscroll-behavior: none; display: flex; flex-direction: column; }
+			.page { flex: 1; display: flex; flex-direction: column; padding: clamp(1.5rem, 3vw, 3.5rem) var(--pad) clamp(2rem, 4vw, 4rem); }
+
+			/* Pezzi comuni del sistema. */
+			.label { font-family: var(--mono); font-size: 0.7rem; letter-spacing: 0.1em; text-transform: uppercase; color: var(--subtle); font-weight: 400; }
+			.label, [data-glow] { text-shadow: 0 0 var(--glow) color-mix(in srgb, var(--tint) 55%, transparent), 0 0 calc(var(--glow) / 4) color-mix(in srgb, var(--tint) 35%, transparent); }
+			.mono { font-family: var(--mono); }
+			.led { display: inline-block; flex: none; width: 7px; height: 7px; border-radius: 999px; background: var(--live); box-shadow: 0 0 5px color-mix(in srgb, var(--live) 75%, transparent); animation: breathe 2.8s cubic-bezier(0.16, 1, 0.3, 1) infinite; }
+			@keyframes breathe { 50% { opacity: 0.45; } }
+
+			/* I pezzi della home, uguali in ogni struttura. */
+			.headline { font-size: clamp(2rem, 1.3rem + 2vw, 3rem); line-height: 1.08; font-weight: 500; letter-spacing: -0.03em; text-wrap: balance; color: var(--head-a); }
+			.headline em { font-style: normal; color: var(--emph); }
+			:root[data-pal='1'] .headline em, :root[data-pal='3'] .headline em { text-shadow: 0 0 5px color-mix(in srgb, var(--ident) 55%, transparent); }
+			.intro { color: var(--text); font-size: clamp(1.0625rem, 0.98rem + 0.3vw, 1.25rem); line-height: 1.65; text-wrap: pretty; }
+			.logos { display: inline-flex; vertical-align: -0.35em; line-height: 1; margin: 0 2px; }
+			.logos a { position: relative; display: flex; border-radius: var(--radius-control); }
+			.logos a:not(:first-child) { margin-left: -7px; }
+			.logos a:hover { z-index: 2; }
+			.logos img { width: 24px; height: 24px; border-radius: 6px; filter: var(--stack-shadow); transition: scale 0.2s; }
+			.logos a:hover img { scale: 1.18; }
+			.copy { display: inline-flex; align-items: center; gap: 12px; padding: 6px 10px 6px 12px; border: 0; border-radius: var(--radius-control); background: var(--surface); font-family: var(--mono); font-size: 0.8125rem; color: var(--fg); transition: background 0.15s; }
+			.copy:hover { background: var(--hover); }
+			.copy svg { width: 14px; height: 14px; color: var(--subtle); }
+			.copy[data-copied] svg { color: var(--live); }
+			.social { display: flex; flex-wrap: wrap; gap: 12px 20px; font-family: var(--mono); font-size: 0.8125rem; color: var(--muted); }
+			.social a { display: inline-flex; align-items: center; gap: 4px; transition: color 0.15s; }
+			.social a:hover { color: var(--accent); }
+			.social svg { width: 12px; height: 12px; }
+
+			/* X, oggi. */
+			.hx-status { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; font-family: var(--mono); font-size: 0.8125rem; font-weight: 400; color: var(--muted); }
+			.hx-status .name { color: var(--fg); font-size: 0.9375rem; }
+			.hx .headline { margin-top: 24px; }
+			.hx .intro { margin-top: 24px; }
+			.hx-facts { margin-top: 36px; display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: baseline; gap: 16px 32px; font-size: 0.9375rem; }
+			.hx-facts dd { color: var(--text); }
+			.hx-facts .contact { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 20px; }
+
+			/* A, scheda: un foglio coi filetti. */
+			.sheet { border: 1px solid var(--rule); border-radius: var(--radius-card); }
+			.sheet > * + * { border-top: 1px solid var(--rule); }
+			/* Head and body on the same 12 columns: the second rule of the head meets the body's. */
+			.sheet-head { display: grid; grid-template-columns: minmax(0, 4fr) minmax(0, 3fr) minmax(0, 5fr); }
+			.sheet-head .cell + .cell { border-left: 1px solid var(--rule); }
+			.cell { padding: 14px 20px 16px; display: flex; flex-direction: column; gap: 6px; min-width: 0; }
+			.cell .v { font-family: var(--mono); font-size: 0.9375rem; color: var(--fg); font-weight: 400; display: flex; align-items: center; gap: 10px; }
+			.sheet-title { padding: clamp(1.75rem, 3vw, 2.75rem) 20px; }
+			.sheet-body { display: grid; grid-template-columns: minmax(0, 7fr) minmax(0, 5fr); }
+			.sheet-body > .cell { padding: 20px 20px 22px; }
+			.sheet-body > .cell + .cell { border-left: 1px solid var(--rule); }
+			.sheet-facts { display: flex; flex-direction: column; }
+			.sheet-facts div { display: flex; flex-direction: column; gap: 4px; padding: 10px 0; }
+			.sheet-facts div:first-child { padding-top: 0; }
+			.sheet-facts div:last-child { padding-bottom: 0; }
+			.sheet-facts div + div { border-top: 1px solid var(--rule); }
+			.sheet-facts dd { color: var(--text); font-size: 0.9375rem; line-height: 1.5; }
+			.sheet-foot { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 28px; padding: 14px 20px; }
+			.sheet-foot .social { margin-left: auto; }
+
+			/* B, riquadri: il titolo sul bordo, come un pannello di terminale. */
+			.boxes { display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); grid-template-rows: auto 1fr; gap: 12px; }
+			.box { position: relative; border: 1px solid var(--rule); border-radius: var(--radius-panel); padding: 8px 22px 22px; min-width: 0; }
+			/* Every box names itself once, on the border, in the same type; what is inside never
+			   repeats it. The main box's title is the page's h1. */
+			.box legend { padding: 0 8px; margin-left: -8px; font-family: var(--mono); font-size: 0.8125rem; color: var(--subtle); }
+			.box legend h1 { display: flex; gap: 10px; align-items: center; font: inherit; color: var(--fg); }
+			.box-main { grid-column: span 8; grid-row: span 2; padding: 18px 28px 30px; display: flex; flex-direction: column; gap: 22px; }
+			.box-main .hx-status { margin-bottom: 4px; }
+			.box-side { grid-column: span 4; display: flex; flex-direction: column; gap: 14px; padding-top: 14px; }
+			.box-facts { display: flex; flex-direction: column; gap: 14px; font-size: 0.9375rem; }
+			.box-facts div { display: grid; grid-template-columns: 1.5rem 1fr; gap: 2px 8px; }
+			.box-facts .n { font-family: var(--mono); font-size: 0.7rem; color: var(--subtle); line-height: 1.9; }
+			.box-facts dt { grid-column: 2; }
+			.box-facts dd { grid-column: 2; color: var(--text); line-height: 1.5; }
+			.box-side .social { flex-direction: column; gap: 8px; }
+			.box-side .copy { align-self: flex-start; }
+
+			/* C, colonne: identità a sinistra, il titolo a destra. */
+			.cols { display: grid; grid-template-columns: minmax(15rem, 4fr) minmax(0, 8fr); }
+			.id { padding-right: clamp(1.5rem, 3vw, 2.5rem); border-right: 1px solid var(--rule); display: flex; flex-direction: column; gap: 22px; }
+			.id-name { display: flex; align-items: center; gap: 10px; font-family: var(--mono); font-weight: 400; font-size: 1.125rem; color: var(--fg); }
+			.id-role { font-family: var(--mono); font-size: 0.8125rem; color: var(--muted); line-height: 1.7; margin-top: -12px; padding-left: 17px; }
+			.id-facts { display: flex; flex-direction: column; }
+			.id-facts div { padding: 12px 0; border-top: 1px solid var(--rule); display: flex; flex-direction: column; gap: 4px; }
+			.id-facts dd { color: var(--text); font-size: 0.9375rem; line-height: 1.5; }
+			.id-contact { border-top: 1px solid var(--rule); padding-top: 14px; display: flex; flex-direction: column; gap: 14px; }
+			.id-contact .copy { align-self: flex-start; }
+			.cols-main { padding-left: clamp(1.5rem, 3vw, 2.5rem); display: flex; flex-direction: column; justify-content: center; gap: 28px; }
+			.cols-main .headline { font-size: clamp(2.25rem, 1.3rem + 2.8vw, 3.75rem); }
+
+			/* Da dove iniziare: uguale in ogni struttura. */
+			.start { margin-top: auto; padding-top: 48px; }
+			.start-grid { margin-top: 16px; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
+			.tile { display: flex; flex-direction: column; overflow: hidden; border-radius: var(--radius-card); background: var(--surface-60); transition: background 0.15s; }
+			.tile:hover { background: var(--hover); }
+			.tile-vis { min-height: 160px; flex: 1; position: relative; overflow: hidden; }
+			.tile-text { display: flex; flex-direction: column; gap: 4px; padding: 16px 18px 18px; }
+			.tile-title { display: flex; align-items: center; justify-content: space-between; gap: 10px; font-size: 1.0625rem; font-weight: 500; letter-spacing: -0.01em; color: var(--fg); }
+			.tile-title > span { display: flex; align-items: center; gap: 8px; }
+			.tile-title .arrow { width: 16px; height: 16px; color: var(--subtle); transition: color 0.15s, translate 0.2s; }
+			.tile:hover .arrow { color: var(--accent); translate: 2px 0; }
+			.tile-note { color: var(--muted); font-size: 0.875rem; line-height: 1.45; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; min-height: 2.9em; }
+			.ask { display: flex; flex-direction: column; gap: 10px; padding: 18px; }
+			.bubble { align-self: flex-end; max-width: 85%; background: var(--bubble); color: var(--fg); font-size: 0.8125rem; padding: 8px 12px; border-radius: var(--radius-panel) var(--radius-panel) 3px var(--radius-panel); }
+			.reading { display: flex; align-items: center; gap: 8px; font-family: var(--mono); font-size: 0.7rem; color: var(--subtle); }
+			.skel { height: 7px; border-radius: 99px; background: var(--hover); }
+			.bot { color: var(--ident); filter: drop-shadow(0 0 3px color-mix(in srgb, var(--ident) 60%, transparent)); }
+			.cover { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: top; transition: scale 0.5s; }
+			.tile:hover .cover { scale: 1.03; }
+			.cover-logo { position: absolute; left: 14px; bottom: 12px; width: 40px; height: 40px; border-radius: 9px; filter: drop-shadow(0 8px 18px rgb(0 0 0 / 0.55)); }
+			.quote { display: flex; flex-direction: column; gap: 10px; padding: 20px 18px 0; }
+			.quote p { font-size: 1.0625rem; line-height: 1.4; letter-spacing: -0.01em; color: var(--fg); text-wrap: pretty; }
+			.quote .q { color: var(--ident); }
+			:root[data-pal='2'] .quote .q { color: var(--subtle); }
+			.quote .src { font-family: var(--mono); font-size: 0.7rem; color: var(--subtle); }
+			.quote ol { margin-top: auto; display: flex; gap: 4px; padding-bottom: 2px; }
+			.quote li { flex: 1; text-align: center; padding: 4px 0; border-radius: var(--radius-control); font-family: var(--mono); font-size: 0.65rem; color: var(--subtle); }
+			.quote li.on { background: var(--surface); color: var(--fg); }
+
+			@media (width < 1100px) {
+				.sheet-head { grid-template-columns: 1fr 1fr; }
+				.sheet-head .cell:first-child { grid-column: span 2; }
+				.sheet-head .cell:nth-child(2) { border-left: 0; border-top: 1px solid var(--rule); }
+				.sheet-head .cell:nth-child(3) { border-top: 1px solid var(--rule); }
+				.box-main { grid-column: span 12; grid-row: auto; }
+				.box-side { grid-column: span 6; }
+			}
+			@media (width < 760px) {
+				.window { grid-template-columns: 1fr; }
+				.side { display: none; }
+				.sheet-head, .sheet-body { grid-template-columns: 1fr; }
+				.sheet-head .cell:first-child { grid-column: auto; }
+				.sheet-head .cell + .cell, .sheet-body > .cell + .cell { border-left: 0; border-top: 1px solid var(--rule); }
+				.sheet-foot .social { margin-left: 0; }
+				.box-side { grid-column: span 12; }
+				.cols { grid-template-columns: 1fr; }
+				.id { padding: 0 0 24px; border-right: 0; border-bottom: 1px solid var(--rule); }
+				.cols-main { padding: 24px 0 0; }
+				.start-grid { grid-template-columns: 1fr; }
+			}
+			@media (prefers-reduced-motion: reduce) {
+				.logos a:hover img, .tile:hover .cover { scale: 1; }
+				.tile:hover .arrow { translate: 0 0; }
+			}
+		</style>
+	</head>
+	<body data-v="x">
+		<svg width="0" height="0" style="position: absolute">
+			<symbol id="arrow" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14" /><path d="m12 5 7 7-7 7" /></symbol>
+			<symbol id="out" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M7 7h10v10" /><path d="M7 17 17 7" /></symbol>
+			<symbol id="copy" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect width="14" height="14" x="8" y="8" rx="2" ry="2" /><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2" /></symbol>
+			<symbol id="check" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5" /></symbol>
+			<symbol id="house" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 21v-8a1 1 0 0 0-1-1h-4a1 1 0 0 0-1 1v8" /><path d="M3 10a2 2 0 0 1 .709-1.528l7-5.999a2 2 0 0 1 2.582 0l7 5.999A2 2 0 0 1 21 10v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z" /></symbol>
+			<symbol id="user" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2" /><circle cx="12" cy="7" r="4" /></symbol>
+			<symbol id="activity" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 12h-2.48a2 2 0 0 0-1.93 1.46l-2.35 8.36a.25.25 0 0 1-.48 0L9.24 2.18a.25.25 0 0 0-.48 0l-2.35 8.36A2 2 0 0 1 4.49 12H2" /></symbol>
+			<symbol id="bot" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 6V2H8" /><path d="m8 18-4 4V8a2 2 0 0 1 2-2h12a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2Z" /><path d="M2 12h2" /><path d="M9 11v2" /><path d="M15 11v2" /><path d="M20 12h2" /></symbol>
+			<symbol id="sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="4" /><path d="M12 2v2" /><path d="M12 20v2" /><path d="m4.93 4.93 1.41 1.41" /><path d="m17.66 17.66 1.41 1.41" /><path d="M2 12h2" /><path d="M20 12h2" /><path d="m6.34 17.66-1.41 1.41" /><path d="m19.07 4.93-1.41 1.41" /></symbol>
+		</svg>
+
+		<div class="switch">
+			<span data-buttons></span>
+			<span class="sep"></span>
+			<span data-pals></span>
+			<p data-desc></p>
+			<button class="theme" data-theme-toggle>t tema</button>
+		</div>
+
+		<div class="window">
+			<aside class="card side">
+				<div class="logo">esse.dev<span class="caret"></span></div>
+				<div class="search">Cerca <span class="kbd">/</span></div>
+				<div class="row on"><svg class="i"><use href="#house" /></svg>Benvenuto</div>
+				<div class="row"><svg class="i"><use href="#user" /></svg>Chi sono</div>
+				<div class="row"><svg class="i live"><use href="#activity" /></svg>Adesso<span class="meta">dic 2026</span></div>
+				<div class="row"><svg class="i bot"><use href="#bot" /></svg>Agente</div>
+				<div class="group">Progetti <span>24</span></div>
+				<div class="row"><img data-logo="relay" alt="" />Relay<span class="meta">2026</span></div>
+				<div class="row"><img data-logo="darwin-chess" alt="" />darwin-chess<span class="meta">2026</span></div>
+				<div class="row"><img data-logo="nexus" alt="" />Nexus<span class="meta">2026</span></div>
+				<div class="row"><img data-logo="motio" alt="" />Motio<span class="meta">2026</span></div>
+				<div class="row"><img data-logo="varco" alt="" />Varco<span class="meta">2026</span></div>
+				<div class="row"><img data-logo="floppy" alt="" />Floppy<span class="meta">2026</span></div>
+				<div class="row more"><svg class="i"><use href="#arrow" /></svg>tutti i 24</div>
+				<div class="group">Metodo <span>4</span></div>
+				<div class="row"><span class="n">01</span>Architettura prima del codice</div>
+				<div class="row"><span class="n">02</span>Il contesto è il lavoro</div>
+				<div class="row"><span class="n">03</span>Misurare invece di fidarsi</div>
+				<div class="row"><span class="n">04</span>Il mio setup</div>
+			</aside>
+
+			<main class="card pane">
+				<div class="bar">~ / <b>benvenuto</b><span class="end"><svg class="i"><use href="#sun" /></svg><span>en <b>it</b></span></span></div>
+				<div class="scroll">
+					<div class="page">
+						<!-- X, oggi. -->
+						<section class="hx" data-only="x">
+							<h1 class="hx-status"><span class="led"></span><span class="name">Simone Salerno</span><span>Lead AI Engineer in Yellow Tech · Milano</span></h1>
+							<p class="headline" data-glow data-slot="headline"></p>
+							<p class="intro" data-slot="intro"></p>
+							<dl class="hx-facts">
+								<dt class="label">programmo con</dt><dd>Claude Code e Codex, con un solo contesto condiviso</dd>
+								<dt class="label">nei prodotti</dt><dd>agenti su harness su misura, come quello di questo sito</dd>
+								<dt class="label">contatti</dt><dd class="contact"><span data-slot="copy"></span><span data-slot="social"></span></dd>
+							</dl>
+						</section>
+
+						<!-- A, scheda. -->
+						<section data-only="a">
+							<div class="sheet">
+								<div class="sheet-head">
+									<div class="cell"><span class="label">nome</span><h1 class="v"><span class="led"></span>Simone Salerno</h1></div>
+									<div class="cell"><span class="label">ruolo</span><span class="v">Lead AI Engineer</span></div>
+									<div class="cell"><span class="label">dove</span><span class="v">Yellow Tech · Milano</span></div>
+								</div>
+								<div class="sheet-title"><p class="headline" data-glow data-slot="headline"></p></div>
+								<div class="sheet-body">
+									<div class="cell"><span class="label">progetti</span><p class="intro" data-slot="intro"></p></div>
+									<dl class="cell sheet-facts">
+										<div><dt class="label">programmo con</dt><dd>Claude Code e Codex, con un solo contesto condiviso</dd></div>
+										<div><dt class="label">nei prodotti</dt><dd>agenti su harness su misura, come quello di questo sito</dd></div>
+									</dl>
+								</div>
+								<div class="sheet-foot"><span class="label">contatti</span><span data-slot="copy"></span><span data-slot="social"></span></div>
+							</div>
+						</section>
+
+						<!-- B, riquadri. -->
+						<section class="boxes" data-only="b">
+							<fieldset class="box box-main">
+								<legend><h1><span class="led"></span>Simone Salerno</h1></legend>
+								<p class="hx-status">Lead AI Engineer in Yellow Tech · Milano</p>
+								<p class="headline" data-glow data-slot="headline"></p>
+								<p class="intro" data-slot="intro"></p>
+							</fieldset>
+							<fieldset class="box box-side">
+								<legend>stack</legend>
+								<dl class="box-facts">
+									<div><span class="n">01</span><dt class="label">programmo con</dt><dd>Claude Code e Codex, con un solo contesto condiviso</dd></div>
+									<div><span class="n">02</span><dt class="label">nei prodotti</dt><dd>agenti su harness su misura, come quello di questo sito</dd></div>
+								</dl>
+							</fieldset>
+							<fieldset class="box box-side">
+								<legend>contatti</legend>
+								<span data-slot="copy"></span>
+								<span data-slot="social"></span>
+							</fieldset>
+						</section>
+
+						<!-- C, colonne. -->
+						<section class="cols" data-only="c">
+							<aside class="id">
+								<h1 class="id-name"><span class="led"></span>Simone Salerno</h1>
+								<p class="id-role">Lead AI Engineer<br />Yellow Tech · Milano</p>
+								<dl class="id-facts">
+									<div><dt class="label">programmo con</dt><dd>Claude Code e Codex, con un solo contesto condiviso</dd></div>
+									<div><dt class="label">nei prodotti</dt><dd>agenti su harness su misura, come quello di questo sito</dd></div>
+								</dl>
+								<div class="id-contact"><span class="label">contatti</span><span data-slot="copy"></span><span data-slot="social"></span></div>
+							</aside>
+							<div class="cols-main">
+								<p class="headline" data-glow data-slot="headline"></p>
+								<p class="intro" data-slot="intro"></p>
+							</div>
+						</section>
+
+						<!-- Da dove iniziare: uguale in ogni struttura. -->
+						<section class="start">
+							<h2 class="label">Da dove iniziare</h2>
+							<div class="start-grid">
+								<a class="tile" href="#">
+									<div class="tile-vis ask" aria-hidden="true">
+										<span class="bubble">Come lavora Simone con i coding agent?</span>
+										<span class="reading"><span class="led"></span>legge il codice</span>
+										<span class="skel" style="width: 82%"></span>
+										<span class="skel" style="width: 64%"></span>
+									</div>
+									<div class="tile-text">
+										<span class="tile-title"><span><svg class="i bot"><use href="#bot" /></svg>Chiedi all'agente</span><svg class="arrow"><use href="#arrow" /></svg></span>
+										<span class="tile-note">Risponde su progetti, codice e metodo, leggendo i repo.</span>
+									</div>
+								</a>
+								<a class="tile" href="#">
+									<div class="tile-vis">
+										<img class="cover" src="../../src/content/projects/relay/cover.webp" alt="" />
+										<img class="cover-logo" data-logo="relay" alt="" />
+									</div>
+									<div class="tile-text">
+										<span class="tile-title"><span><span class="led"></span>Relay</span><svg class="arrow"><use href="#arrow" /></svg></span>
+										<span class="tile-note">Terminale nativo per macOS pensato per far girare tanti coding agent in parallelo, con lo stato di ogni agente letto dagli hook e non dall'output.</span>
+									</div>
+								</a>
+								<a class="tile" href="#">
+									<div class="tile-vis quote">
+										<p><span class="q">“</span>Una regola scritta in un prompt è una probabilità, la stessa regola in un hook è una <span class="q">garanzia</span>.<span class="q">”</span></p>
+										<span class="src">02 · Il contesto è il lavoro</span>
+										<ol aria-hidden="true"><li>01</li><li class="on">02</li><li>03</li><li>04</li></ol>
+									</div>
+									<div class="tile-text">
+										<span class="tile-title">Metodo<svg class="arrow"><use href="#arrow" /></svg></span>
+										<span class="tile-note">Come lavoro con i coding agent.</span>
+									</div>
+								</a>
+							</div>
+						</section>
+					</div>
+				</div>
+			</main>
+		</div>
+
+		<script>
+			const DESC = {
+				x: 'oggi: la pila di blocchi senza bordi, il termine di paragone',
+				a: 'scheda: un foglio coi filetti, intestazione a celle, intro e fatti affiancati, contatti in chiusura',
+				b: 'riquadri: tre pannelli da terminale col titolo sul bordo, sulla griglia delle card',
+				c: 'colonne: identità a sinistra dietro un filetto, il titolo grande a destra'
+			};
+			const PALS = {
+				1: 'viola: come oggi, ovunque',
+				2: 'neutro: grafite, il viola solo dove si tocca',
+				3: 'ambra: base neutra, accento ambra nei soli posti d’identità'
+			};
+			const KEY = `concept:${location.pathname}`;
+			const root = document.documentElement;
+			const body = document.body;
+			const load = () => { try { return JSON.parse(localStorage.getItem(KEY) || '{}'); } catch { return {}; } };
+			const save = (s) => { try { localStorage.setItem(KEY, JSON.stringify({ ...load(), ...s })); } catch {} };
+
+			// The shared pieces of the home, written once and placed in every structure.
+			const LIGHT = ['darwin-chess', 'nexus', 'motio'];
+			const SHOWCASE = [['relay', 'Relay'], ['darwin-chess', 'darwin-chess'], ['nexus', 'Nexus'], ['motio', 'Motio'], ['varco', 'Varco'], ['floppy', 'Floppy']];
+			const icon = (id, cls = '') => `<svg class="${cls}"><use href="#${id}" /></svg>`;
+			const SLOTS = {
+				headline: `Porto l'AI generativa nelle aziende, <em>dal prototipo alla produzione.</em>`,
+				intro: `Per conto mio costruisco progetti <span class="logos">${SHOWCASE.map(([p, t]) => `<a href="#" title="${t}"><img data-logo="${p}" alt="${t}" /></a>`).join('')}</span>, e qui li racconto, anche quelli che si sono fermati.`,
+				copy: `<button class="copy" data-copy="hello@esse.dev">hello@esse.dev${icon('copy')}</button>`,
+				social: `<span class="social">${['linkedin', 'github', 'instagram', 'x'].map((s) => `<a href="#">${s}${icon('out')}</a>`).join('')}</span>`
+			};
+			document.querySelectorAll('[data-slot]').forEach((el) => {
+				if (el.tagName === 'SPAN' && el.dataset.slot !== 'intro' && el.dataset.slot !== 'headline') el.outerHTML = SLOTS[el.dataset.slot];
+				else el.innerHTML = SLOTS[el.dataset.slot];
+			});
+			const logos = () => document.querySelectorAll('[data-logo]').forEach((img) => {
+				const p = img.dataset.logo;
+				const light = root.dataset.theme === 'light' && LIGHT.includes(p);
+				img.src = `../../src/content/projects/${p}/logo${light ? '-light' : ''}.svg`;
+			});
+			document.addEventListener('click', (e) => {
+				const b = e.target.closest('[data-copy]');
+				if (b) {
+					b.dataset.copied = '';
+					b.querySelector('use').setAttribute('href', '#check');
+					setTimeout(() => { delete b.dataset.copied; b.querySelector('use').setAttribute('href', '#copy'); }, 1400);
+				}
+				if (e.target.closest('a[href="#"]')) e.preventDefault();
+			});
+
+			const label = (v) => `${v.toUpperCase()} ${DESC[v].split(':')[0]}`;
+			document.querySelector('[data-buttons]').innerHTML = Object.keys(DESC).map((v) => `<button data-v="${v}">${label(v)}</button>`).join(' ');
+			document.querySelector('[data-pals]').innerHTML = Object.keys(PALS).map((p) => `<button data-pal="${p}">${p} ${PALS[p].split(':')[0]}</button>`).join(' ');
+			const desc = () => (document.querySelector('[data-desc]').textContent = `${DESC[body.dataset.v]}  ·  palette ${PALS[root.dataset.pal]}`);
+
+			const pick = (v) => {
+				if (!DESC[v]) return;
+				body.dataset.v = v;
+				document.querySelectorAll('.switch [data-v]').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.v === v)));
+				document.querySelectorAll('[data-only]').forEach((el) => (el.hidden = !el.dataset.only.split(/\s+/).includes(v)));
+				history.replaceState(null, '', `${location.search}#${v}${root.dataset.pal}`);
+				desc();
+			};
+			const setPal = (p) => {
+				if (!PALS[p]) return;
+				root.dataset.pal = p;
+				document.querySelectorAll('.switch [data-pal]').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.pal === p)));
+				save({ pal: p });
+				history.replaceState(null, '', `${location.search}#${body.dataset.v}${p}`);
+				desc();
+			};
+			const setTheme = (t) => { root.dataset.theme = t; save({ theme: t }); logos(); };
+
+			document.querySelector('.switch').addEventListener('click', (e) => {
+				const v = e.target.closest('[data-v]');
+				const p = e.target.closest('[data-pal]');
+				if (v) pick(v.dataset.v);
+				if (p) setPal(p.dataset.pal);
+			});
+			document.querySelector('[data-theme-toggle]').addEventListener('click', () => setTheme(root.dataset.theme === 'dark' ? 'light' : 'dark'));
+			addEventListener('keydown', (e) => {
+				if (e.metaKey || e.ctrlKey || e.altKey || e.target.closest('input, textarea, select, [contenteditable]')) return;
+				const k = e.key.toLowerCase();
+				if (k === 't') setTheme(root.dataset.theme === 'dark' ? 'light' : 'dark');
+				else if (k === 'p') body.dataset.chrome = body.dataset.chrome === 'off' ? 'on' : 'off';
+				else if (/^\d$/.test(k)) setPal(k);
+				else pick(k);
+			});
+
+			const saved = load();
+			root.dataset.theme = saved.theme || (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light');
+			logos();
+			const [, hv, hp] = location.hash.match(/^#([a-z])(\d)?$/) || [];
+			setPal(hp || saved.pal || '1');
+			pick(DESC[hv] ? hv : 'x');
+		</script>
+	</body>
+</html>
