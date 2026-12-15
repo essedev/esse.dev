@@ -129,7 +129,10 @@ trailers (`Proposal-Group`, `-Scope`, `-Why`, `-From`, `-Variant`, `-Anchor`, `-
 main lists the proposals. `integrations/proposals/git.ts` reads them and composes a view: the
 base with each chosen branch merged in memory, required ones first; a merge that conflicts
 goes through a resolution branch for those variants, or stays out and is reported. Merge
-commits carry a fixed date, so the same choices always give the same commit.
+commits carry a fixed date, so the same choices always give the same commit. A resolution is
+written once: `sync` merges it again on its variants' new tips instead of rebasing it, and
+`accept` teaches git rerere what it resolved before deleting it, so the proposals it joined
+rebase over the accepted one with the same resolution.
 
 `pnpm review start <name>` (`scripts/review.ts`) keeps three worktrees in `<repo>-review/`:
 `base` and `view` run a dev server each (the first free pair in esse.dev's Portsage range, 4770-4779, the view first),

@@ -22,8 +22,10 @@ import {
 	compose,
 	ensureReview,
 	git,
+	learnResolution,
 	listProposals,
 	parseResolutionName,
+	rebaseKnown,
 	readState,
 	rebuildResolution,
 	repoRoot,
@@ -252,6 +254,18 @@ function accept(id: string, letter = 'a') {
 	if (git(root, ['branch', '--show-current']) !== 'main') fail(`${root} is not on main`);
 	if (git(root, ['status', '--porcelain', '--untracked-files=no']))
 		fail(`${root} has uncommitted changes`);
+	// Its resolutions go with it: what they resolved is learned first, so the sync replays it
+	// on the proposals they joined it with.
+	const dir = ensureWorktree('author', baseOf(root, review));
+	if (git(dir, ['status', '--porcelain'])) fail(`${dir} has uncommitted changes`);
+	for (const ref of git(root, [
+		'for-each-ref',
+		'--format=%(refname:short)',
+		`refs/heads/${branchOf(review, '')}`
+	]).split('\n'))
+		if (parseResolutionName(ref.split('/').at(-1) ?? '')?.includes(`${id}-${letter}`))
+			learnResolution(dir, ref);
+	git(dir, ['checkout', '--quiet', '--detach', baseOf(root, review)]);
 	run(root, 'git', ['cherry-pick', `${baseOf(root, review)}..${branch}`]);
 	removeProposal(review, id);
 	console.log(`${id}-${letter} is on main. pnpm review sync moves the other proposals onto it.`);
@@ -288,14 +302,9 @@ function sync() {
 			requires.some((req) => r.endsWith(`/${req}-a`))
 		);
 		const [onto, upstream] = parent ? [parent[1].now, parent[1].old] : [newBase, oldBase];
-		const result = spawnSync('git', ['rebase', '--quiet', '--onto', onto, upstream, ref], {
-			cwd: dir,
-			stdio: 'inherit'
-		});
-		if (result.status !== 0) {
-			spawnSync('git', ['rebase', '--abort'], { cwd: dir });
+		// A conflict with a proposal accepted on main was resolved once: rerere knows it.
+		if (!rebaseKnown(dir, onto, upstream, ref))
 			fail(`${ref} does not rebase cleanly on main: rebase it by hand in ${dir}, then sync again`);
-		}
 		tips.set(ref, { old: oid, now: git(root, ['rev-parse', ref]) });
 	}
 	// A resolution is a merge: rebasing it would flatten it and meet its conflict again.

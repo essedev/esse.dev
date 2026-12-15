@@ -158,33 +158,69 @@ const succeeds = (cwd: string, args: string[]) => {
 	}
 };
 
+const RERERE = ['-c', 'rerere.enabled=true', '-c', 'rerere.autoUpdate=true'];
+
+/**
+ * Teaches git rerere the conflicts a resolution branch resolved by hand, by replaying its
+ * merge in the worktree `dir`: a later merge or rebase that meets them applies the same
+ * resolution. The merge commit it learned from, or null when the branch has none.
+ */
+export function learnResolution(dir: string, ref: string): string | null {
+	const merge = git(dir, ['rev-list', '--first-parent', '--merges', '-n1', ref]);
+	if (!merge) return null;
+	const [first, ...others] = git(dir, ['rev-list', '--parents', '-n1', merge]).split(' ').slice(1);
+	git(dir, ['checkout', '--quiet', '--detach', first]);
+	if (!succeeds(dir, [...RERERE, 'merge', '--no-ff', '--no-edit', ...others])) {
+		git(dir, [...RERERE, 'rerere']);
+		git(dir, ['checkout', merge, '--', '.']);
+		git(dir, [...RERERE, 'rerere']);
+		git(dir, ['reset', '--quiet', '--hard']);
+	}
+	return merge;
+}
+
+/**
+ * A branch rebased with `git rebase --onto`, in the worktree `dir`, going on past the
+ * conflicts git rerere resolves. False, with the branch where it was, at a conflict it does
+ * not know.
+ */
+export function rebaseKnown(dir: string, onto: string, upstream: string, ref: string): boolean {
+	const editor = { GIT_EDITOR: 'true' };
+	let done = succeeds(dir, [...RERERE, 'rebase', '--quiet', '--onto', onto, upstream, ref]);
+	while (!done && !git(dir, ['diff', '--name-only', '--diff-filter=U'])) {
+		try {
+			git(dir, [...RERERE, 'rebase', '--continue'], undefined, editor);
+			done = true;
+		} catch {
+			// A later commit met another conflict: the loop looks at it.
+			if (!existsSync(gitPath(dir, 'rebase-merge'))) break;
+		}
+	}
+	if (!done) succeeds(dir, ['rebase', '--abort']);
+	return done;
+}
+
+const gitPath = (dir: string, name: string) =>
+	resolve(dir, git(dir, ['rev-parse', '--git-path', name]));
+
 /**
  * A resolution branch merged again on its variants' new tips, in the worktree `dir`, keeping
  * the conflicts resolved by hand. A rebase would replay the variants one over the other and
- * meet the same conflict with no resolution: here the old merge is replayed first and its
- * result taught to git rerere, which then applies it to the new merge. Commits made after the
- * merge follow it. Throws, with the branch where it was, when the new merge meets a conflict
- * the old one did not have.
+ * meet the same conflict with no resolution: here the old merge teaches git rerere its
+ * resolution, which then applies to the new merge. Commits made after the merge follow it.
+ * Throws, with the branch where it was, when the new merge meets a conflict the old one did
+ * not have.
  */
 export function rebuildResolution(dir: string, ref: string, parts: string[]): void {
-	const rerere = ['-c', 'rerere.enabled=true', '-c', 'rerere.autoUpdate=true'];
 	const oldTip = git(dir, ['rev-parse', ref]);
-	const merge = git(dir, ['rev-list', '--first-parent', '--merges', '-n1', oldTip]);
+	const merge = learnResolution(dir, ref);
 	if (!merge) throw new Error(`${ref} has no merge to rebuild`);
-	const [first, ...others] = git(dir, ['rev-list', '--parents', '-n1', merge]).split(' ').slice(1);
 	const after = git(dir, ['rev-list', '--reverse', `${merge}..${oldTip}`])
 		.split('\n')
 		.filter(Boolean);
-	git(dir, ['checkout', '--quiet', '--detach', first]);
-	if (!succeeds(dir, [...rerere, 'merge', '--no-ff', '--no-edit', ...others])) {
-		git(dir, [...rerere, 'rerere']);
-		git(dir, ['checkout', merge, '--', '.']);
-		git(dir, [...rerere, 'rerere']);
-		git(dir, ['reset', '--quiet', '--hard']);
-	}
 	git(dir, ['checkout', '--quiet', '-B', ref, parts[0]]);
 	const merged =
-		succeeds(dir, [...rerere, 'merge', '--no-ff', '--no-edit', ...parts.slice(1)]) ||
+		succeeds(dir, [...RERERE, 'merge', '--no-ff', '--no-edit', ...parts.slice(1)]) ||
 		(!git(dir, ['diff', '--name-only', '--diff-filter=U']) &&
 			succeeds(dir, ['commit', '--quiet', '--no-edit']));
 	const carried = merged && after.every((c) => succeeds(dir, ['cherry-pick', c]));

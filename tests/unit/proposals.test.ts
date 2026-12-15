@@ -10,18 +10,20 @@ import {
 } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import { lcsPairs, wordDiff } from '../../integrations/proposals/diff';
 import {
 	changesTo,
 	compose,
 	ensureReview,
 	git,
+	learnResolution,
 	listProposals,
 	parseResolutionName,
 	parseTrailers,
 	moveHead,
 	parseVariantName,
+	rebaseKnown,
 	rebuildResolution,
 	writeChanges
 } from '../../integrations/proposals/git';
@@ -241,7 +243,8 @@ describe('rebuildResolution', () => {
 	const B = 'review/r/p2-a';
 	const JOIN = 'review/r/p1-a+p2-a';
 
-	beforeAll(() => {
+	// A fresh repository per test: each one moves the branches.
+	beforeEach(() => {
 		repo = mkdtempSync(join(tmpdir(), 'review-'));
 		git(repo, ['init', '--quiet', '-b', 'main']);
 		git(repo, ['config', 'user.email', 'test@example.com']);
@@ -269,7 +272,7 @@ describe('rebuildResolution', () => {
 		git(repo, ['rebase', '--quiet', 'main', B]);
 		git(repo, ['checkout', '--quiet', '--detach', 'main']);
 	});
-	afterAll(() => rmSync(repo, { recursive: true }));
+	afterEach(() => rmSync(repo, { recursive: true }));
 
 	it('merges the new tips with the old resolution and the commits after it', () => {
 		rebuildResolution(repo, JOIN, [A, B]);
@@ -279,6 +282,17 @@ describe('rebuildResolution', () => {
 		const merge = git(repo, ['rev-list', '--first-parent', '--merges', '-n1', JOIN]);
 		const parents = git(repo, ['rev-list', '--parents', '-n1', merge]).split(' ').slice(1);
 		expect(parents).toEqual([git(repo, ['rev-parse', A]), git(repo, ['rev-parse', B])]);
+	});
+
+	it('rebases a variant over one accepted on main, with the resolution they shared', () => {
+		learnResolution(repo, JOIN);
+		const upstream = git(repo, ['rev-parse', 'main']);
+		git(repo, ['checkout', '--quiet', 'main']);
+		git(repo, ['cherry-pick', `main..${A}`]);
+		git(repo, ['checkout', '--quiet', '--detach', 'main']);
+		expect(rebaseKnown(repo, 'main', upstream, B)).toBe(true);
+		expect(read(B, 'a.txt')).toBe('one\nTWO by both\nthree');
+		git(repo, ['checkout', '--quiet', '--detach', 'main']);
 	});
 
 	it('leaves the branch where it was when the conflict is a new one', () => {
