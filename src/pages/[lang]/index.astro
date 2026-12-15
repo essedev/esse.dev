@@ -1,6 +1,7 @@
 ---
 import { getImage, Image } from 'astro:assets';
 import { ArrowRight, Copy, Check, BotMessageSquare } from '@lucide/astro';
+import Box from '../../components/Box.astro';
 import CoverIcon from '../../components/detail/CoverIcon.astro';
 import Page from '../../components/Page.astro';
 import ProjectLogo from '../../components/ProjectLogo.astro';
@@ -29,7 +30,7 @@ const [{ page: welcome, projects: introProjects }, contact, projects, method] = 
 ]);
 const { title, eyebrow, facts } = welcome.data;
 
-// The headline is what I do, the largest line; the name stays the h1, as a status line.
+// The headline is what I do, the largest line; the name stays the h1, on the main box's border.
 const headline = splitEmphasis(welcome.data.headline);
 const [introBefore, introAfter] = welcome.data.intro.split('{projects}');
 const projectHref = (slug: string) => `/${lang}/${routes.projects}/${slug}`;
@@ -76,8 +77,10 @@ const jsonLd = [
 		image: portrait
 	})
 ];
+// The cards take the boxes' hairline and no fill at rest: one material for the whole home, the
+// fill only under the pointer.
 const card =
-	'group bg-surface/60 hover:bg-hover flex flex-col overflow-hidden rounded-[var(--radius-card)] transition-colors';
+	'group border-rule hover:bg-surface/60 flex flex-col overflow-hidden rounded-[var(--radius-panel)] border transition-colors';
 const cardText = 'flex flex-col gap-1 px-4.5 pt-4 pb-4.5';
 const cardTitle =
 	'text-fg flex items-center justify-between gap-2.5 text-[1.0625rem] font-medium tracking-tight';
@@ -93,98 +96,100 @@ const cardArrow = 'text-subtle group-hover:text-accent size-4 shrink-0 transitio
 	jsonLd={jsonLd}
 >
 	<Page>
-		{/* "Where to start" sits at the bottom of the pane on a tall screen, like the pager of the
-		    detail pages (mt-auto inside Page); on a short one it follows the facts, 3rem below. */}
+		{/* "Where to start" follows the boxes at a fixed distance, its name written like theirs:
+		    one composition, whatever the pane's height. */}
 		<div class="flex grow flex-col">
-			<section class="flex flex-col">
-				<h1 class="text-muted flex flex-wrap items-center gap-x-3 gap-y-2 font-mono text-[0.8125rem] font-normal">
-					<span class="led" data-status="in-progress"></span>
-					<span class="text-fg text-[0.9375rem]">{title}</span>
-					<span>{eyebrow}</span>
-				</h1>
-				<p
-					data-glow
-					class="text-fg mt-6 text-[clamp(2rem,1.3rem+2vw,3rem)] leading-[1.08] font-medium tracking-[-0.03em] text-balance"
-				>
-					{headline.before}
-					<em class="text-accent not-italic">{headline.accent}</em>
-					{headline.after}
-				</p>
-				<p class="text-text mt-6 text-[clamp(1.0625rem,0.98rem+0.3vw,1.25rem)] leading-[1.65] text-pretty">
-					{introBefore}
-					<span class="mx-0.5 inline-flex align-[-0.35em] leading-none">
-						{introProjects.map((p) => (
+			{/* Three boxes on the cards' grid (concept W, B): the name on the main one's border is the
+			    page's h1, in ink; the facts and the contacts sit beside it. */}
+			<section class="grid gap-3 md:grid-cols-2 xl:grid-cols-12">
+				<Box class="gap-5.5 px-7 pt-4.5 pb-7.5 md:col-span-2 xl:col-span-8 xl:row-span-2">
+					<h1 slot="title" class="text-fg flex items-center gap-2.5 font-normal normal-case">
+						<span class="led" data-status="in-progress"></span>
+						{title}
+					</h1>
+					<p class="text-muted font-mono text-[0.8125rem]">{eyebrow}</p>
+					<p
+						data-glow
+						class="text-fg text-[clamp(2rem,1.3rem+2vw,3rem)] leading-[1.08] font-medium tracking-[-0.03em] text-balance"
+					>
+						{headline.before}
+						<em class="text-accent not-italic">{headline.accent}</em>
+						{headline.after}
+					</p>
+					<p class="text-text text-[clamp(1.0625rem,0.98rem+0.3vw,1.25rem)] leading-[1.65] text-pretty">
+						{introBefore}
+						<span class="mx-0.5 inline-flex align-[-0.35em] leading-none">
+							{introProjects.map((p) => (
+								<a
+									href={projectHref(p.text.slug)}
+									class="group/logo relative flex rounded-[var(--radius-control)] outline-offset-4 not-first:-ml-[7px] hover:z-10 focus-visible:z-10"
+								>
+									<span class="flex motion-safe:transition-[scale] motion-safe:duration-200 motion-safe:group-hover/logo:scale-[1.18] motion-safe:group-focus-visible/logo:scale-[1.18]">
+										{p.meta.logo && (
+											<ProjectLogo
+												logo={p.meta.logo}
+												logoLight={p.meta.logoLight}
+												size="inline"
+												class="[filter:var(--stack-shadow)]"
+											/>
+										)}
+									</span>
+									<span class="bg-panel text-fg ring-line pointer-events-none absolute bottom-[calc(100%+5px)] left-1/2 -translate-x-1/2 rounded-[var(--radius-control)] px-1.5 pt-0.5 pb-[3px] font-mono text-[0.6875rem] leading-[1.3] whitespace-nowrap opacity-0 shadow-[var(--logo-shadow)] ring-1 transition-opacity duration-150 group-hover/logo:opacity-100 group-focus-visible/logo:opacity-100">
+										{p.text.title}
+									</span>
+								</a>
+							))}
+						</span>
+						{introAfter}
+					</p>
+				</Box>
+				{facts.length > 0 && (
+					<Box title={t('stack')} class="xl:col-span-4">
+						<dl class="flex flex-col gap-3.5 text-[0.9375rem]">
+							{facts.map((f, i) => (
+								<div class="grid grid-cols-[1.5rem_minmax(0,1fr)] gap-x-2 gap-y-0.5">
+									<span class="text-subtle font-mono text-[0.7rem] leading-[1.9]">{number(i)}</span>
+									<dt class="label">{f.label}</dt>
+									<dd class="text-text col-start-2 leading-normal">{f.value}</dd>
+								</div>
+							))}
+						</dl>
+					</Box>
+				)}
+				{email && (
+					<Box title={t('contacts')} class="items-start xl:col-span-4">
+						<span class="bg-surface inline-flex items-stretch gap-0.5 rounded-[var(--radius-control)] p-0.5 font-mono text-[0.8125rem]">
 							<a
-								href={projectHref(p.text.slug)}
-								class="group/logo relative flex rounded-[var(--radius-control)] outline-offset-4 not-first:-ml-[7px] hover:z-10 focus-visible:z-10"
+								href={`mailto:${email}`}
+								class="hover:bg-hover inline-flex items-center rounded-[calc(var(--radius-control)-2px)] py-1 pr-2 pl-2.5 transition-colors"
 							>
-								<span class="flex motion-safe:transition-[scale] motion-safe:duration-200 motion-safe:group-hover/logo:scale-[1.18] motion-safe:group-focus-visible/logo:scale-[1.18]">
-									{p.meta.logo && (
-										<ProjectLogo
-											logo={p.meta.logo}
-											logoLight={p.meta.logoLight}
-											size="inline"
-											class="[filter:var(--stack-shadow)]"
-										/>
-									)}
-								</span>
-								<span class="bg-panel text-fg ring-line pointer-events-none absolute bottom-[calc(100%+5px)] left-1/2 -translate-x-1/2 rounded-[var(--radius-control)] px-1.5 pt-0.5 pb-[3px] font-mono text-[0.6875rem] leading-[1.3] whitespace-nowrap opacity-0 shadow-[var(--logo-shadow)] ring-1 transition-opacity duration-150 group-hover/logo:opacity-100 group-focus-visible/logo:opacity-100">
-									{p.text.title}
-								</span>
+								{email}
 							</a>
-						))}
-					</span>
-					{introAfter}
-				</p>
-
-				<dl class="mt-9 grid grid-cols-1 items-baseline gap-y-1.5 text-[0.9375rem] sm:grid-cols-[auto_minmax(0,1fr)] sm:gap-x-8 sm:gap-y-4">
-					{facts.map((f) => (
-						<>
-							<dt class="label">{f.label}</dt>
-							<dd class="text-text max-sm:mb-3.5">{f.value}</dd>
-						</>
-					))}
-					{email && (
-						<>
-							<dt class="label">{t('contacts')}</dt>
-							<dd class="flex flex-wrap items-center gap-x-5 gap-y-3 max-sm:mt-1">
-								<span class="bg-surface inline-flex items-stretch gap-0.5 rounded-[var(--radius-control)] p-0.5 font-mono text-[0.8125rem]">
-									<a
-										href={`mailto:${email}`}
-										class="hover:bg-hover inline-flex items-center rounded-[calc(var(--radius-control)-2px)] py-1 pr-2 pl-2.5 transition-colors"
-									>
-										{email}
-									</a>
-									<button
-										type="button"
-										data-copy={email}
-										data-copy-message={t('emailCopied')}
-										aria-label={t('copyEmail')}
-										title={t('copyEmail')}
-										class="group hover:bg-hover inline-flex items-center rounded-[calc(var(--radius-control)-2px)] px-2 transition-colors"
-									>
-										<Copy
-											data-motion="copy"
-											class="text-subtle size-3.5 group-data-[copied]:hidden"
-										/>
-										<Check
-											data-motion="check"
-											class="text-live hidden size-3.5 group-data-[copied]:block"
-										/>
-									</button>
-								</span>
-								<SocialLinks links={social} class="text-[0.8125rem]" />
-							</dd>
-						</>
-					)}
-				</dl>
+							<button
+								type="button"
+								data-copy={email}
+								data-copy-message={t('emailCopied')}
+								aria-label={t('copyEmail')}
+								title={t('copyEmail')}
+								class="group hover:bg-hover inline-flex items-center rounded-[calc(var(--radius-control)-2px)] px-2 transition-colors"
+							>
+								<Copy data-motion="copy" class="text-subtle size-3.5 group-data-[copied]:hidden" />
+								<Check
+									data-motion="check"
+									class="text-live hidden size-3.5 group-data-[copied]:block"
+								/>
+							</button>
+						</span>
+						<SocialLinks links={social} class="text-[0.8125rem]" />
+					</Box>
+				)}
 			</section>
 
-			<section aria-labelledby="start-here" class="mt-auto pt-12">
-				<h2 id="start-here" class="label">
+			<section aria-labelledby="start-here" class="mt-8">
+				<h2 id="start-here" class="text-subtle px-3 font-mono text-[0.8125rem] lowercase">
 					{t('startHere')}
 				</h2>
-				<div class="mt-4 grid gap-3 md:grid-cols-3">
+				<div class="mt-2.5 grid gap-3 md:grid-cols-3">
 					<a href={askHref} class={card}>
 						<div class="flex min-h-40 flex-1 flex-col gap-2.5 p-4.5" aria-hidden="true">
 							<span class="bg-accent/18 text-fg max-w-[85%] self-end rounded-[var(--radius-panel)] rounded-br-[3px] px-3 py-2 text-[0.8125rem]">

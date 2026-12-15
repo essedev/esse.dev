@@ -5,8 +5,8 @@
  * and the lists one moves through stay open (concept Y).
  */
 interface Props {
-	/** The name on the border. */
-	title: string;
+	/** The name on the border, unless the `title` slot gives it. */
+	title?: string;
 	/** A short aside after the name, such as the date of a note. */
 	note?: string;
 	/** The name is the section's heading, with this id for `aria-labelledby`. */
@@ -19,13 +19,15 @@ const { title, note, headingId, class: className } = Astro.props;
 
 <fieldset class:list={['box', className]} aria-labelledby={headingId}>
 	<legend>
-		{headingId ? (
-			<h2 id={headingId} class="inline">
-				{title}
-			</h2>
-		) : (
-			title
-		)}
+		<slot name="title">
+			{headingId ? (
+				<h2 id={headingId} class="inline">
+					{title}
+				</h2>
+			) : (
+				title
+			)}
+		</slot>
 		{note && <span class="box-note">{note}</span>}
 	</legend>
 	<slot />
