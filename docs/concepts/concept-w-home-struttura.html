@@ -7,7 +7,7 @@
 		<!--
 			Concept W: come dare struttura alla parte alta della home (nome, titolo, intro, fatti,
 			contatti) e quanto viola lasciare nel sito.
-			Tasti: x a b c per la struttura, 1 2 3 per la palette (valgono per ogni struttura), t tema,
+			Tasti: x a b c (giro 1-2) e d e f (giro 3) per la struttura, h l'altezza della finestra, 1 2 3 per la palette (valgono per ogni struttura), t tema,
 			p nasconde la barra. Le cifre qui non sono sottovarianti: sono il secondo asse.
 
 			Il problema (screenshot di Simone, home in inglese a ~1000 px di pannello):
@@ -67,6 +67,29 @@
 			ridiceva il nome. Ora il nome col LED è il titolo sul bordo (ed è l'h1), dentro resta solo
 			"Lead AI Engineer in Yellow Tech · Milano". Tutti i titoli sul bordo hanno lo stesso corpo;
 			quello grande è in inchiostro pieno perché è il titolo della pagina, gli altri in grigio.
+
+			Giro 3: B è nel sito (p91, p92 variante C), ma la home ha un'altezza sua (~790 px) e il
+			pannello quella della finestra: a 1512x982 restano 168 px vuoti sotto, a 1920x1080 307.
+			Simone vuole la pagina sempre piena, quasi senza scroll: un bento che prende l'altezza.
+			Tasto h (o i bottoni "altezza") simula la finestra a 760, 900, 982, 1080 e 1300 px; la
+			barra dice quanto resta vuoto sotto e quanto scorre. Meccanismo comune: la griglia prende
+			l'altezza del pannello e la divide in righe (fr), sotto una minima scorre, sopra 1100 px si
+			ferma e sta in mezzo; dentro, ogni riquadro assorbe l'altezza a modo suo (la cover di
+			Relay si ritaglia dall'alto, la chat dell'agente mostra più passi e sfuma, la citazione
+			sta al centro). Sotto i 1100 px di larghezza le tre varianti tornano impilate e la pagina
+			scorre: il riempimento è solo desktop, il telefono resta com'è.
+			D  righe elastiche: la struttura di oggi; le righe in alto hanno l'altezza del contenuto,
+			   le tre card si prendono tutto il resto. Nessun contenuto nuovo.
+			E  bento più denso: aggiunge una riga con adesso, l'ultimo articolo e le ultime modifiche.
+			   Con più riquadri ognuno si allunga meno, e lo spazio in più diventa contenuto.
+			F  presentazione alta: la presentazione a tutta altezza a sinistra, col titolo che cresce
+			   con l'altezza, stack e contatti in fondo al suo riquadro; a destra le tre porte una sopra
+			   l'altra, orizzontali.
+			Dati di E: il testo di adesso è quello di dicembre (now/2026-12-pendant-webshard), i
+			progetti in movimento e le date dalla pagina adesso, l'articolo e le modifiche dai loro
+			file. La chat dell'agente mostra solo strumenti che l'agente ha (dalla pagina agente) e
+			barre al posto della risposta: nessun testo inventato. Lo stile di riquadri e card è
+			quello del sito oggi (filo al 5%, card col filo e il fondo al passaggio).
 		-->
 		<style>
 			@font-face { font-family: 'Geist'; font-weight: 400; src: url(https://cdn.jsdelivr.net/fontsource/fonts/geist@latest/latin-400-normal.woff2) format('woff2'); }
@@ -211,6 +234,7 @@
 			.switch button[aria-pressed='true'] { background: var(--fg); color: var(--desk); }
 			.switch .sep { width: 1px; height: 18px; background: var(--line); margin: 0 4px; }
 			.switch .theme { margin-left: auto; }
+			.switch .measure { color: var(--fg); }
 			.switch p { margin: 0 0 0 10px; flex: 1 1 260px; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 			body[data-chrome='off'] .switch { display: none; }
 
@@ -359,6 +383,92 @@
 			.quote li { flex: 1; text-align: center; padding: 4px 0; border-radius: var(--radius-control); font-family: var(--mono); font-size: 0.65rem; color: var(--subtle); }
 			.quote li.on { background: var(--surface); color: var(--fg); }
 
+			/* Giro 3: la home che riempie l'altezza (D, E, F). */
+			body { --h: 100vh; }
+			body[data-h] { height: auto; min-height: 100%; }
+			body[data-h] .window { flex: none; height: calc(var(--h) - 24px); }
+			body[data-chrome='off'][data-h] .window { height: calc(var(--h) - 24px); }
+			.page:has(.fill:not([hidden])) { padding-block: 20px 24px; }
+			.fill { flex: 1 0 auto; width: 100%; max-height: 1100px; margin-block: auto; display: grid; gap: 12px; grid-template-columns: repeat(12, minmax(0, 1fr)); }
+			.fill .box { margin: 0; }
+			.fill .box-main { grid-row: auto; display: flex; flex-direction: column; gap: 22px; }
+			.fill .box-side { grid-column: auto; }
+			.fill .tile { border: 1px solid var(--rule); background: transparent; border-radius: var(--radius-panel); min-height: 0; }
+			.fill .tile:hover { background: var(--surface-60); }
+			/* What stretches holds no height of its own: the grid sizes by the rest, these fill it. */
+			.fill .tile-vis { min-height: 7rem; contain: size; }
+			.fill .tile-vis.quote { contain: none; }
+			.fill .box-side .social { flex-direction: row; gap: 8px 16px; }
+			.fill .start-label { align-self: end; padding: 4px 12px 0; font-family: var(--mono); font-size: 0.8125rem; color: var(--subtle); }
+			/* The agent's preview: as many steps and lines as the height holds, the last fading. */
+			.ask.grow { overflow: hidden; -webkit-mask-image: linear-gradient(#000 calc(100% - 3rem), transparent); mask-image: linear-gradient(#000 calc(100% - 3rem), transparent); }
+			.step { display: inline-flex; align-self: flex-start; align-items: center; gap: 6px; padding: 4px 8px; border-radius: var(--radius-control); background: var(--surface); font-family: var(--mono); font-size: 0.7rem; color: var(--muted); }
+			.step svg { width: 12px; height: 12px; }
+			.quote.mid { justify-content: center; padding-bottom: 14px; }
+			.quote.mid ol { margin-top: 18px; }
+
+			/* D: the rows on top as tall as their content, the cards take the rest. */
+			.fd { grid-template-rows: auto auto auto minmax(16rem, 1fr); }
+			.fd .box-main { grid-column: 1 / 9; grid-row: 1 / 3; }
+			.fd .b-stack { grid-column: 9 / 13; grid-row: 1; }
+			.fd .b-contact { grid-column: 9 / 13; grid-row: 2; }
+			.fd .start-label { grid-column: 1 / -1; grid-row: 3; }
+			.fd .tile { grid-column: span 4; grid-row: 4; }
+
+			/* E: four bands, each a share of the height. */
+			.fe { grid-template-rows: minmax(min-content, 0.5fr) minmax(min-content, 0.5fr) minmax(13rem, 1.3fr) minmax(8.5rem, 0.8fr); }
+			/* The last band shows what its height holds, fading: the rest is a click away. */
+			.fe .boxlink .clip { flex: 1; min-height: 0; contain: size; overflow: hidden; display: flex; flex-direction: column; gap: 10px; -webkit-mask-image: linear-gradient(#000 calc(100% - 1.25rem), transparent); mask-image: linear-gradient(#000 calc(100% - 1.25rem), transparent); }
+			.fe .moving { margin-top: 4px; }
+			.fe .b-read .clip { -webkit-mask-image: none; mask-image: none; }
+			.fe .box-main { grid-column: 1 / 8; grid-row: 1 / 3; justify-content: center; }
+			.fe .b-stack { grid-column: 8 / 13; grid-row: 1; }
+			.fe .b-contact { grid-column: 8 / 13; grid-row: 2; }
+			.fe .tile { grid-row: 3; grid-column: span 4; }
+			.fe .b-now { grid-column: 1 / 6; grid-row: 4; }
+			.fe .b-read { grid-column: 6 / 10; grid-row: 4; }
+			.fe .b-log { grid-column: 10 / 13; grid-row: 4; }
+			.boxlink { display: flex; min-height: 0; color: inherit; }
+			.boxlink > .box { flex: 1; display: flex; flex-direction: column; gap: 10px; overflow: hidden; transition: background 0.15s; }
+			.boxlink:hover > .box { background: var(--surface-60); }
+			.box .lead { font-size: 0.9375rem; color: var(--fg); font-weight: 500; letter-spacing: -0.01em; }
+			.box .body { color: var(--text); font-size: 0.875rem; line-height: 1.5; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; overflow: hidden; }
+			.moving { display: flex; flex-direction: column; margin-top: auto; }
+			.moving li { display: flex; align-items: center; gap: 10px; padding: 7px 0; border-top: 1px solid var(--rule); font-size: 0.875rem; }
+			.moving img { width: 18px; height: 18px; border-radius: 4px; }
+			.moving .dot { width: 18px; display: flex; justify-content: center; }
+			.moving .d { margin-left: auto; font-family: var(--mono); font-size: 0.7rem; color: var(--subtle); }
+			.log { display: flex; flex-direction: column; overflow: hidden; contain: size; flex: 1; min-height: 4.5rem; -webkit-mask-image: linear-gradient(#000 calc(100% - 1.5rem), transparent); mask-image: linear-gradient(#000 calc(100% - 1.5rem), transparent); }
+			.log li { display: flex; flex-direction: column; gap: 2px; padding: 7px 0; border-top: 1px solid var(--rule); font-size: 0.875rem; color: var(--text); }
+			.log li:first-child { border-top: 0; padding-top: 0; }
+			.log .d, .read .d { font-family: var(--mono); font-size: 0.7rem; color: var(--subtle); }
+			.read { display: flex; flex-direction: column; gap: 8px; flex: 1; }
+			.read .d { margin-top: auto; }
+
+			/* F: the introduction full height on the left, the three doors stacked on the right. */
+			.ff { grid-template-rows: repeat(3, minmax(min-content, 1fr)); }
+			.ff .box-main { grid-column: 1 / 8; grid-row: 1 / 4; padding-bottom: 22px; }
+			.ff .box-main .headline { margin: auto 0; font-size: clamp(2.25rem, min(4.4vw, calc(var(--h) * 0.07)), 4.5rem); }
+			.f-foot { display: grid; grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr); gap: 24px; padding-top: 18px; border-top: 1px solid var(--rule); }
+			.f-foot .social { flex-direction: row; }
+			.f-foot > div { display: flex; flex-direction: column; gap: 12px; }
+			.f-foot .copy { align-self: flex-start; }
+			.ff .tile { grid-column: 8 / 13; flex-direction: row; }
+			.ff .tile-vis { flex: 0 0 52%; min-height: 0; }
+			.ff .tile-text { flex: 1; justify-content: flex-end; }
+			.ff .tile-note { -webkit-line-clamp: 4; }
+
+			@media (width < 1100px) {
+				.fill { grid-template-columns: repeat(2, minmax(0, 1fr)); grid-template-rows: none; max-height: none; flex: none; }
+				.fill > * { grid-column: auto / span 2 !important; grid-row: auto !important; }
+				.ff .tile { flex-direction: column; }
+				.ff .tile-vis { flex-basis: auto; min-height: 160px; }
+				.ff .box-main .headline { font-size: clamp(2rem, 1.3rem + 2vw, 3rem); }
+				/* Stacked, nothing has a share of the height to fill: each piece takes its own. */
+				.fill .tile-vis { min-height: 160px; }
+				.fe .boxlink .clip { contain: none; -webkit-mask-image: none; mask-image: none; }
+			}
+
 			@media (width < 1100px) {
 				.sheet-head { grid-template-columns: 1fr 1fr; }
 				.sheet-head .cell:first-child { grid-column: span 2; }
@@ -396,6 +506,7 @@
 			<symbol id="user" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2" /><circle cx="12" cy="7" r="4" /></symbol>
 			<symbol id="activity" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 12h-2.48a2 2 0 0 0-1.93 1.46l-2.35 8.36a.25.25 0 0 1-.48 0L9.24 2.18a.25.25 0 0 0-.48 0l-2.35 8.36A2 2 0 0 1 4.49 12H2" /></symbol>
 			<symbol id="bot" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 6V2H8" /><path d="m8 18-4 4V8a2 2 0 0 1 2-2h12a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2Z" /><path d="M2 12h2" /><path d="M9 11v2" /><path d="M15 11v2" /><path d="M20 12h2" /></symbol>
+			<symbol id="search" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m21 21-4.34-4.34" /><circle cx="11" cy="11" r="8" /></symbol>
 			<symbol id="sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="4" /><path d="M12 2v2" /><path d="M12 20v2" /><path d="m4.93 4.93 1.41 1.41" /><path d="m17.66 17.66 1.41 1.41" /><path d="M2 12h2" /><path d="M20 12h2" /><path d="m6.34 17.66-1.41 1.41" /><path d="m19.07 4.93-1.41 1.41" /></symbol>
 		</svg>
 
@@ -403,7 +514,10 @@
 			<span data-buttons></span>
 			<span class="sep"></span>
 			<span data-pals></span>
+			<span class="sep"></span>
+			<span data-heights></span>
 			<p data-desc></p>
+			<span data-measure class="measure"></span>
 			<button class="theme" data-theme-toggle>t tema</button>
 		</div>
 
@@ -505,8 +619,96 @@
 							</div>
 						</section>
 
-						<!-- Da dove iniziare: uguale in ogni struttura. -->
-						<section class="start">
+						<!-- D, righe elastiche. -->
+						<section class="fill fd" data-only="d">
+							<fieldset class="box box-main">
+								<legend><h1><span class="led"></span>Simone Salerno</h1></legend>
+								<p class="hx-status">Lead AI Engineer in Yellow Tech · Milano</p>
+								<p class="headline" data-glow data-slot="headline"></p>
+								<p class="intro" data-slot="intro"></p>
+							</fieldset>
+							<div data-slot="stack" class="b-stack"></div>
+							<div data-slot="contact" class="b-contact"></div>
+							<p class="start-label">da dove iniziare</p>
+							<div data-slot="agent"></div>
+							<div data-slot="relay"></div>
+							<div data-slot="method"></div>
+						</section>
+
+						<!-- E, bento più denso. -->
+						<section class="fill fe" data-only="e">
+							<fieldset class="box box-main">
+								<legend><h1><span class="led"></span>Simone Salerno</h1></legend>
+								<p class="hx-status">Lead AI Engineer in Yellow Tech · Milano</p>
+								<p class="headline" data-glow data-slot="headline"></p>
+								<p class="intro" data-slot="intro"></p>
+							</fieldset>
+							<div data-slot="stack" class="b-stack"></div>
+							<div data-slot="contact" class="b-contact"></div>
+							<div data-slot="agent"></div>
+							<div data-slot="relay"></div>
+							<div data-slot="method"></div>
+							<a class="boxlink b-now" href="#">
+								<fieldset class="box">
+									<legend>adesso · dic 2026</legend><div class="clip">
+									<p class="lead">Un ciondolo per Nexus e i mock commentati</p>
+									<p class="body">L'orologio si è fermato, e la voce verso Nexus è passata a un ciondolo: con pendant l'Omi che porto addosso manda le conversazioni della giornata al mio server invece che al suo cloud, e Nexus le trascrive. Adesso lo sto provando sul serio, ore di fila addosso.</p>
+									<ul class="moving">
+										<li><span class="dot"><span class="led"></span></span>Questo sito<span class="d">10 dic</span></li>
+										<li><img data-logo="webshard" alt="" />webshard<span class="d">10 dic</span></li>
+										<li><img data-logo="pendant" alt="" />pendant<span class="d">9 dic</span></li>
+									</ul></div>
+								</fieldset>
+							</a>
+							<a class="boxlink b-read" href="#">
+								<fieldset class="box">
+									<legend>ultimo articolo</legend><div class="clip">
+									<div class="read">
+										<p class="lead">Cosa succede quando scrivi al mio agente</p>
+										<p class="body">Una domanda all'agente passa da un limite, un budget, un filtro e un modello, e alla fine qualcuno paga il conto. Il giro completo, con le scelte fatte lungo la strada.</p>
+										<span class="d">8 nov 2026 · 2 articoli</span>
+									</div></div>
+								</fieldset>
+							</a>
+							<a class="boxlink b-log" href="#">
+								<fieldset class="box">
+									<legend>modifiche</legend><div class="clip">
+									<ul class="log">
+										<li><span class="d">15 dic</span>Riquadri, una home più ordinata e gli articoli</li>
+										<li><span class="d">10 dic</span>webshard: proposte, board e un server MCP</li>
+										<li><span class="d">9 dic</span>Due progetti nuovi: webshard e pendant</li>
+										<li><span class="d">9 dic</span>Il tema chiaro passa al pervinca</li>
+										<li><span class="d">9 dic</span>Una foto in Chi sono</li>
+									</ul></div>
+								</fieldset>
+							</a>
+						</section>
+
+						<!-- F, presentazione alta. -->
+						<section class="fill ff" data-only="f">
+							<fieldset class="box box-main">
+								<legend><h1><span class="led"></span>Simone Salerno</h1></legend>
+								<p class="hx-status">Lead AI Engineer in Yellow Tech · Milano</p>
+								<p class="headline" data-glow data-slot="headline"></p>
+								<p class="intro" data-slot="intro"></p>
+								<div class="f-foot">
+									<div>
+										<span class="label">stack</span>
+										<dl class="box-facts">
+											<div><span class="n">01</span><dt class="label">programmo con</dt><dd>Claude Code e Codex, con un solo contesto condiviso</dd></div>
+											<div><span class="n">02</span><dt class="label">nei prodotti</dt><dd>agenti su harness su misura, come quello di questo sito</dd></div>
+										</dl>
+									</div>
+									<div><span class="label">contatti</span><span data-slot="copy"></span><span data-slot="social"></span></div>
+								</div>
+							</fieldset>
+							<div data-slot="agent"></div>
+							<div data-slot="relay"></div>
+							<div data-slot="method"></div>
+						</section>
+
+						<!-- Da dove iniziare: uguale in X, A, B e C. -->
+						<section class="start" data-only="x a b c">
 							<h2 class="label">Da dove iniziare</h2>
 							<div class="start-grid">
 								<a class="tile" href="#">
@@ -554,8 +756,12 @@
 				x: 'oggi: la pila di blocchi senza bordi, il termine di paragone',
 				a: 'scheda: un foglio coi filetti, intestazione a celle, intro e fatti affiancati, contatti in chiusura',
 				b: 'riquadri: tre pannelli da terminale col titolo sul bordo, sulla griglia delle card',
-				c: 'colonne: identità a sinistra dietro un filetto, il titolo grande a destra'
+				c: 'colonne: identità a sinistra dietro un filetto, il titolo grande a destra',
+				d: 'righe elastiche: la struttura di oggi, le tre card si prendono tutta l’altezza che avanza',
+				e: 'bento più denso: una riga in più con adesso, ultimo articolo e modifiche; ogni riquadro si allunga meno',
+				f: 'presentazione alta: presentazione a tutta altezza col titolo che cresce, le tre porte impilate a destra'
 			};
+			const HEIGHTS = ['finestra', 760, 900, 982, 1080, 1300];
 			const PALS = {
 				1: 'viola: come oggi, ovunque',
 				2: 'neutro: grafite, il viola solo dove si tocca',
@@ -575,8 +781,22 @@
 				headline: `Porto l'AI generativa nelle aziende, <em>dal prototipo alla produzione.</em>`,
 				intro: `Per conto mio costruisco progetti <span class="logos">${SHOWCASE.map(([p, t]) => `<a href="#" title="${t}"><img data-logo="${p}" alt="${t}" /></a>`).join('')}</span>, e qui li racconto, anche quelli che si sono fermati.`,
 				copy: `<button class="copy" data-copy="hello@esse.dev">hello@esse.dev${icon('copy')}</button>`,
+				stack: `<fieldset class="box box-side"><legend>stack</legend><dl class="box-facts"><div><span class="n">01</span><dt class="label">programmo con</dt><dd>Claude Code e Codex, con un solo contesto condiviso</dd></div><div><span class="n">02</span><dt class="label">nei prodotti</dt><dd>agenti su harness su misura, come quello di questo sito</dd></div></dl></fieldset>`,
+				contact: `<fieldset class="box box-side"><legend>contatti</legend>{copy}{social}</fieldset>`,
+				agent: `<a class="tile" href="#"><div class="tile-vis ask grow" aria-hidden="true"><span class="bubble">Come lavora Simone con i coding agent?</span><span class="reading"><span class="led"></span>legge il codice</span><span class="step">${'⌕'} cerca «coding agent»</span><span class="step">legge CLAUDE.md in essedev/esse.dev</span>${[82, 64, 90, 71, 86, 58, 77, 69, 88, 62, 80, 55].map((w) => `<span class="skel" style="width: ${w}%"></span>`).join('')}</div><div class="tile-text"><span class="tile-title"><span>${'{bot}'}Chiedi all'agente</span>{arrow}</span><span class="tile-note">Risponde su progetti, codice e metodo, leggendo i repo.</span></div></a>`,
+				relay: `<a class="tile" href="#"><div class="tile-vis"><img class="cover" src="../../src/content/projects/relay/cover.webp" alt="" /><img class="cover-logo" data-logo="relay" alt="" /></div><div class="tile-text"><span class="tile-title"><span><span class="led"></span>Relay</span>{arrow}</span><span class="tile-note">Terminale nativo per macOS pensato per far girare tanti coding agent in parallelo, con lo stato di ogni agente letto dagli hook e non dall'output.</span></div></a>`,
+				method: `<a class="tile" href="#"><div class="tile-vis quote mid"><p><span class="q">“</span>Una regola scritta in un prompt è una probabilità, la stessa regola in un hook è una <span class="q">garanzia</span>.<span class="q">”</span></p><span class="src">02 · Il contesto è il lavoro</span><ol aria-hidden="true"><li>01</li><li class="on">02</li><li>03</li><li>04</li></ol></div><div class="tile-text"><span class="tile-title">Metodo{arrow}</span><span class="tile-note">Come lavoro con i coding agent.</span></div></a>`,
 				social: `<span class="social">${['linkedin', 'github', 'instagram', 'x'].map((s) => `<a href="#">${s}${icon('out')}</a>`).join('')}</span>`
 			};
+			const fillIn = (html) => html.replace('{copy}', SLOTS.copy).replace('{social}', SLOTS.social).replace('{arrow}', icon('arrow', 'arrow')).replace('{bot}', icon('bot', 'i bot')).replace('<span class="step">⌕ ', `<span class="step">${icon('search')}`);
+			// Block slots replace their placeholder and keep its class (the grid placement).
+			document.querySelectorAll('div[data-slot]').forEach((el) => {
+				const t = document.createElement('template');
+				t.innerHTML = fillIn(SLOTS[el.dataset.slot]);
+				const node = t.content.firstElementChild;
+				if (el.className) node.classList.add(...el.className.split(' '));
+				el.replaceWith(node);
+			});
 			document.querySelectorAll('[data-slot]').forEach((el) => {
 				if (el.tagName === 'SPAN' && el.dataset.slot !== 'intro' && el.dataset.slot !== 'headline') el.outerHTML = SLOTS[el.dataset.slot];
 				else el.innerHTML = SLOTS[el.dataset.slot];
@@ -599,7 +819,29 @@
 			const label = (v) => `${v.toUpperCase()} ${DESC[v].split(':')[0]}`;
 			document.querySelector('[data-buttons]').innerHTML = Object.keys(DESC).map((v) => `<button data-v="${v}">${label(v)}</button>`).join(' ');
 			document.querySelector('[data-pals]').innerHTML = Object.keys(PALS).map((p) => `<button data-pal="${p}">${p} ${PALS[p].split(':')[0]}</button>`).join(' ');
-			const desc = () => (document.querySelector('[data-desc]').textContent = `${DESC[body.dataset.v]}  ·  palette ${PALS[root.dataset.pal]}`);
+			document.querySelector('[data-heights]').innerHTML = 'altezza ' + HEIGHTS.map((h) => `<button data-hh="${h}">${h}</button>`).join(' ');
+			// What the decision is about: how much stays empty under the page, and how much scrolls.
+			const measure = () => {
+				const scroll = document.querySelector('.scroll');
+				const shown = [...document.querySelectorAll('.page > section:not([hidden])')];
+				const bottom = Math.max(...shown.map((el) => el.getBoundingClientRect().bottom));
+				const empty = Math.round(scroll.getBoundingClientRect().bottom - bottom + scroll.scrollTop);
+				const scrolls = scroll.scrollHeight - scroll.clientHeight;
+				return `pannello ${scroll.clientHeight}px · vuoto sotto ${Math.max(0, empty)}px · scorre ${scrolls}px`;
+			};
+			const desc = () => {
+				const el = document.querySelector('[data-desc]');
+				el.textContent = `${DESC[body.dataset.v]}  ·  palette ${PALS[root.dataset.pal]}`;
+				requestAnimationFrame(() => (document.querySelector('[data-measure]').textContent = measure()));
+			};
+			const setHeight = (h) => {
+				if (h === 'finestra') { delete body.dataset.h; body.style.removeProperty('--h'); }
+				else { body.dataset.h = h; body.style.setProperty('--h', `${h}px`); }
+				document.querySelectorAll('.switch [data-hh]').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.hh === String(h))));
+				save({ h: String(h) });
+				desc();
+			};
+			addEventListener('resize', () => desc());
 
 			const pick = (v) => {
 				if (!DESC[v]) return;
@@ -622,8 +864,10 @@
 			document.querySelector('.switch').addEventListener('click', (e) => {
 				const v = e.target.closest('[data-v]');
 				const p = e.target.closest('[data-pal]');
+				const hh = e.target.closest('[data-hh]');
 				if (v) pick(v.dataset.v);
 				if (p) setPal(p.dataset.pal);
+				if (hh) setHeight(hh.dataset.hh === 'finestra' ? 'finestra' : Number(hh.dataset.hh));
 			});
 			document.querySelector('[data-theme-toggle]').addEventListener('click', () => setTheme(root.dataset.theme === 'dark' ? 'light' : 'dark'));
 			addEventListener('keydown', (e) => {
@@ -631,6 +875,10 @@
 				const k = e.key.toLowerCase();
 				if (k === 't') setTheme(root.dataset.theme === 'dark' ? 'light' : 'dark');
 				else if (k === 'p') body.dataset.chrome = body.dataset.chrome === 'off' ? 'on' : 'off';
+				else if (k === 'h') {
+					const i = HEIGHTS.findIndex((h) => String(h) === (body.dataset.h || 'finestra'));
+					setHeight(HEIGHTS[(i + 1) % HEIGHTS.length]);
+				}
 				else if (/^\d$/.test(k)) setPal(k);
 				else pick(k);
 			});
@@ -641,6 +889,7 @@
 			const [, hv, hp] = location.hash.match(/^#([a-z])(\d)?$/) || [];
 			setPal(hp || saved.pal || '1');
 			pick(DESC[hv] ? hv : 'x');
+			setHeight(saved.h && saved.h !== 'finestra' ? Number(saved.h) : 'finestra');
 		</script>
 	</body>
 </html>
