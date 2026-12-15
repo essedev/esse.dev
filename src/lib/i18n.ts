@@ -36,6 +36,8 @@ export function isDetailSection(section: Section): section is DetailSection {
  */
 export const LEGACY_ROUTES: Record<string, Section> = {
 	blog: 'articles',
+	scritti: 'articles',
+	writing: 'articles',
 	informazioni: 'about'
 };
 

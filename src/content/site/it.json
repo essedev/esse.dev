@@ -3,7 +3,7 @@
 	"description": "Lead AI Engineer in Yellow Tech. Costruisco software con gli agenti AI e passo buona parte del tempo a controllare che il risultato regga davvero.",
 	"sections": {
 		"projects": "Progetti",
-		"articles": "Scritti",
+		"articles": "Articoli",
 		"method": "Metodo",
 		"now": "Adesso",
 		"about": "Chi sono",
@@ -95,7 +95,7 @@
 		"noMatches": "Nessuna corrispondenza",
 		"clearSelection": "Deseleziona tutto",
 		"removeFilter": "Rimuovi filtro",
-		"related": "Scritti correlati",
+		"related": "Articoli correlati",
 		"year": "Anno",
 		"stack": "Stack",
 		"private": "privato",
@@ -175,7 +175,7 @@
 		"agentCountProjects": "progetto|progetti",
 		"agentAbilities": "Cosa sa fare",
 		"agentAbilitySite": "Cerca nel sito",
-		"agentAbilitySiteNote": "progetti, metodo, scritti, cosa sta facendo adesso",
+		"agentAbilitySiteNote": "progetti, metodo, articoli, cosa sta facendo adesso",
 		"agentAbilityCode": "Legge il codice",
 		"agentAbilityCodeNote": "dei repo pubblici, riga per riga",
 		"agentAbilityAgents": "Lancia sotto-agenti",
@@ -225,7 +225,7 @@
 		"changelogSite": "sito",
 		"changelogAgent": "agente",
 		"changelogProjects": "progetti",
-		"changelogWriting": "scritti"
+		"changelogWriting": "articoli"
 	},
 	"sectionDescriptions": {
 		"projects": "Cose che ho costruito e che sto costruendo: prodotti, strumenti per sviluppatori, esperimenti con l'AI e qualche idea ancora sulla carta.",
@@ -242,7 +242,7 @@
 		"cpu": "CPU0: Simone Salerno, Milano",
 		"cores": "CPU1: Claude Code   CPU2: Codex",
 		"coresNote": "(un solo contesto condiviso)",
-		"memory": "Test memoria: progetti {projects} · metodo {method} · scritti {articles} · versioni {releases}",
+		"memory": "Test memoria: progetti {projects} · metodo {method} · articoli {articles} · versioni {releases}",
 		"theme": "Rilevo il tema ...... {theme}",
 		"dark": "scuro",
 		"light": "chiaro",

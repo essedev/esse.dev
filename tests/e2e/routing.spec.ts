@@ -93,10 +93,19 @@ test.describe('i18n routing & redirects', () => {
 		expect(res.headers()['location']).toMatch(/\/en\/projects\/budokan$/);
 	});
 
+	test('the old route of the articles reaches the new one, slug kept', async ({ request }) => {
+		const it = await request.get('/it/scritti/il-raccoglitore-arancione', { maxRedirects: 0 });
+		expect(it.status()).toBe(301);
+		expect(it.headers()['location']).toMatch(/\/it\/articoli\/il-raccoglitore-arancione$/);
+		const en = await request.get('/en/writing', { maxRedirects: 0 });
+		expect(en.status()).toBe(301);
+		expect(en.headers()['location']).toMatch(/\/en\/articles$/);
+	});
+
 	test('a URL of the old site with a former slug reaches the renamed item', async ({ request }) => {
 		const res = await request.get('/it/blog/il-mio-nuovo-laboratorio', { maxRedirects: 0 });
 		expect(res.status()).toBe(301);
-		expect(res.headers()['location']).toMatch(/\/it\/scritti\/il-raccoglitore-arancione$/);
+		expect(res.headers()['location']).toMatch(/\/it\/articoli\/il-raccoglitore-arancione$/);
 	});
 
 	test('a canonical detail URL does not redirect (no loop)', async ({ request }) => {
@@ -182,6 +191,6 @@ test.describe('rss', () => {
 		expect(body).toContain('<rss');
 		expect(body).toContain('<channel>');
 		expect(body).toContain('<item>');
-		expect(body).toContain('/en/writing/');
+		expect(body).toContain('/en/articles/');
 	});
 });

@@ -16,7 +16,7 @@ Personal portfolio of Simone Salerno, online at [esse.dev](https://esse.dev). Bu
 ## Features
 
 - English and Italian with translated routes and slugs, canonical redirects and hreflang
-- The site as a workspace: a list on the left (pages, project showcase, method, writing), the content pane with its toolbar on the right, keyboard navigation; on phones a tab bar with the agent at the center
+- The site as a workspace: a list on the left (pages, project showcase, method, articles), the content pane with its toolbar on the right, keyboard navigation; on phones a tab bar with the agent at the center
 - Home with what I do at the center, the project logos in the intro, contacts and three start cards: the agent, a lead project, the method
 - Projects grouped by status and an article listing, with search, tag and sort filters kept in the URL
 - A method page with where each principle shows, a Now page built from the projects' activity on GitHub, an about page as a timeline

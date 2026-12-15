@@ -3,7 +3,7 @@
 	"description": "Lead AI Engineer at Yellow Tech. I build software with AI agents and spend a good chunk of my time checking that the result actually holds up.",
 	"sections": {
 		"projects": "Projects",
-		"articles": "Writing",
+		"articles": "Articles",
 		"method": "Method",
 		"now": "Now",
 		"about": "About",
@@ -95,7 +95,7 @@
 		"noMatches": "No matches",
 		"clearSelection": "Clear selection",
 		"removeFilter": "Remove filter",
-		"related": "Related writing",
+		"related": "Related articles",
 		"year": "Year",
 		"stack": "Stack",
 		"private": "private",
@@ -175,7 +175,7 @@
 		"agentCountProjects": "project|projects",
 		"agentAbilities": "What it can do",
 		"agentAbilitySite": "Searches the site",
-		"agentAbilitySiteNote": "projects, method, writing, what Simone is doing now",
+		"agentAbilitySiteNote": "projects, method, articles, what Simone is doing now",
 		"agentAbilityCode": "Reads the code",
 		"agentAbilityCodeNote": "of the public repos, line by line",
 		"agentAbilityAgents": "Starts sub-agents",
@@ -225,7 +225,7 @@
 		"changelogSite": "site",
 		"changelogAgent": "agent",
 		"changelogProjects": "projects",
-		"changelogWriting": "writing"
+		"changelogWriting": "articles"
 	},
 	"sectionDescriptions": {
 		"projects": "Things I built and things I'm building: products, developer tools, AI experiments and a few ideas still on paper.",
@@ -242,7 +242,7 @@
 		"cpu": "CPU0: Simone Salerno, Milan",
 		"cores": "CPU1: Claude Code   CPU2: Codex",
 		"coresNote": "(one shared context)",
-		"memory": "Memory test: projects {projects} · method {method} · writing {articles} · releases {releases}",
+		"memory": "Memory test: projects {projects} · method {method} · articles {articles} · releases {releases}",
 		"theme": "Detecting theme ..... {theme}",
 		"dark": "dark",
 		"light": "light",

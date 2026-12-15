@@ -9,18 +9,18 @@ agent, OG) in `.claude/rules/`; the why behind the choices in `docs/ARCHITECTURE
 
 This is a public repository: prose is in English, the Italian that remains is the product.
 
-| Level                                                                                                    | Language                                                        |
-| -------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------- |
-| Identifiers, file names, branches                                                                        | English                                                         |
-| Code comments, doc comments, test names                                                                  | English                                                         |
-| `README.md`                                                                                              | English, canonical                                              |
-| `README.it.md`                                                                                           | Italian, translation of `README.md`, updated in the same commit |
-| `docs/*` (except the archive), `CLAUDE.md`                                                               | English                                                         |
-| New commit messages                                                                                      | English, Conventional Commits                                   |
-| UI strings and content per language (`src/content/**/it.md{,x}`, `src/content/site/it.json`)             | the language of the content                                     |
-| Route names that are Italian UI labels (`progetti`, `scritti`, `adesso`, `chi-sono`, `agente`, `metodo`) | stay as they are                                                |
-| `docs/archive/`, git history                                                                             | stay as they are                                                |
-| Mockups in `docs/concepts/`                                                                              | the language of the UI they show                                |
+| Level                                                                                                     | Language                                                        |
+| --------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------- |
+| Identifiers, file names, branches                                                                         | English                                                         |
+| Code comments, doc comments, test names                                                                   | English                                                         |
+| `README.md`                                                                                               | English, canonical                                              |
+| `README.it.md`                                                                                            | Italian, translation of `README.md`, updated in the same commit |
+| `docs/*` (except the archive), `CLAUDE.md`                                                                | English                                                         |
+| New commit messages                                                                                       | English, Conventional Commits                                   |
+| UI strings and content per language (`src/content/**/it.md{,x}`, `src/content/site/it.json`)              | the language of the content                                     |
+| Route names that are Italian UI labels (`progetti`, `articoli`, `adesso`, `chi-sono`, `agente`, `metodo`) | stay as they are                                                |
+| `docs/archive/`, git history                                                                              | stay as they are                                                |
+| Mockups in `docs/concepts/`                                                                               | the language of the UI they show                                |
 
 Exceptions to the check are declared in `.prose-allow`, each with its reason. The rules for
 comments are the same everywhere: a module header on every logic file, a doc comment on
@@ -52,7 +52,7 @@ the table says so.
 | velo                                    | veil         | CRT veil (`--crt-*`), wallpaper veil (`--wall`)                              |
 | sfondo                                  | wallpaper    | The layer behind the window (`--wall`); a plain fill (fondo) is "background" |
 | ciclo                                   | cycle        | Numbering is fixed: "Cycle 22"                                               |
-| scritti                                 | writing      | Route `scritti` stays in Italian                                             |
+| articoli                                | articles     | Route `articoli` stays in Italian; `scritti` and `writing` redirect to it    |
 | metodo                                  | method       | Route `metodo` stays in Italian                                              |
 | progetti                                | projects     | Route `progetti` stays in Italian                                            |
 | `Il perché`                             | Why          | UI label of the `why` field, in Italian                                      |

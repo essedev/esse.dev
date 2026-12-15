@@ -32,13 +32,13 @@ test.describe('structured data (JSON-LD)', () => {
 	});
 });
 
-test.describe('writing', () => {
-	const ARTICLE = '/en/writing/what-happens-when-you-write-to-my-agent';
+test.describe('articles', () => {
+	const ARTICLE = '/en/articles/what-happens-when-you-write-to-my-agent';
 
 	test('the section is in the sidebar and the sitemap', async ({ page, request }) => {
-		const res = await page.goto('/en/writing');
+		const res = await page.goto('/en/articles');
 		expect(res?.status()).toBe(200);
-		await expect(page.locator('a[href="/en/writing"]').first()).toBeAttached();
+		await expect(page.locator('a[href="/en/articles"]').first()).toBeAttached();
 		const sitemap = await (await request.get('/sitemap.xml')).text();
 		expect(sitemap).toContain(ARTICLE);
 	});
@@ -72,20 +72,20 @@ test.describe('writing', () => {
 		const photo = page.locator('article img[alt^="Drawings of robots"]');
 		const text = page.locator('article .prose p', { hasText: 'mad scientist' });
 		await page.setViewportSize({ width: 1440, height: 900 });
-		await page.goto('/en/writing/the-orange-binder');
+		await page.goto('/en/articles/the-orange-binder');
 		const wide = { photo: await photo.boundingBox(), text: await text.boundingBox() };
 		expect(wide.photo!.y).toBeLessThan(wide.text!.y + wide.text!.height);
 		expect(wide.photo!.x).toBeGreaterThan(wide.text!.x + 100);
 		await expect(page.locator('article figure figcaption').first()).toContainText('Robots built');
 
 		await page.setViewportSize({ width: 390, height: 844 });
-		await page.goto('/en/writing/the-orange-binder');
+		await page.goto('/en/articles/the-orange-binder');
 		const narrow = { photo: await photo.boundingBox(), text: await text.boundingBox() };
 		expect(narrow.photo!.y + narrow.photo!.height).toBeLessThanOrEqual(narrow.text!.y);
 	});
 
 	test('the attempts timeline reads the project and ends on it', async ({ page }) => {
-		await page.goto('/en/writing/the-orange-binder');
+		await page.goto('/en/articles/the-orange-binder');
 		const timeline = page.locator('article figure ol li');
 		await expect(timeline.first().locator('.led')).toHaveAttribute('data-status', 'archived');
 		await expect(timeline.last()).toContainText('Nexus');

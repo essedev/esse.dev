@@ -40,7 +40,7 @@ export const GET: APIRoute = async ({ site }) => {
 		`## Pages\n\n${pages.join('\n')}`,
 		`## Projects\n\n${projects.join('\n')}`,
 		`## Method\n\n${method.join('\n')}`,
-		articles.length ? `## Writing\n\n${articles.join('\n')}` : '',
+		articles.length ? `## Articles\n\n${articles.join('\n')}` : '',
 		others.length ? `## Optional\n\n${others.join('\n')}` : ''
 	]
 		.filter(Boolean)

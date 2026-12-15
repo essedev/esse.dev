@@ -16,7 +16,7 @@ Portfolio personale di Simone Salerno, online su [esse.dev](https://esse.dev). F
 ## Funzionalità
 
 - Inglese e italiano con route e slug tradotti, redirect al canonico e hreflang
-- Il sito come spazio di lavoro: a sinistra una lista (pagine, vetrina dei progetti, metodo, scritti), a destra il riquadro del contenuto con la sua toolbar, navigazione da tastiera; sul telefono una barra delle schede con l'agente al centro
+- Il sito come spazio di lavoro: a sinistra una lista (pagine, vetrina dei progetti, metodo, articoli), a destra il riquadro del contenuto con la sua toolbar, navigazione da tastiera; sul telefono una barra delle schede con l'agente al centro
 - Home con al centro cosa faccio, i loghi dei progetti nella presentazione, i contatti e tre card da cui iniziare: l'agente, un progetto di punta, il metodo
 - Progetti raggruppati per stato ed elenco degli articoli, con ricerca e filtri per tag e ordine, tenuti nell'URL
 - Una pagina del metodo con dove si vede ogni principio, una pagina Adesso costruita sull'attività dei progetti su GitHub, la pagina Chi sono come timeline

@@ -1,7 +1,7 @@
 {
 	"en": {
 		"projects": "projects",
-		"articles": "writing",
+		"articles": "articles",
 		"method": "method",
 		"now": "now",
 		"about": "about",
@@ -11,7 +11,7 @@
 	},
 	"it": {
 		"projects": "progetti",
-		"articles": "scritti",
+		"articles": "articoli",
 		"method": "metodo",
 		"now": "adesso",
 		"about": "chi-sono",
