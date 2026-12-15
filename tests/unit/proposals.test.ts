@@ -92,6 +92,13 @@ describe('compose', () => {
 		expect(proposals[3].requires).toEqual(['p2']);
 	});
 
+	it('reads a grown variant from its own commits, not from the proposal it grows on', () => {
+		const p4 = listProposals(repo, 'r')[3];
+		expect(p4.title).toBe('change p4-a');
+		expect(p4.variants.a.lines).toContain('SEVEN');
+		expect(p4.variants.a.lines).not.toContain('TWO');
+	});
+
 	it('merges the chosen variants, each alone or together', () => {
 		const view = compose(repo, 'r', { p1: 'b', p2: 'a' });
 		expect(view.conflicts).toEqual([]);

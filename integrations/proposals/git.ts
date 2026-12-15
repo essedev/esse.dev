@@ -198,13 +198,21 @@ export function listProposals(root: string, review: string): Proposal[] {
 		return parsed ? [{ ...b, ...parsed }] : [];
 	});
 	for (const v of variants) {
-		const first = git(root, ['rev-list', '--reverse', `${base}..${v.ref}`]).split('\n')[0];
+		// A variant grown on another proposal starts after that proposal's tip: its own first
+		// commit carries the message, and its files and lines are counted from there, or it
+		// would take the other's title and changes as its own.
+		const history = new Set(git(root, ['rev-list', `${base}..${v.ref}`]).split('\n'));
+		const grownOn = variants.filter((o) => o.id !== v.id && history.has(o.oid)).map((o) => o.ref);
+		const first = git(root, ['rev-list', '--reverse', v.ref, '--not', base, ...grownOn]).split(
+			'\n'
+		)[0];
 		if (!first) continue;
+		const from = `${first}^`;
 		const message = git(root, ['log', '-1', '--format=%B', first]);
 		const trailers = parseTrailers(message);
 		const subject = message.split('\n')[0].replace(/^p\d+[a-z]?:\s*/, '');
-		const files = git(root, ['diff', '--name-only', base, v.ref]).split('\n').filter(Boolean);
-		const lines = git(root, ['diff', '--unified=0', '--no-color', base, v.ref])
+		const files = git(root, ['diff', '--name-only', from, v.ref]).split('\n').filter(Boolean);
+		const lines = git(root, ['diff', '--unified=0', '--no-color', from, v.ref])
 			.split('\n')
 			.filter((line) => /^[+-]/.test(line) && !/^(\+\+\+|---) /.test(line))
 			.map((line) => line.slice(1))
