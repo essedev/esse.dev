@@ -147,6 +147,52 @@ export function writeState(root: string, review: string, state: ReviewState): vo
 	writeFileSync(path, `${JSON.stringify(state, null, '\t')}\n`);
 }
 
+const succeeds = (cwd: string, args: string[]) => {
+	try {
+		git(cwd, args);
+		return true;
+	} catch {
+		return false;
+	}
+};
+
+/**
+ * A resolution branch merged again on its variants' new tips, in the worktree `dir`, keeping
+ * the conflicts resolved by hand. A rebase would replay the variants one over the other and
+ * meet the same conflict with no resolution: here the old merge is replayed first and its
+ * result taught to git rerere, which then applies it to the new merge. Commits made after the
+ * merge follow it. Throws, with the branch where it was, when the new merge meets a conflict
+ * the old one did not have.
+ */
+export function rebuildResolution(dir: string, ref: string, parts: string[]): void {
+	const rerere = ['-c', 'rerere.enabled=true', '-c', 'rerere.autoUpdate=true'];
+	const oldTip = git(dir, ['rev-parse', ref]);
+	const merge = git(dir, ['rev-list', '--first-parent', '--merges', '-n1', oldTip]);
+	if (!merge) throw new Error(`${ref} has no merge to rebuild`);
+	const [first, ...others] = git(dir, ['rev-list', '--parents', '-n1', merge]).split(' ').slice(1);
+	const after = git(dir, ['rev-list', '--reverse', `${merge}..${oldTip}`])
+		.split('\n')
+		.filter(Boolean);
+	git(dir, ['checkout', '--quiet', '--detach', first]);
+	if (!succeeds(dir, [...rerere, 'merge', '--no-ff', '--no-edit', ...others])) {
+		git(dir, [...rerere, 'rerere']);
+		git(dir, ['checkout', merge, '--', '.']);
+		git(dir, [...rerere, 'rerere']);
+		git(dir, ['reset', '--quiet', '--hard']);
+	}
+	git(dir, ['checkout', '--quiet', '-B', ref, parts[0]]);
+	const merged =
+		succeeds(dir, [...rerere, 'merge', '--no-ff', '--no-edit', ...parts.slice(1)]) ||
+		(!git(dir, ['diff', '--name-only', '--diff-filter=U']) &&
+			succeeds(dir, ['commit', '--quiet', '--no-edit']));
+	const carried = merged && after.every((c) => succeeds(dir, ['cherry-pick', c]));
+	if (carried) return;
+	succeeds(dir, ['merge', '--abort']);
+	succeeds(dir, ['cherry-pick', '--abort']);
+	git(dir, ['reset', '--quiet', '--hard', oldTip]);
+	throw new Error(`${ref} meets a new conflict: resolve it again with pnpm review resolve`);
+}
+
 /** A variant branch's name, read: `p23-a`. Null for any other branch. */
 export function parseVariantName(name: string): { id: string; letter: string } | null {
 	const match = /^(p\d+)-([a-z])$/.exec(name);

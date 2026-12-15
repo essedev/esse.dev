@@ -23,7 +23,9 @@ import {
 	ensureReview,
 	git,
 	listProposals,
+	parseResolutionName,
 	readState,
+	rebuildResolution,
 	repoRoot,
 	setBase,
 	worktreeDir,
@@ -271,12 +273,14 @@ function sync() {
 		.split('\n')
 		.filter(Boolean)
 		.map((line) => line.split(' '));
+	const resolutions = refs.filter(([ref]) => parseResolutionName(ref.split('/').at(-1)!));
+	const variants = refs.filter((entry) => !resolutions.includes(entry));
 	// Required proposals first, so a branch grown on another moves onto its new tip.
 	const order = (ref: string) => {
 		const id = ref.split('/').at(-1)!.split('-')[0];
 		return proposals.find((p) => p.id === id)?.requires.length ?? 99;
 	};
-	for (const [ref, oid] of refs.sort((a, b) => order(a[0]) - order(b[0]))) {
+	for (const [ref, oid] of variants.sort((a, b) => order(a[0]) - order(b[0]))) {
 		const id = ref.split('/').at(-1)!.split('-')[0];
 		const requires = proposals.find((p) => p.id === id)?.requires ?? [];
 		const parent = [...tips.entries()].find(([r]) =>
@@ -292,6 +296,15 @@ function sync() {
 			fail(`${ref} does not rebase cleanly on main: rebase it by hand in ${dir}, then sync again`);
 		}
 		tips.set(ref, { old: oid, now: git(root, ['rev-parse', ref]) });
+	}
+	// A resolution is a merge: rebasing it would flatten it and meet its conflict again.
+	for (const [ref] of resolutions) {
+		const parts = parseResolutionName(ref.split('/').at(-1)!)!.map((n) => branchOf(review, n));
+		try {
+			rebuildResolution(dir, ref, parts);
+		} catch (error) {
+			fail(`${(error as Error).message} (in ${dir}), then sync again`);
+		}
 	}
 	git(dir, ['checkout', '--quiet', '--detach', newBase]);
 	setBase(root, review, newBase);

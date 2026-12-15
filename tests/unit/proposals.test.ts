@@ -22,6 +22,7 @@ import {
 	parseTrailers,
 	moveHead,
 	parseVariantName,
+	rebuildResolution,
 	writeChanges
 } from '../../integrations/proposals/git';
 
@@ -223,5 +224,71 @@ describe('wordDiff', () => {
 
 	it('marks a text that appears from nothing as added', () => {
 		expect(wordDiff('', 'new text')).toEqual([{ kind: '+', text: 'new text' }]);
+	});
+});
+
+// After a sync the variants sit on a new base: their resolution must follow without asking
+// for the same conflict again.
+describe('rebuildResolution', () => {
+	let repo: string;
+	const write = (file: string, text: string) => writeFileSync(join(repo, file), text);
+	const commit = (message: string) => {
+		git(repo, ['add', '-A']);
+		git(repo, ['commit', '--quiet', '-m', message]);
+	};
+	const read = (commitish: string, file: string) => git(repo, ['show', `${commitish}:${file}`]);
+	const A = 'review/r/p1-a';
+	const B = 'review/r/p2-a';
+	const JOIN = 'review/r/p1-a+p2-a';
+
+	beforeAll(() => {
+		repo = mkdtempSync(join(tmpdir(), 'review-'));
+		git(repo, ['init', '--quiet', '-b', 'main']);
+		git(repo, ['config', 'user.email', 'test@example.com']);
+		git(repo, ['config', 'user.name', 'Test']);
+		write('a.txt', 'one\ntwo\nthree\n');
+		write('c.txt', 'c\n');
+		commit('base');
+		git(repo, ['checkout', '--quiet', '-b', A]);
+		write('a.txt', 'one\nTWO by p1\nthree\n');
+		commit('p1: change');
+		git(repo, ['checkout', '--quiet', '-b', B, 'main']);
+		write('a.txt', 'one\ntwo by p2\nthree\n');
+		commit('p2: change');
+		git(repo, ['checkout', '--quiet', '-b', JOIN, A]);
+		expect(() => git(repo, ['merge', '--no-ff', '--no-edit', B])).toThrow();
+		write('a.txt', 'one\nTWO by both\nthree\n');
+		commit('resolved');
+		write('d.txt', 'after the merge\n');
+		commit('a fix after the merge');
+		// main moves on, in a file the proposals do not touch, and the variants follow it.
+		git(repo, ['checkout', '--quiet', 'main']);
+		write('c.txt', 'c on main\n');
+		commit('main moves');
+		git(repo, ['rebase', '--quiet', 'main', A]);
+		git(repo, ['rebase', '--quiet', 'main', B]);
+		git(repo, ['checkout', '--quiet', '--detach', 'main']);
+	});
+	afterAll(() => rmSync(repo, { recursive: true }));
+
+	it('merges the new tips with the old resolution and the commits after it', () => {
+		rebuildResolution(repo, JOIN, [A, B]);
+		expect(read(JOIN, 'a.txt')).toBe('one\nTWO by both\nthree');
+		expect(read(JOIN, 'c.txt')).toBe('c on main');
+		expect(read(JOIN, 'd.txt')).toBe('after the merge');
+		const merge = git(repo, ['rev-list', '--first-parent', '--merges', '-n1', JOIN]);
+		const parents = git(repo, ['rev-list', '--parents', '-n1', merge]).split(' ').slice(1);
+		expect(parents).toEqual([git(repo, ['rev-parse', A]), git(repo, ['rev-parse', B])]);
+	});
+
+	it('leaves the branch where it was when the conflict is a new one', () => {
+		git(repo, ['checkout', '--quiet', B]);
+		write('a.txt', 'one\ntwo by p2, again\nthree\n');
+		commit('p2: changed again');
+		git(repo, ['checkout', '--quiet', '--detach', 'main']);
+		const before = git(repo, ['rev-parse', JOIN]);
+		expect(() => rebuildResolution(repo, JOIN, [A, B])).toThrow(/new conflict/);
+		expect(git(repo, ['rev-parse', JOIN])).toBe(before);
+		expect(git(repo, ['status', '--porcelain'])).toBe('');
 	});
 });
