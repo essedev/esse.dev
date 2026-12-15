@@ -206,7 +206,8 @@ function edit(name: string, on?: string) {
   Proposal-Why: <the problem>
   Proposal-From: <who found it>
   Proposal-Variant: <what this variant does>
-  Proposal-Anchor: <CSS selector, for a change the markup does not show>`);
+  Proposal-Anchor: <CSS selector, for a change the markup does not show>
+  Proposal-Page: <where to see it, as /it/progetti/relay; more, separated by commas>`);
 }
 
 function resolveConflict(names: string[]) {

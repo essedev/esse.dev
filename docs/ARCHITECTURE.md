@@ -125,7 +125,7 @@ URLs pushed by `pnpm indexnow` after a release (Google does not take part: Searc
 
 A review is a base commit (`refs/review/<review>/base`) and a branch per proposal variant,
 `review/<review>/p23-a`. The first commit of a branch says what the proposal is in its
-trailers (`Proposal-Group`, `-Scope`, `-Why`, `-From`, `-Variant`, `-Anchor`), so nothing on
+trailers (`Proposal-Group`, `-Scope`, `-Why`, `-From`, `-Variant`, `-Anchor`, `-Page`), so nothing on
 main lists the proposals. `integrations/proposals/git.ts` reads them and composes a view: the
 base with each chosen branch merged in memory, required ones first; a merge that conflicts
 goes through a resolution branch for those variants, or stays out and is reported. Merge
@@ -150,7 +150,9 @@ toolbar removes it from the live one), else on those whose changed lines hold mo
 changed text's words, else on those that touch content. A style the markup does not show is
 marked through its `Proposal-Anchor`. A proposal turned off changes nothing to compare: the
 overlay remembers, per page, where each one acted while on (paths from the body, in its
-preferences) and marks those places dotted, so it can be turned back on from the page.
+preferences) and marks those places dotted, so it can be turned back on from the page. In the
+panel a proposal acting on another page opens it and scrolls to its mark: the page comes from
+its `Proposal-Page`, else from where it was last seen.
 
 ## i18n: translated routes and slugs, pure logic
 

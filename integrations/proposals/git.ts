@@ -49,6 +49,8 @@ export interface Proposal {
 	from: string[];
 	/** A selector the overlay marks when the markup does not show the change (a style). */
 	anchor?: string;
+	/** Where to see it, from its `Proposal-Page` trailer: paths, as `/it/progetti/relay`. */
+	pages: string[];
 	variants: Record<string, Variant>;
 	/** Proposals this one is grown on: they are on whenever it is. */
 	requires: string[];
@@ -274,6 +276,10 @@ export function listProposals(root: string, review: string): Proposal[] {
 				.map((s) => s.trim())
 				.filter(Boolean),
 			anchor: trailers['Proposal-Anchor'],
+			pages: (trailers['Proposal-Page'] ?? '')
+				.split(',')
+				.map((s) => s.trim())
+				.filter(Boolean),
 			variants: {},
 			requires: []
 		};

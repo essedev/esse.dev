@@ -535,6 +535,36 @@ function markAnchors() {
 	return added;
 }
 
+/** The first element marked for a proposal on this page. */
+const firstMark = (p: Proposal) =>
+	[...marks].find(([, list]) => list.some((m) => m.proposal.id === p.id))?.[0];
+
+/**
+ * Another page where a proposal shows: its `Proposal-Page`, else one where it was seen acting,
+ * in this page's language when there is one. Null when none is known.
+ */
+function pageOf(p: Proposal): string | null {
+	const known = [...p.pages, ...Object.keys(readSeen()[p.id] ?? {})].filter(
+		(page) => page !== location.pathname
+	);
+	const lang = `/${location.pathname.split('/')[1]}/`;
+	return known.find((page) => page.startsWith(lang)) ?? known[0] ?? null;
+}
+
+// A proposal whose name was clicked on another page: this one scrolls to it once marked.
+const JUMP_KEY = 'proposals:jump';
+
+/** Scrolls to the proposal clicked on the page before, once it is marked; true once done. */
+function jumpPending() {
+	const id = sessionStorage.getItem(JUMP_KEY);
+	const p = snap.proposals.find((q) => q.id === id);
+	const target = p && firstMark(p);
+	if (p && !target) return false;
+	sessionStorage.removeItem(JUMP_KEY);
+	target?.scrollIntoView({ block: 'center', behavior: 'smooth' });
+	return true;
+}
+
 /** The proposals that are off but touch this page: its source files, or its content folder. */
 function touchesPage(p: Proposal) {
 	const sources = sourcesOf(served?.body ?? null);
@@ -568,9 +598,11 @@ function mountPanel(root: ShadowRoot) {
 	});
 
 	const row = (p: Proposal, jump?: Element) => {
+		const page = jump ? null : pageOf(p);
+		const why = `${p.why} (${p.from.join(', ')})`;
 		const name = el(
 			'span',
-			{ class: jump ? 'name jump' : 'name', title: `${p.why} (${p.from.join(', ')})` },
+			{ class: jump || page ? 'name jump' : 'name', title: page ? `${why} · opens ${page}` : why },
 			el('span', { class: 'id' }, p.id),
 			p.title
 		);
@@ -578,6 +610,11 @@ function mountPanel(root: ShadowRoot) {
 			name.addEventListener('click', () =>
 				jump.scrollIntoView({ block: 'center', behavior: 'smooth' })
 			);
+		else if (page)
+			name.addEventListener('click', () => {
+				sessionStorage.setItem(JUMP_KEY, p.id);
+				location.assign(page);
+			});
 		return el(
 			'div',
 			{ class: 'row' },
@@ -586,8 +623,6 @@ function mountPanel(root: ShadowRoot) {
 			el('span', { class: 'meta' }, status(p))
 		);
 	};
-	const firstMark = (p: Proposal) =>
-		[...marks].find(([, list]) => list.some((m) => m.proposal.id === p.id))?.[0];
 
 	const site = snap.proposals.filter((p) => p.scope === 'site');
 	const elements = snap.proposals.filter((p) => p.scope === 'element');
@@ -676,6 +711,12 @@ async function start() {
 	// The element of a reopened chip can sit in an island that renders later: try until then.
 	let reopened = false;
 	window.setTimeout(() => (reopened ||= clearReopen()), 5000);
+	// The same for the proposal clicked on another page: past the wait it is not here.
+	let jumped = false;
+	window.setTimeout(() => {
+		if (!jumped) sessionStorage.removeItem(JUMP_KEY);
+		jumped = true;
+	}, 5000);
 
 	// Islands render their markup after the page: anchors inside them show up later.
 	let scheduled = false;
@@ -687,6 +728,7 @@ async function start() {
 			if (markAnchors()) rememberMarks();
 			markOff();
 			reopened ||= reopen();
+			jumped ||= jumpPending();
 		}, 300);
 	}).observe(document.body, { childList: true, subtree: true });
 
@@ -695,6 +737,7 @@ async function start() {
 	markOff();
 	mountPanel(root);
 	reopened ||= reopen();
+	jumped ||= jumpPending();
 
 	addEventListener('keydown', (event) => {
 		if (event.altKey && event.shiftKey && event.code === 'KeyP') {
