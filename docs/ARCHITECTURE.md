@@ -149,7 +149,7 @@ The overlay compares the page with the base server's (`diff.ts`: children matche
 with a longest common subsequence; worktree paths, the running commit and Vite's dependency
 hashes neutralized), marks each change and blames it on the proposals that touch one of the
 element's source files (`data-astro-source-file`, read from the fetched page because the dev
-toolbar removes it from the live one), else on those whose changed lines hold most of the
+toolbar removes it from the live one) and on those whose changed lines hold most of the
 changed text's words, else on those that touch content. A style the markup does not show is
 marked through its `Proposal-Anchor`. A proposal turned off changes nothing to compare: the
 overlay remembers, per page, where each one acted while on (paths from the body, in its

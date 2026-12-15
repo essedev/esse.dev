@@ -469,16 +469,17 @@ const isContent = (file: string) => file.startsWith('src/content/');
 
 /**
  * The proposals in the view that changed an element: those that touch one of its source
- * files, else those that touch content (Markdown has no source mark), else all of them.
+ * files and those whose lines hold its changed text, else those that touch content (Markdown
+ * has no source mark), else all of them.
  */
 function blame(source: Element | null, change: Change | null): Proposal[] {
 	const applied = snap.proposals.filter((p) => snap.applied[p.id]);
 	const variantOf = (p: Proposal) => p.variants[snap.applied[p.id]];
 	const sources = sourcesOf(source);
 	const bySource = applied.filter((p) => variantOf(p).files.some((f) => sources.has(f)));
-	if (bySource.length) return bySource;
+	// A text written by one proposal inside markup changed by another is both of theirs.
 	const byText = change ? textOwners(applied, change) : [];
-	if (byText.length) return byText;
+	if (bySource.length || byText.length) return [...new Set([...bySource, ...byText])];
 	const byContent = applied.filter((p) => variantOf(p).files.some(isContent));
 	return byContent.length ? byContent : applied;
 }
