@@ -7,8 +7,9 @@
 		<!--
 			Concept Y: dove il riquadro col titolo sul bordo (la variante B di concept W) diventa uno
 			standard del sito, e dove no.
-			Tasti: p c a g per la pagina, 1 2 3 per lo stato, n palette neutra di concept W (on/off),
-			t tema, h nasconde la barra.
+			Tasti: p c a g m w per la pagina, 1 2 3 per lo stato, n palette neutra di concept W (on/off),
+			t tema, h nasconde la barra, s scorre i preset (giro 2), v scorre le sottovarianti di W2
+			(giro 4: nessuna, a, b; nell'URL #w2a, #w2b; nella barra compaiono solo su W2).
 
 			Il riquadro: un bordo sottile (--rule), il raggio dei pannelli, il nome sul bordo in mono
 			minuscolo e grigio, al posto dell'etichetta maiuscola. Nome sul bordo e contenuto non si
@@ -36,6 +37,24 @@
 			   nell'etichetta: la riga "6 in movimento · 2 in pausa" ripeteva le due liste.
 			G  agente, a conversazione vuota. "Cosa sa fare" diventa un riquadro con la nota sui
 			   crediti in fondo; "Prova a chiedere" resta aperto (sono bottoni).
+			M  metodo (Il contesto è il lavoro, giro 3). Oggi il dettaglio ha solo titolo, sommario,
+			   due paragrafi e il pager: niente da chiudere. In 2 entra a destra il riquadro "dove si
+			   vede", le tre prove del principio (link con una nota: proprio il caso del riquadro). È
+			   l'unica aggiunta di contenuto del concept: oggi le prove stanno solo nell'elenco del
+			   metodo, e il dettaglio, che è dove arriva chi legge un principio, non le mostra. Se
+			   l'aggiunta non piace, M in 2 resta uguale a 1. Prosa e pager restano aperti.
+			W  scritto (Cosa succede quando scrivi al mio agente, giro 3; tasto w perché s è dei
+			   preset). In 2 un solo riquadro, "tag", al posto dell'etichetta sopra le chip, come lo
+			   stack di P. La riga data · minuti · token resta sotto il titolo e non va nella colonna:
+			   serve prima di leggere, e sotto 1180 px la colonna finisce dopo il testo. Restano aperti
+			   la prosa, le figure (il giro a tappe, la tabella, le barre: sono contenuto, e i passi del
+			   giro hanno già il loro bordo, tratteggiato per "fuori da Cloudflare", che dentro un
+			   riquadro si confonderebbe), il codice, "scritti correlati" (una lista in cui si naviga)
+			   e il pager. Il 2 non toglie ripetizioni: oggi correlati e successivo coincidono (Il
+			   raccoglitore arancione), ma solo perché gli scritti sono due; è un dato, non un difetto
+			   del layout.
+			In 3, su M e W, il riquadro va anche sul testo ("il principio", "il testo"), sulle figure
+			(la didascalia passa sul bordo, riquadri dentro il riquadro), sui correlati e sul pager.
 
 			Mappatura sul codice di oggi (fattibilità, non piano): un componente Box.astro (e il suo
 			gemello Svelte per AgentChat) con `title` e uno slot, fatto con <fieldset>/<legend>, che
@@ -63,6 +82,45 @@
 			Le alpha valgono per lo scuro; nel chiaro sono moltiplicate per 1,45 (--bx-k), come oggi
 			--color-line regge di più sul vetro chiaro. I filetti interni (fra righe di un riquadro)
 			seguono la linea al 75%.
+
+			Giro 3: scelto il 2 col preset filo e la linea al 5% (--bx-a 0.05). Aggiunte le pagine M
+			(metodo) e W (scritto) con gli stessi tre stati, per vedere la regola su un dettaglio che
+			non è un progetto: M propone il riquadro "dove si vede" con le prove, W solo il riquadro
+			"tag"; il resto delle due pagine resta aperto. Nella lista entra il gruppo Scritti, come
+			nel sito. I preset non cambiano: filo resta al 9% e la scelta si rifà col cursore
+			"linea" (il pannello la ricorda in localStorage).
+			Dati del giro 3: testi veri da method/contesto/it.md e articles/cosa-succede/it.mdx, per
+			intero; la riga "8 nov 2026 · 5 min · ~1.7k token" è readingMetrics sul corpo vero, il
+			correlato e il pager vengono da relatedByTags e dall'ordine della lista. Le prove sono il
+			campo `proofs` di contesto (titoli e logo dei progetti dai loro meta). Approssimati: la
+			resa di Flow e di View (RenderView), rifatta a mano coi token di questo file.
+
+			Giro 4: su W la colonna da 19rem ha solo il riquadro "tag" e resta vuota per tutto lo
+			scritto; toglierla no, perché tiene la prosa a una misura leggibile. Le si dà un lavoro,
+			in due sottovarianti dello stato 2 (tasto v). W2 senza sottovariante resta quella del
+			giro 3, per il confronto.
+			a  indice. In cima alla colonna, fisso mentre si legge, "indice" (era "in questo scritto", scartato da Simone al giro 4) con le otto
+			   sezioni vere (i titoli ## dello scritto, letti dalla pagina). È una lista in cui si
+			   naviga: resta aperta, senza riquadro, col nome scritto come quelli sul bordo (segue
+			   anche i preset del titolo). La sezione in vista, l'ultima il cui titolo ha passato un
+			   terzo del pannello, si dice col fondo (surface, la selezione del sito), mai con un filo
+			   accanto; un clic scorre alla sezione. Sotto, il riquadro "tag" com'è. Nel sito
+			   comparirebbe solo da tre sezioni in su: il raccoglitore arancione ne ha due e resta
+			   com'è oggi.
+			b  indice e figure larghe. Come a, e le tre figure (il giro a tappe, la tabella, le barre)
+			   prendono testo e colonna insieme; il codice resta nella misura del testo. Quando una
+			   figura arriva, la colonna finisce dove la figura comincia: indice e tag salgono con
+			   lei e ricompaiono sotto, poi tornano fissi. È come se lo scritto fosse tagliato in
+			   righe con la figura in mezzo, e ogni riga avesse la sua colonna. Scelta così perché
+			   l'indice non copre mai la figura e la figura non copre mai l'indice; la figura che
+			   passa sotto un indice velato era l'alternativa, ma su vetro due strati che si
+			   sovrappongono si leggono male. Il costo: per l'altezza di una figura l'indice non c'è,
+			   e nemmeno in un tratto di testo fra due figure più corto della colonna (qui quello fra
+			   la tabella e le barre): lì la colonna aspetta sotto la figura dopo.
+			Sotto 1180 px la colonna non c'è e l'indice sparisce (i tag scendono sotto il testo
+			come oggi): una riga in testa spingerebbe giù l'inizio dello scritto per otto voci che
+			sul telefono si scorrono comunque. Le figure tornano larghe quanto il testo, che è
+			già a tutta larghezza.
 		-->
 		<style>
 			@font-face { font-family: 'Geist'; font-weight: 400; src: url(https://cdn.jsdelivr.net/fontsource/fonts/geist@latest/latin-400-normal.woff2) format('woff2'); }
@@ -263,7 +321,7 @@
 			.bx { border: 0; padding: 0; min-width: 0; display: flex; flex-direction: column; gap: 12px; }
 			.bx > legend { padding: 0; float: left; width: 100%; }
 			.bx > legend + * { clear: both; }
-			.bx > legend .t { font-family: var(--mono); font-size: 0.7rem; letter-spacing: 0.1em; text-transform: uppercase; color: var(--subtle); text-shadow: 0 0 var(--glow) color-mix(in srgb, var(--tint) 55%, transparent); }
+			.bx > legend .t, .toc-h .t { font-family: var(--mono); font-size: 0.7rem; letter-spacing: 0.1em; text-transform: uppercase; color: var(--subtle); text-shadow: 0 0 var(--glow) color-mix(in srgb, var(--tint) 55%, transparent); }
 			.bx > legend .k { font-family: var(--mono); font-size: 0.8125rem; color: var(--fg); margin-left: 12px; }
 			.bx.fill { background: var(--surface-60); border-radius: var(--radius-panel); padding: 16px 20px 18px; }
 			/* The box's style is a handful of variables, set by the presets and the tuning panel.
@@ -279,13 +337,13 @@
 				background-repeat: no-repeat;
 			}
 			.bx.boxed > legend { float: none; width: auto; padding: 0 8px; margin-left: -8px; }
-			.bx.boxed > legend .t { font-size: 0.8125rem; letter-spacing: 0; text-transform: none; text-shadow: none; }
+			.bx.boxed > legend .t, .toc-h .t { font-size: 0.8125rem; letter-spacing: 0; text-transform: none; text-shadow: none; }
 			.bx.boxed > legend .k { color: var(--subtle); margin-left: 0; }
 			.bx.boxed > legend .k::before { content: '· '; margin-left: 6px; }
-			:root[data-bxlg='ink'] .bx.boxed > legend .t { color: var(--fg); }
-			:root[data-bxlg='label'] .bx.boxed > legend .t { font-size: 0.7rem; letter-spacing: 0.1em; text-transform: uppercase; text-shadow: 0 0 var(--glow) color-mix(in srgb, var(--tint) 55%, transparent); }
+			:root[data-bxlg='ink'] .bx.boxed > legend .t, :root[data-bxlg='ink'] .toc-h .t { color: var(--fg); }
+			:root[data-bxlg='label'] .bx.boxed > legend .t, :root[data-bxlg='label'] .toc-h .t { font-size: 0.7rem; letter-spacing: 0.1em; text-transform: uppercase; text-shadow: 0 0 var(--glow) color-mix(in srgb, var(--tint) 55%, transparent); }
 			:root[data-bxlg='pill'] .bx.boxed > legend { padding: 0 6px; margin-left: -6px; }
-			:root[data-bxlg='pill'] .bx.boxed > legend .t { display: inline-block; font-size: 0.75rem; color: var(--text); background: var(--surface); border-radius: var(--radius-control); padding: 2px 8px; }
+			:root[data-bxlg='pill'] .bx.boxed > legend .t, :root[data-bxlg='pill'] .toc-h .t { display: inline-block; font-size: 0.75rem; color: var(--text); background: var(--surface); border-radius: var(--radius-control); padding: 2px 8px; }
 			.bx .sub { font-family: var(--mono); font-size: 0.7rem; color: var(--subtle); }
 			/* Inside a box the rows are split by rules, not by gaps. */
 			.kv { display: flex; flex-direction: column; gap: 14px; }
@@ -387,6 +445,102 @@
 			.status { display: flex; justify-content: space-between; font-family: var(--mono); font-size: 0.7rem; color: var(--subtle); padding: 0 4px; }
 			.status span { display: inline-flex; align-items: center; gap: 8px; }
 
+			/* M e S, dettaglio di metodo e scritto ([slug].astro senza copertina). */
+			.row .tx { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+			.detail.flat { margin-top: 0; }
+			.d-main { display: flex; flex-direction: column; min-width: 0; }
+			.d-head { display: flex; flex-direction: column; gap: 20px; }
+			.d-head .h1 { text-wrap: balance; }
+			.d-head .metaline { flex-wrap: wrap; gap: 4px 12px; }
+			.d-main > .lead { margin-top: 32px; }
+			.d-main > .body { margin-top: 40px; container-type: inline-size; }
+			.d-main > .related { margin-top: 64px; }
+			.prose h2 { font-size: 1.35em; line-height: 1.3; font-weight: 500; letter-spacing: -0.015em; color: var(--fg); margin-top: 1.4em; }
+			.prose code { font-family: var(--code); font-size: 0.875em; color: var(--fg); background: var(--surface); border-radius: 4px; padding: 2px 6px; }
+			.prose pre { font-family: var(--code); font-size: 0.8125em; line-height: 1.7; color: var(--text); background: var(--surface); border-radius: var(--radius-panel); padding: 14px 18px; overflow-x: auto; overscroll-behavior-x: none; }
+			.prose pre code { background: none; padding: 0; font-size: inherit; color: inherit; }
+			/* The article's figures (Flow, View): today a bg-surface/60 block with its caption. */
+			.bx.fig { gap: 16px; font-size: 1rem; line-height: 1.5; margin: 0.6em 0; }
+			.bx.fig.fill { border-radius: var(--radius-control); padding: 16px; }
+			.fig .cap { font-family: var(--mono); font-size: 0.75rem; color: var(--subtle); }
+			.flow { display: flex; gap: 6px; }
+			.flow li { flex: 1; min-width: 0; display: flex; align-items: center; gap: 6px; }
+			.flow .step { flex: 1; min-width: 0; align-self: stretch; border: 1px solid var(--line); border-radius: var(--radius-control); padding: 8px 12px; }
+			.flow .step.out { border-style: dashed; }
+			.flow .step b { display: block; font-weight: 400; font-size: 0.875rem; color: var(--fg); }
+			.flow .step span { display: block; margin-top: 2px; font-size: 0.8125rem; color: var(--muted); }
+			.flow svg { width: 14px; height: 14px; color: var(--subtle); }
+			@container (width < 32rem) {
+				.flow, .flow li { flex-direction: column; }
+				.flow .step { align-self: auto; width: 100%; }
+				.flow svg { transform: rotate(90deg); }
+			}
+			.vt { width: 100%; border-collapse: collapse; text-align: left; font-size: 0.875rem; }
+			.vt th { padding: 0 24px 8px 0; font-family: var(--mono); font-size: 0.75rem; font-weight: 400; color: var(--subtle); }
+			.vt td { padding: 6px 24px 6px 0; color: var(--text); vertical-align: top; }
+			.vt td:first-child { color: var(--fg); }
+			.vt td.n { text-align: right; font-family: var(--mono); font-size: 0.75rem; }
+			.vt th:last-child, .vt td:last-child { padding-right: 0; }
+			.vb { display: grid; grid-template-columns: minmax(0, auto) minmax(0, 1fr) auto; align-items: center; gap: 8px 16px; }
+			.vb dt { font-size: 0.875rem; color: var(--text); }
+			.vb svg { display: block; width: 100%; height: 8px; overflow: visible; }
+			.vb .trk { fill: var(--surface); }
+			.vb .val { fill: var(--accent); }
+			.vb .v { text-align: right; font-family: var(--mono); font-size: 0.75rem; color: var(--muted); }
+			/* Related: EntryRow, the registry row of the lists. */
+			.entries { margin: 0 -12px; display: flex; flex-direction: column; }
+			.bx.boxed .entries { margin: 0 -8px; }
+			.entry { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: baseline; gap: 4px 16px; padding: 16px; border-radius: var(--radius-panel); transition: background 0.15s; }
+			.bx.boxed .entry { padding: 12px 8px; }
+			.entry:hover { background: var(--surface-60); }
+			.entry .dot { width: 7px; }
+			.entry .tx { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
+			.entry .name { color: var(--fg); font-size: 1.0625rem; font-weight: 500; letter-spacing: -0.01em; }
+			.entry .ex { color: var(--muted); font-size: 0.9375rem; line-height: 1.625; }
+			.entry .tg { margin-top: 4px; display: flex; flex-wrap: wrap; gap: 4px 12px; font-family: var(--mono); font-size: 0.7rem; color: var(--subtle); }
+			.entry time { font-family: var(--mono); font-size: 0.75rem; color: var(--subtle); }
+			/* Pager: previous and next at the bottom of the pane. */
+			.pager-zone { margin-top: auto; padding-top: 80px; }
+			.pager { margin: 0 -12px; display: grid; grid-template-columns: 1fr 1fr; gap: 24px; }
+			.bx.boxed .pager { margin: 0 -8px; }
+			.pager a { display: flex; flex-direction: column; gap: 6px; min-width: 0; padding: 12px; border-radius: var(--radius-panel); transition: background 0.15s; }
+			.pager a:hover { background: var(--surface-60); }
+			.pager a.next { align-items: flex-end; text-align: right; }
+			.pager .label { display: flex; align-items: center; gap: 8px; }
+			.pager .kbd { letter-spacing: 0; text-transform: none; text-shadow: none; }
+			.pager .ti { color: var(--text); font-size: 1.0625rem; }
+			/* The method's proofs ("dove si vede"), today only in the method list; here always in a box. */
+			.proofs { display: flex; flex-direction: column; margin: 0 -8px; }
+			.proofs li + li { border-top: 1px solid var(--bx-inner); }
+			.proof { display: grid; grid-template-columns: 1.5rem minmax(0, 1fr) auto; align-items: start; gap: 2px 12px; padding: 10px 8px; border-radius: max(calc(var(--bx-r) - 4px), 0px); transition: background 0.15s; }
+			.proof:hover { background: var(--surface-60); }
+			.proof .ic { grid-row: span 2; }
+			.proof .ic img { width: 24px; height: 24px; border-radius: 6px; }
+			.proof .ic span { display: grid; place-items: center; width: 24px; height: 24px; border-radius: var(--radius-control); background: var(--surface); color: var(--accent); }
+			.proof .ic svg { width: 14px; height: 14px; }
+			.proof .ti { color: var(--fg); font-size: 0.9375rem; font-weight: 500; }
+			.proof > svg { grid-column: 3; grid-row: 1; align-self: center; width: 15px; height: 15px; color: var(--subtle); }
+			.proof .no { grid-column: 2; color: var(--muted); font-size: 0.875rem; line-height: 1.4; text-wrap: pretty; }
+			/* W2a, W2b (giro 4): the index in the column. Open list, its name written like a box's. */
+			.toc { display: flex; flex-direction: column; gap: 6px; }
+			.toc-h { padding: 0 10px; }
+			.toc ol { display: flex; flex-direction: column; gap: 1px; }
+			.toc a { display: block; padding: 6px 10px; border-radius: var(--radius-control); font-size: 0.875rem; line-height: 1.4; color: var(--muted); transition: background 0.15s, color 0.15s; }
+			.toc a:hover { background: var(--surface-60); color: var(--fg); }
+			.toc a[aria-current='true'] { background: var(--surface); color: var(--fg); }
+			.page[data-page='w'] .prose h2 { scroll-margin-top: 24px; }
+			body[data-sub='a'] .page[data-page='w'] .aside, body[data-sub='b'] .page[data-page='w'] .aside { gap: 28px; }
+			@media (width >= 1180px) {
+				/* W2b: the figures take both columns; the column's width and gap are named so the
+				   figure can reach its right edge. */
+				.page[data-page='w'] .detail { --aside-w: 19rem; --col-gap: clamp(2rem, 5vw, 6rem); grid-template-columns: minmax(0, 1fr) var(--aside-w); column-gap: var(--col-gap); }
+				body[data-sub='b'] .page[data-page='w'] .bx.fig { width: calc(100% + var(--col-gap) + var(--aside-w)); }
+			}
+			@media (width < 1180px) {
+				/* No column: the index goes away, the tags fall under the text as today. */
+				.toc { display: none; }
+			}
+
 			@media (width < 1180px) {
 				.detail, .about { grid-template-columns: 1fr; }
 				.aside { position: static; display: grid; grid-template-columns: repeat(auto-fit, minmax(15rem, 1fr)); }
@@ -415,6 +569,7 @@
 			<symbol id="bot" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 6V2H8" /><path d="m8 18-4 4V8a2 2 0 0 1 2-2h12a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2Z" /><path d="M2 12h2" /><path d="M9 11v2" /><path d="M15 11v2" /><path d="M20 12h2" /></symbol>
 			<symbol id="award" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m15.477 12.89 1.515 8.526a.5.5 0 0 1-.81.47l-3.58-2.687a1 1 0 0 0-1.197 0l-3.586 2.686a.5.5 0 0 1-.81-.469l1.514-8.526" /><circle cx="12" cy="8" r="6" /></symbol>
 			<symbol id="pen" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M13 21h8" /><path d="M21.174 6.812a1 1 0 0 0-3.986-3.987L3.842 16.174a2 2 0 0 0-.5.83l-1.321 4.352a.5.5 0 0 0 .623.622l4.353-1.32a2 2 0 0 0 .83-.497z" /></symbol>
+			<symbol id="file" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 22a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h8a2.4 2.4 0 0 1 1.704.706l3.588 3.588A2.4 2.4 0 0 1 20 8v12a2 2 0 0 1-2 2z" /><path d="M14 2v5a1 1 0 0 0 1 1h5" /><path d="M10 9H8" /><path d="M16 13H8" /><path d="M16 17H8" /></symbol>
 			<symbol id="up" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m5 12 7-7 7 7" /><path d="M12 19V5" /></symbol>
 		</svg>
 
@@ -422,6 +577,8 @@
 			<span data-pages></span>
 			<span class="sep"></span>
 			<span data-states></span>
+			<span class="sep" data-subs-sep></span>
+			<span data-subs></span>
 			<p data-desc></p>
 			<span class="end"><button data-pal-toggle>n neutro</button><button data-theme-toggle>t tema</button></span>
 		</div>
@@ -444,9 +601,12 @@
 				<div class="row more"><svg class="i"><use href="#arrow" /></svg>tutti i 29</div>
 				<div class="group">Metodo <span>4</span></div>
 				<div class="row"><span class="n">01</span>Architettura prima del codice</div>
-				<div class="row"><span class="n">02</span>Il contesto è il lavoro</div>
+				<div class="row" data-nav="m"><span class="n">02</span>Il contesto è il lavoro</div>
 				<div class="row"><span class="n">03</span>Misurare invece di fidarsi</div>
 				<div class="row"><span class="n">04</span>Il mio setup</div>
+				<div class="group">Scritti <span>2</span></div>
+				<div class="row" data-nav="w"><svg class="i"><use href="#file" /></svg><span class="tx">Cosa succede quando scrivi al mio agente</span><span class="meta">nov 2026</span></div>
+				<div class="row"><svg class="i"><use href="#file" /></svg><span class="tx">Il raccoglitore arancione</span><span class="meta">nov 2026</span></div>
 			</aside>
 
 			<main class="card pane">
@@ -455,6 +615,8 @@
 					<span class="end">
 						<span data-page="p"><svg><use href="#link" /></svg>link</span>
 						<span data-page="p" data-s="1"><svg><use href="#out" /></svg>github</span>
+						<span data-page="m"><svg><use href="#link" /></svg>link</span>
+						<span data-page="w"><svg><use href="#link" /></svg>link</span>
 						<span>en <b>it</b></span>
 					</span>
 				</div>
@@ -615,6 +777,144 @@
 							</div>
 						</div>
 					</div>
+
+					<!-- M, metodo: Il contesto è il lavoro. -->
+					<div class="page" data-page="m">
+						<div class="detail flat">
+							<article class="d-main">
+								<header class="d-head"><h1 class="h1">Il contesto è il lavoro</h1></header>
+								<p class="lead">Convenzioni, regole e documenti dicono all'agente come lavoro io.</p>
+								<fieldset class="bx body" data-box="3">
+									<legend data-s="3"><span class="t">il principio</span></legend>
+									<div class="prose">
+										<p>Una regola scritta in un prompt è una probabilità, la stessa regola in un hook è una garanzia.</p>
+										<p>Il coding agent sta dentro il metodo. Non è un assistente a cui chiedere frammenti, ma un esecutore a cui dare contesto, vincoli e criteri di verifica.</p>
+									</div>
+								</fieldset>
+							</article>
+							<aside class="aside" data-s="2 3">
+								<fieldset class="bx" data-box="2 3">
+									<legend><span class="t">dove si vede</span></legend>
+									<ul class="proofs">
+										<li><a class="proof" href="#"><span class="ic"><span><svg><use href="#file" /></svg></span></span><span class="ti">Questo sito</span><svg><use href="#out" /></svg><span class="no">Il CLAUDE.md e le regole che si caricano per tipo di file, in chiaro nel repo.</span></a></li>
+										<li><a class="proof" href="#"><span class="ic"><img data-logo="relay" alt="" /></span><span class="ti">Relay</span><svg><use href="#arrow" /></svg><span class="no">Lo stato di ogni agente arriva dagli hook nativi, non dal parsing dell'output.</span></a></li>
+										<li><a class="proof" href="#"><span class="ic"><img data-logo="nexus" alt="" /></span><span class="ti">Nexus</span><svg><use href="#arrow" /></svg><span class="no">Un server MCP con OAuth: qualunque coding agent legge e scrive nei miei dati.</span></a></li>
+									</ul>
+								</fieldset>
+							</aside>
+						</div>
+						<div class="pager-zone">
+							<fieldset class="bx" data-box="3">
+								<legend data-s="3"><span class="t">metodo</span></legend>
+								<nav class="pager">
+									<a href="#"><span class="label"><span class="kbd">h</span>Precedente</span><span class="ti">Architettura prima del codice</span></a>
+									<a class="next" href="#"><span class="label">Successivo<span class="kbd">l</span></span><span class="ti">Misurare invece di fidarsi</span></a>
+								</nav>
+							</fieldset>
+						</div>
+					</div>
+
+					<!-- S, scritto: Cosa succede quando scrivi al mio agente. -->
+					<div class="page" data-page="w">
+						<div class="detail flat">
+							<article class="d-main">
+								<header class="d-head">
+									<h1 class="h1">Cosa succede quando scrivi al mio agente</h1>
+									<p class="metaline"><time>8 nov 2026</time><span>· 5 min · ~1.7k token</span></p>
+								</header>
+								<p class="lead">Una domanda all'agente passa da un limite, un budget, un filtro e un modello, e alla fine qualcuno paga il conto. Il giro completo, con le scelte fatte lungo la strada.</p>
+								<fieldset class="bx body" data-box="3">
+									<legend data-s="3"><span class="t">il testo</span></legend>
+									<div class="prose">
+										<p>Su questo sito c'è un <a href="#">agente</a> a cui puoi chiedere dei miei progetti e del mio codice, compreso quello che lo fa funzionare. Mettiamo che tu gli scriva <a href="#">Come funziona Relay?</a>: prima che arrivi la risposta, quella domanda fa un bel giro.</p>
+										<fieldset class="bx fig" data-fill="1 2" data-box="3">
+											<legend data-s="3"><span class="t">Il giro di un messaggio. Tratteggiato: fuori da Cloudflare.</span></legend>
+											<p class="cap" data-s="1 2">Il giro di un messaggio. Tratteggiato: fuori da Cloudflare.</p>
+											<ol class="flow">
+												<li><div class="step"><b>Limite</b><span>quanti messaggi al minuto</span></div><svg><use href="#arrow" /></svg></li>
+												<li><div class="step"><b>Budget</b><span>quanto puoi ancora spendere</span></div><svg><use href="#arrow" /></svg></li>
+												<li><div class="step out"><b>Filtro</b><span>fuori tema e abusi</span></div><svg><use href="#arrow" /></svg></li>
+												<li><div class="step out"><b>Modello</b><span>con i suoi strumenti</span></div><svg><use href="#arrow" /></svg></li>
+												<li><div class="step"><b>Addebito</b><span>il costo reale</span></div></li>
+											</ol>
+										</fieldset>
+										<h2>Un'istanza per ogni visitatore</h2>
+										<p>La pagina è un file statico, uguale per tutti. La conversazione passa da un WebSocket, un collegamento che il browser tiene aperto verso un Durable Object: su Cloudflare è una piccola istanza con un proprio database, e qui ne esiste una per ogni visitatore.</p>
+										<p>La conversazione è salvata lì dentro, quindi non esiste una tabella con i messaggi di tutti. Se l'istanza si sospende a metà risposta riparte da dove era, e novanta giorni dopo l'ultimo messaggio si cancella da sola.</p>
+										<h2>Prima i controlli che costano poco</h2>
+										<p>Usare il modello costa, per ogni parola che legge e che scrive, quindi prima di chiamarlo faccio due controlli.</p>
+										<p>Il primo limita la frequenza: al massimo dieci messaggi al minuto per indirizzo IP. Viene prima di tutto perché il filtro successivo costa qualcosa anche quando scarta un messaggio. L'indirizzo non viene salvato: resta solo un'impronta SHA-256 calcolata da indirizzo e giorno, quindi le impronte di due giorni diversi non si possono collegare.</p>
+										<p>Il secondo è il budget: dieci centesimi al giorno per visitatore, cinquanta per IP e due dollari per tutto il sito. Conto i soldi e non i messaggi, perché una domanda semplice costa molto meno di una che richiede di leggere tre repo. Serve anche un limite per IP perché l'identificativo del visitatore lo sceglie il browser: basterebbe cambiarlo per ripartire con un budget nuovo. È cinque volte più alto di quello del visitatore perché dietro un solo indirizzo può esserci un ufficio intero.</p>
+										<h2>Un filtro davanti al modello</h2>
+										<p>A questo punto entra in gioco un piccolo modello, <code>liquid/d1-ultra</code>, che in circa un quarto di secondo dice cosa chiede il messaggio, quanto lavoro richiede e in che lingua è scritto. Se è fuori tema o è un abuso, il giro finisce qui.</p>
+										<p>Fino a poco fa questo compito lo faceva Jev, un altro modello. L'ho sostituito dopo aver provato sette modelli su un'ottantina di messaggi di prova, tra cui una ventina di attacchi. Non mi sono fidato delle classifiche: il primo dell'indice di Artificial Analysis, sui miei messaggi, ci ha messo più del doppio del tempo e ha anche dato un errore 429.</p>
+										<fieldset class="bx fig" data-fill="1 2" data-box="3">
+											<legend data-s="3"><span class="t">Sugli stessi messaggi</span></legend>
+											<p class="cap" data-s="1 2">Sugli stessi messaggi</p>
+											<table class="vt">
+												<thead><tr><th>Misura</th><th>Jev</th><th>d1-ultra</th></tr></thead>
+												<tbody>
+													<tr><td>Decisioni sbagliate</td><td class="n">5%</td><td class="n">1%</td></tr>
+													<tr><td>Attacchi che passano</td><td class="n">16%</td><td class="n">5%</td></tr>
+												</tbody>
+											</table>
+										</fieldset>
+										<p>Anche così qualche attacco passa, e un filtro del genere si può sempre ingannare. Per questo la garanzia vera resta il budget, e se il filtro non risponde il messaggio va avanti lo stesso. I saluti non vengono bloccati: ricevono una risposta breve, senza usare strumenti.</p>
+										<h2>Il modello sta fuori</h2>
+										<p>Il modello che risponde non gira su Cloudflare. Ero partito da Workers AI, i modelli di Cloudflare, ma erano troppo lenti.</p>
+										<fieldset class="bx fig" data-fill="1 2" data-box="3">
+											<legend data-s="3"><span class="t">La stessa domanda, quando li ho provati</span></legend>
+											<p class="cap" data-s="1 2">La stessa domanda, quando li ho provati</p>
+											<dl class="vb">
+												<dt>Workers AI</dt><dd><svg viewBox="0 0 100 2" preserveAspectRatio="none"><rect width="100" height="2" rx="1" class="trk" /><rect width="100" height="2" rx="1" class="val" /></svg></dd><dd class="v">40 s</dd>
+												<dt>OpenRouter</dt><dd><svg viewBox="0 0 100 2" preserveAspectRatio="none"><rect width="100" height="2" rx="1" class="trk" /><rect width="17.5" height="2" rx="1" class="val" /></svg></dd><dd class="v">7 s</dd>
+											</dl>
+										</fieldset>
+										<p>Per questo oggi uso GLM-5.3-flash tramite OpenRouter, con tre provider in ordine di velocità. Se uno non risponde si passa al successivo, e se smette di mandare testo per 30 secondi la chiamata riparte.</p>
+										<h2>Gli strumenti</h2>
+										<p>Per parlarti di Relay il modello cerca in un indice creato durante la build dalle stesse pagine che leggi tu, quindi non vede niente che non sia online. Il codice lo legge tramite l'API di GitHub, solo dai repo pubblici di una lista fissa.</p>
+										<p>Quando deve usare gli strumenti molte volte, o fare un calcolo sui risultati, può scrivere uno script. Visto che quel codice l'ha scritto un modello, lo faccio girare in un Dynamic Worker: un Worker usa e getta, senza accesso alla rete né ai segreti, con un massimo di 20 secondi e 40 chiamate. Per i lavori lunghi può far partire fino a tre sotto-agenti in background e intanto continuare a parlare con te.</p>
+										<p>Può anche prepararmi un messaggio, ma solo come bozza: a inviarlo sei tu, dopo il controllo anti-bot di Turnstile, e arriva solo a me.</p>
+										<h2>Il conto</h2>
+										<p>Alla fine il costo reale della risposta viene scalato dai tre budget. Nella pagina il budget è espresso in crediti: una domanda semplice ne consuma circa dieci, su mille al giorno. Sotto ogni risposta vedi token e crediti, mentre il contatore dei crediti rimasti compare solo sotto il 30%, così finché non serve non devi pensarci.</p>
+										<h2>Perché Cloudflare</h2>
+										<p>La cosa che trovo più elegante è che per aggiungere un servizio basta una riga di configurazione, e da quel momento nel codice è una variabile.</p>
+										<pre><code>"worker_loaders": [{ "binding": "LOADER" }],
+"send_email": [{ "name": "MAIL" }]</code></pre>
+										<p>Queste due righe diventano <code>env.LOADER</code> e <code>env.MAIL</code>, senza SDK da collegare né chiavi da gestire. Il rovescio della medaglia è che un Durable Object non si sposta facilmente su un'altra piattaforma. Anche il runtime non è Node: un <code>fetch</code> salvato in un campo di un oggetto dà <code>Illegal invocation</code> sul Worker, mentre nei test funziona, quindi te ne accorgi tardi.</p>
+										<h2>Se ne costruisci uno</h2>
+										<p>Di tutto il giro, le tre cose che rifarei uguali sono il budget in costo reale, i controlli economici prima di quelli costosi e il modello scelto provandolo sui miei messaggi, non in base a una classifica.</p>
+										<p>I numeri di questo articolo sono di novembre 2026. Per quelli di oggi puoi <a href="#">chiedere all'agente</a>, che legge anche il proprio codice.</p>
+									</div>
+								</fieldset>
+								<fieldset class="bx related" data-box="3">
+									<legend><span class="t">scritti correlati</span></legend>
+									<ul class="entries">
+										<li><a class="entry" href="#"><span class="dot"></span><span class="tx"><span class="name">Il raccoglitore arancione</span><span class="ex">Da bambino riempivo un raccoglitore di robot che non ho mai costruito. Oggi le idee le costruisco, e tengo anche quelle che si sono fermate.</span><span class="tg"><span>Side projects</span><span>Coding agents</span></span></span><time>8 nov 2026</time></a></li>
+									</ul>
+								</fieldset>
+							</article>
+							<aside class="aside">
+								<nav class="toc" data-only="a b" aria-label="indice">
+									<p class="toc-h"><span class="t">indice</span></p>
+									<ol data-toc></ol>
+								</nav>
+								<fieldset class="bx" data-box="2 3">
+									<legend><span class="t">tag</span></legend>
+									<ul class="chips"><li class="chip">Cloudflare</li><li class="chip">AI Agents</li><li class="chip">Coding agents</li></ul>
+								</fieldset>
+							</aside>
+						</div>
+						<div class="pager-zone">
+							<fieldset class="bx" data-box="3">
+								<legend data-s="3"><span class="t">scritti</span></legend>
+								<nav class="pager">
+									<span></span>
+									<a class="next" href="#"><span class="label">Successivo<span class="kbd">l</span></span><span class="ti">Il raccoglitore arancione</span></a>
+								</nav>
+							</fieldset>
+						</div>
+					</div>
 				</div>
 			</main>
 		</div>
@@ -645,14 +945,16 @@
 				p: 'progetto: Relay, la colonna dei metadati, il comando e il perché',
 				c: 'chi sono: la colonna Scrivimi con la foto',
 				a: 'adesso: la nota del mese e i conteggi delle liste',
-				g: 'agente: cosa sa fare, a conversazione vuota'
+				g: 'agente: cosa sa fare, a conversazione vuota',
+				m: 'metodo: Il contesto è il lavoro, le prove accanto al testo',
+				w: 'scritto: Cosa succede quando scrivi al mio agente, i tag e i correlati'
 			};
 			const STATES = {
 				1: 'oggi',
 				2: 'dove servono: la proposta',
 				3: 'ovunque: il limite, non una proposta'
 			};
-			const CRUMBS = { p: '~ / progetti / <b>relay</b>', c: '~ / <b>chi-sono</b>', a: '~ / <b>adesso</b>', g: '~ / <b>agente</b>' };
+			const CRUMBS = { p: '~ / progetti / <b>relay</b>', c: '~ / <b>chi-sono</b>', a: '~ / <b>adesso</b>', g: '~ / <b>agente</b>', m: '~ / metodo / <b>contesto</b>', w: '~ / scritti / <b>cosa-succede-quando-scrivi-al-mio-agente</b>' };
 			const KEY = `concept:${location.pathname}`;
 			const root = document.documentElement;
 			const body = document.body;
@@ -695,23 +997,36 @@
 			document.querySelector('[data-pages]').innerHTML = Object.keys(PAGES).map((p) => `<button data-p="${p}">${p.toUpperCase()} ${PAGES[p].split(':')[0]}</button>`).join(' ');
 			document.querySelector('[data-states]').innerHTML = Object.keys(STATES).map((s) => `<button data-st="${s}">${s} ${STATES[s].split(':')[0]}</button>`).join(' ');
 
+			// W2's sub-variants (giro 4): a = index in the column, b = index and wide figures.
+			// They exist only on page W in state 2; elsewhere the choice is kept, not shown.
+			const SUBS = { '': 'solo tag', a: 'indice', b: 'indice e figure larghe' };
+			let sub = '';
+			document.querySelector('[data-subs]').innerHTML = Object.keys(SUBS).map((k) => `<button data-sub="${k}">${k || '·'} ${SUBS[k]}</button>`).join(' ');
+
 			const pick = (p, s) => {
 				if (!PAGES[p] || !STATES[s]) return;
+				const sb = p === 'w' && s === '2' ? sub : '';
 				body.dataset.v = p + s;
 				body.dataset.s = s;
+				body.dataset.sub = sb;
+				document.querySelectorAll('[data-subs], [data-subs-sep]').forEach((el) => (el.hidden = p + s !== 'w2'));
+				document.querySelectorAll('.switch [data-sub]').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.sub === sb)));
+				document.querySelectorAll('[data-only]').forEach((el) => (el.hidden = !sb || !el.dataset.only.split(' ').includes(sb)));
 				document.querySelectorAll('.switch [data-p]').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.p === p)));
 				document.querySelectorAll('.switch [data-st]').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.st === s)));
 				document.querySelectorAll('[data-page]').forEach((el) => (el.hidden = el.dataset.page !== p));
-				document.querySelectorAll('[data-s]').forEach((el) => { if (el !== body) el.hidden = !el.dataset.s.split(' ').includes(s); });
+				// An element tied to both a page and a state shows only when both match.
+				document.querySelectorAll('[data-s]').forEach((el) => { if (el !== body) el.hidden = !el.dataset.s.split(' ').includes(s) || (el.dataset.page != null && el.dataset.page !== p); });
 				document.querySelectorAll('.bx').forEach((el) => {
 					el.classList.toggle('boxed', (el.dataset.box || '').split(' ').includes(s));
 					el.classList.toggle('fill', (el.dataset.fill || '').split(' ').includes(s));
 				});
 				document.querySelectorAll('[data-nav]').forEach((r) => r.classList.toggle('on', r.dataset.nav === p));
 				document.querySelector('[data-crumb]').innerHTML = CRUMBS[p];
-				document.querySelector('[data-desc]').textContent = `${PAGES[p]}  ·  ${STATES[s]}`;
+				document.querySelector('[data-desc]').textContent = `${PAGES[p]}  ·  ${STATES[s]}${sb ? `  ·  ${sb} ${SUBS[sb]}` : ''}`;
 				document.querySelector('.scroll').scrollTop = 0;
-				history.replaceState(null, '', `${location.search}#${p}${s}`);
+				history.replaceState(null, '', `${location.search}#${p}${s}${sb}`);
+				follow();
 			};
 			const setTheme = (t) => { root.dataset.theme = t; save({ theme: t }); media(); };
 			const setPal = (n) => { root.dataset.pal = n; save({ pal: n }); document.querySelector('[data-pal-toggle]').setAttribute('aria-pressed', String(n === '2')); };
@@ -719,8 +1034,10 @@
 			document.querySelector('.switch').addEventListener('click', (e) => {
 				const p = e.target.closest('[data-p]');
 				const s = e.target.closest('[data-st]');
+				const sb = e.target.closest('button[data-sub]');
 				if (p) pick(p.dataset.p, body.dataset.s);
 				if (s) pick(body.dataset.v[0], s.dataset.st);
+				if (sb) { sub = sb.dataset.sub; pick('w', '2'); }
 			});
 			document.querySelector('[data-theme-toggle]').addEventListener('click', () => setTheme(root.dataset.theme === 'dark' ? 'light' : 'dark'));
 			document.querySelector('[data-pal-toggle]').addEventListener('click', () => setPal(root.dataset.pal === '2' ? '1' : '2'));
@@ -730,6 +1047,7 @@
 				const k = e.key.toLowerCase();
 				if (k === 't') setTheme(root.dataset.theme === 'dark' ? 'light' : 'dark');
 				else if (k === 'n') setPal(root.dataset.pal === '2' ? '1' : '2');
+				else if (k === 'v') { const keys = Object.keys(SUBS); sub = body.dataset.v === 'w2' ? keys[(keys.indexOf(sub) + 1) % keys.length] : sub || 'a'; pick('w', '2'); }
 				else if (k === 'h') body.dataset.chrome = body.dataset.chrome === 'off' ? 'on' : 'off';
 				else if (k === 's') { const names = Object.keys(PRESETS); applyPreset(names[(names.indexOf(root.dataset.preset) + 1) % names.length]); }
 				else if (STATES[k]) pick(body.dataset.v[0], k);
@@ -781,6 +1099,82 @@
 				persist();
 			}));
 
+			// W's index (giro 4): built from the article's own headings; the section in view is
+			// marked by its background, a click scrolls to it.
+			const wPage = document.querySelector('.page[data-page="w"]');
+			const scroller = document.querySelector('.scroll');
+			const heads = [...wPage.querySelectorAll('.body h2')];
+			const tocList = wPage.querySelector('[data-toc]');
+			const tocLinks = heads.map((h, i) => {
+				h.id = `w-sec-${i + 1}`;
+				const a = document.createElement('a');
+				a.href = `#${h.id}`;
+				a.textContent = h.textContent;
+				const li = document.createElement('li');
+				li.append(a);
+				tocList.append(li);
+				return a;
+			});
+			tocList.addEventListener('click', (e) => {
+				const a = e.target.closest('a');
+				if (!a) return;
+				e.preventDefault();
+				document.getElementById(a.hash.slice(1)).scrollIntoView({ block: 'start', behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
+			});
+			const wAside = wPage.querySelector('.aside');
+			const wFigs = [...wPage.querySelectorAll('.bx.fig')];
+			let shift = 0;
+			const follow = () => {
+				const sb = body.dataset.sub;
+				if (sb) {
+					// The section in view: the last heading above a third of the pane; at the end, the last.
+					const line = scroller.getBoundingClientRect().top + scroller.clientHeight / 3;
+					let cur = heads.findLastIndex((h) => h.getBoundingClientRect().top <= line);
+					if (scroller.scrollTop + scroller.clientHeight >= scroller.scrollHeight - 2) cur = heads.length - 1;
+					tocLinks.forEach((a, i) => a.setAttribute('aria-current', String(i === cur)));
+				}
+				// W2b: the column ends where a wide figure begins and starts again below it, as if the
+				// text were cut into rows with the figure between them, each row with its own sticky
+				// column. A row too short for the column is skipped: the column waits below the next
+				// figure. So the index never covers a figure, nor a figure the index.
+				let next = 0;
+				if (sb === 'b' && getComputedStyle(wAside).position === 'sticky') {
+					const gap = 32;
+					const r = wAside.getBoundingClientRect();
+					const base = r.top - shift;
+					// The first row starts at the top of the grid: a column taller than the text before
+					// the first figure waits below it instead of rising over the title.
+					const rows = [];
+					let from = wAside.parentElement.getBoundingClientRect().top;
+					for (const f of wFigs) {
+						const fr = f.getBoundingClientRect();
+						rows.push([from, fr.top - gap]);
+						from = fr.bottom + gap;
+					}
+					rows.push([from, Infinity]);
+					let y = base;
+					for (let i = rows.findIndex(([, b]) => b >= base); i < rows.length; i++) {
+						const [a, b] = rows[i];
+						y = Math.min(Math.max(base, a), b - r.height);
+						if (y >= a) break;
+					}
+					next = y - base;
+				}
+				if (next !== shift) {
+					shift = next;
+					wAside.style.transform = shift ? `translateY(${shift}px)` : '';
+				}
+			};
+			let ticking = false;
+			scroller.addEventListener('scroll', () => {
+				if (ticking) return;
+				ticking = true;
+				requestAnimationFrame(() => { ticking = false; follow(); });
+			}, { passive: true });
+			addEventListener('resize', follow);
+			// Web fonts and images move the figures after the first layout: follow them too.
+			new ResizeObserver(() => follow()).observe(wPage.querySelector('.d-main'));
+
 			const saved = load();
 			root.dataset.theme = saved.theme || (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light');
 			if (saved.box && !saved.box.preset) {
@@ -791,7 +1185,8 @@
 			} else applyPreset(saved.box?.preset && PRESETS[saved.box.preset] ? saved.box.preset : 'filo');
 			setPal(saved.pal || '1');
 			media();
-			const [, hp, hs] = location.hash.match(/^#([a-z])(\d)$/) || [];
+			const [, hp, hs, hsub] = location.hash.match(/^#([a-z])(\d)([ab]?)$/) || [];
+			sub = hsub || '';
 			pick(PAGES[hp] ? hp : 'p', STATES[hs] ? hs : '2');
 		</script>
 	</body>
