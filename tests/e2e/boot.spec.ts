@@ -126,7 +126,7 @@ test('after the login the interface is a skeleton whose pieces load one by one',
 	const skeleton = await page.waitForFunction(
 		() => {
 			if (document.documentElement.dataset.boot !== 'load') return false;
-			const headline = document.querySelector('main h1 + p, main h1 ~ *');
+			const headline = document.querySelector('main [data-glow]');
 			return {
 				waiting: document.querySelectorAll('[data-skel]').length,
 				screen: getComputedStyle(document.querySelector('[data-boot-screen]')!).display,
