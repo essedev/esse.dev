@@ -41,6 +41,16 @@ describe('branch names', () => {
 });
 
 describe('parseTrailers', () => {
+	it('reads every closing block of trailers, not the body', () => {
+		const message =
+			'p91: Boxes\n\nGroup: not a trailer, a body line\nwith more text.\n\nProposal-Group: Design\n\nCo-Authored-By: A <a@example.com>\nProposal-Page: /it, /en';
+		expect(parseTrailers(message)).toEqual({
+			'Proposal-Group': 'Design',
+			'Co-Authored-By': 'A <a@example.com>',
+			'Proposal-Page': '/it, /en'
+		});
+	});
+
 	it('reads the last paragraph of a commit message', () => {
 		const message =
 			'p7: The email opens the mail app\n\nBody.\n\nProposal-Group: Home\nProposal-Scope: element';

@@ -243,13 +243,19 @@ export function parseResolutionName(name: string): string[] | null {
 	return parts.length > 1 && parts.every((p) => parseVariantName(p)) ? parts : null;
 }
 
-/** The trailers of a commit message, as a map from key to value. */
+/** The trailers of a commit message, as a map from key to value; the last one wins. */
 export function parseTrailers(message: string): Record<string, string> {
 	const out: Record<string, string> = {};
-	const paragraphs = message.trim().split(/\n\s*\n/);
-	for (const line of (paragraphs.at(-1) ?? '').split('\n')) {
-		const match = /^([A-Za-z-]+):\s*(.*)$/.exec(line.trim());
-		if (match) out[match[1]] = match[2];
+	// Every closing paragraph made only of trailers counts: a `Co-Authored-By` block of its own
+	// after the proposal's would otherwise hide them. The subject never does.
+	for (const paragraph of message
+		.trim()
+		.split(/\n\s*\n/)
+		.slice(1)
+		.reverse()) {
+		const matches = paragraph.split('\n').map((line) => /^([A-Za-z-]+):\s*(.*)$/.exec(line.trim()));
+		if (matches.some((m) => !m)) break;
+		for (const m of matches) out[m![1]] ??= m![2];
 	}
 	return out;
 }
