@@ -1,16 +1,15 @@
 ---
-import { ArrowUpRight, Link2 } from '@lucide/astro';
+import { Link2 } from '@lucide/astro';
 import type { Translate } from '../../lib/site';
 
 interface Props {
-	/** The main external link (repo or site). */
-	external?: { href: string; label: string };
 	t: Translate;
 }
 
-const { external, t } = Astro.props;
+const { t } = Astro.props;
 
-// Actions on the open document, in the pane's toolbar: on mobile only the icons.
+// Actions on the open document, in the pane's toolbar: on mobile only the icons. A project's
+// repository and site are in its code box, not here (concept Y).
 ---
 
 <button
@@ -24,15 +23,3 @@ const { external, t } = Astro.props;
 	<span class="hidden sm:inline group-data-[copied]:hidden">{t('copyLink')}</span>
 	<span class="text-live hidden sm:group-data-[copied]:inline">{t('copied')}</span>
 </button>
-{external && (
-	<a
-		href={external.href}
-		target="_blank"
-		rel="noopener noreferrer"
-		aria-label={external.label}
-		class="hover:text-fg hover:bg-surface/60 flex h-8 items-center gap-1.5 rounded-[var(--radius-control)] px-2 transition-colors"
-	>
-		<ArrowUpRight data-motion="external" class="size-3.5" />
-		<span class="hidden sm:inline">{external.label}</span>
-	</a>
-)}

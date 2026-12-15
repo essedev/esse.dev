@@ -1,6 +1,7 @@
 ---
 import { render } from 'astro:content';
 import { ArrowUpRight } from '@lucide/astro';
+import Box from '../../../components/Box.astro';
 import EntryRow from '../../../components/EntryRow.svelte';
 import Attempts from '../../../components/article/Attempts.astro';
 import Beside from '../../../components/article/Beside.astro';
@@ -95,11 +96,6 @@ const og =
 		? undefined
 		: `detail-${kind === 'projects' ? 'projects' : 'blog'}-${id}-${lang}`;
 const ogImage = og ? `${origin}/og/${og}.png` : `${origin}/og/home.png`;
-const external = project?.meta.repo
-	? { href: project.meta.repo, label: 'github' }
-	: project?.meta.site
-		? { href: project.meta.site, label: t('site') }
-		: undefined;
 
 const jsonLd = project
 	? [
@@ -140,7 +136,7 @@ const host = (url: string) => url.replace(/^https?:\/\/(www\.)?/, '').replace(/\
 	current={`${kind}/${id}`}
 	crumbs={[{ label: section, href: listing }, { label: slug }]}
 >
-	<DocActions slot="actions" external={external} t={t} />
+	<DocActions slot="actions" t={t} />
 	<Page>
 		{project && <ProjectCover meta={project.meta} alt={title} />}
 		<div
@@ -156,16 +152,6 @@ const host = (url: string) => url.replace(/^https?:\/\/(www\.)?/, '').replace(/\
 					logoLight={project?.meta.logoLight}
 					overlap={!!project}
 				>
-					{project && (
-						<p class="text-muted flex items-center gap-2.5 font-mono text-[0.8125rem]">
-							<span class="led" data-status={project.meta.status} />
-							{t(STATUS_KEY[project.meta.status]).toLowerCase()}
-							<span class="text-subtle">
-								· {project.meta.created.slice(0, 4)}
-								{isFeatured && <> · {t('featured')}</>}
-							</span>
-						</p>
-					)}
 					{article && metrics && (
 						<p class="text-muted flex flex-wrap items-center gap-x-3 gap-y-1 font-mono text-[0.8125rem]">
 							<time datetime={article.meta.date}>{formatDate(article.meta.date, lang)}</time>
@@ -185,17 +171,18 @@ const host = (url: string) => url.replace(/^https?:\/\/(www\.)?/, '').replace(/\
 				{project && (project.meta.install || project.text.why) && (
 					<div class="mt-8 flex flex-col gap-6">
 						{project.meta.install && (
-							<CopyCommand
-								command={project.meta.install}
-								message={t('commandCopied')}
-								copiedLabel={t('copied')}
-							/>
+							<Box title={t('install')}>
+								<CopyCommand
+									command={project.meta.install}
+									message={t('commandCopied')}
+									copiedLabel={t('copied')}
+								/>
+							</Box>
 						)}
 						{project.text.why && (
-							<div class="bg-surface/60 rounded-[var(--radius-panel)] px-5 py-4">
-								<p class="label">{t('why')}</p>
-								<p class="text-text mt-2 text-pretty">{project.text.why}</p>
-							</div>
+							<Box title={t('why')}>
+								<p class="text-text text-pretty">{project.text.why}</p>
+							</Box>
 						)}
 					</div>
 				)}
@@ -236,95 +223,111 @@ const host = (url: string) => url.replace(/^https?:\/\/(www\.)?/, '').replace(/\
 			</article>
 
 			{project && (
-				<aside class="flex flex-col gap-8 xl:sticky xl:top-[clamp(1.5rem,3vw,3.5rem)] xl:self-start xl:pt-2">
-					<dl class="grid grid-cols-[auto_minmax(0,1fr)] gap-x-6 gap-y-3 text-[0.9375rem] xl:grid-cols-1 xl:gap-y-5">
-						<div class="contents xl:flex xl:flex-col xl:gap-1.5">
-							<dt class="label">{t('status')}</dt>
-							<dd class="text-text flex items-center gap-2">
-								<span class="led" data-status={project.meta.status} />
-								{t(STATUS_KEY[project.meta.status])}
-							</dd>
-						</div>
-						<div class="contents xl:flex xl:flex-col xl:gap-1.5">
-							<dt class="label">{t('year')}</dt>
-							<dd class="text-text font-mono tabular-nums">{project.meta.created.slice(0, 4)}</dd>
-						</div>
-						<div class="contents xl:flex xl:flex-col xl:gap-1.5">
-							<dt class="label">{t('repository')}</dt>
-							<dd class="text-text min-w-0">
-								{project.meta.repo ? (
-									<a
-										href={project.meta.repo}
-										target="_blank"
-										rel="noopener noreferrer"
-										class="ulink inline-flex max-w-full items-center gap-1.5 font-mono text-sm break-all"
-									>
-										{host(project.meta.repo)}
-										<ArrowUpRight data-motion="external" class="text-subtle size-3.5" />
-									</a>
-								) : (
-									<span class="text-muted font-mono text-sm">{t('private')}</span>
-								)}
-							</dd>
-						</div>
-						{project.meta.repo && (
-							<div class="contents xl:flex xl:flex-col xl:gap-1.5">
-								<dt class="label">{t('releases')}</dt>
-								<dd>
-									<a
-										href={`${project.meta.repo}/releases`}
-										target="_blank"
-										rel="noopener noreferrer"
-										class="ulink text-text inline-flex max-w-full items-center gap-1.5 font-mono text-sm break-all"
-									>
-										{/* The repository is in the row above: the path is enough here. */}
-										/releases
-										<ArrowUpRight data-motion="external" class="text-subtle size-3.5" />
-									</a>
+				<aside class="flex flex-col gap-5 xl:sticky xl:top-[clamp(1.5rem,3vw,3.5rem)] xl:self-start xl:pt-2">
+					<Box title={t('project')}>
+						<dl class="facts">
+							<div>
+								<dt>{t('status')}</dt>
+								<dd class="flex items-center gap-2">
+									<span class="led" data-status={project.meta.status} />
+									{t(STATUS_KEY[project.meta.status])}
 								</dd>
 							</div>
-						)}
-						{project.meta.site && (
-							<div class="contents xl:flex xl:flex-col xl:gap-1.5">
-								<dt class="label">{t('site')}</dt>
-								<dd>
-									<a
-										href={project.meta.site}
-										target="_blank"
-										rel="noopener noreferrer"
-										class="ulink text-text inline-flex max-w-full items-center gap-1.5 font-mono text-sm break-all"
-									>
-										{host(project.meta.site)}
-										<ArrowUpRight data-motion="external" class="text-subtle size-3.5" />
-									</a>
+							<div>
+								<dt>{t('year')}</dt>
+								<dd class="font-mono tabular-nums">{project.meta.created.slice(0, 4)}</dd>
+							</div>
+							{isFeatured && (
+								<div>
+									<dt>{t('showcase')}</dt>
+									<dd>{t('featured')}</dd>
+								</div>
+							)}
+							{project.meta.license && (
+								<div>
+									<dt>{t('license')}</dt>
+									<dd class="font-mono text-sm">{project.meta.license}</dd>
+								</div>
+							)}
+						</dl>
+					</Box>
+					<Box title={t('repository')}>
+						<dl class="facts">
+							<div>
+								<dt>{t('repo')}</dt>
+								<dd class="min-w-0">
+									{project.meta.repo ? (
+										<a
+											href={project.meta.repo}
+											target="_blank"
+											rel="noopener noreferrer"
+											class="ulink inline-flex max-w-full items-center gap-1.5 font-mono text-sm break-all"
+										>
+											{host(project.meta.repo)}
+											<ArrowUpRight data-motion="external" class="text-subtle size-3.5 shrink-0" />
+										</a>
+									) : (
+										<span class="text-muted font-mono text-sm">{t('private')}</span>
+									)}
 								</dd>
 							</div>
-						)}
-						{project.meta.license && (
-							<div class="contents xl:flex xl:flex-col xl:gap-1.5">
-								<dt class="label">{t('license')}</dt>
-								<dd class="text-text font-mono text-sm">{project.meta.license}</dd>
+							{project.meta.repo && (
+								<div>
+									<dt>{t('releases')}</dt>
+									<dd>
+										<a
+											href={`${project.meta.repo}/releases`}
+											target="_blank"
+											rel="noopener noreferrer"
+											class="ulink inline-flex max-w-full items-center gap-1.5 font-mono text-sm break-all"
+										>
+											{/* The repository is in the row above: the path is enough here. */}
+											/releases
+											<ArrowUpRight data-motion="external" class="text-subtle size-3.5 shrink-0" />
+										</a>
+									</dd>
+								</div>
+							)}
+							{project.meta.site && (
+								<div>
+									<dt>{t('site')}</dt>
+									<dd class="min-w-0">
+										<a
+											href={project.meta.site}
+											target="_blank"
+											rel="noopener noreferrer"
+											class="ulink inline-flex max-w-full items-center gap-1.5 font-mono text-sm break-all"
+										>
+											{host(project.meta.site)}
+											<ArrowUpRight data-motion="external" class="text-subtle size-3.5 shrink-0" />
+										</a>
+									</dd>
+								</div>
+							)}
+						</dl>
+					</Box>
+					<Box title={t('stack')}>
+						<div class="flex flex-col gap-4">
+							<div class="flex flex-col gap-2">
+								<p class="text-subtle font-mono text-xs lowercase">{t('tags')}</p>
+								<ul class="flex flex-wrap gap-1.5">
+									{project.meta.tags.map((tag) => (
+										<li class="chip">{tagLabel(tag, lang)}</li>
+									))}
+								</ul>
 							</div>
-						)}
-					</dl>
-					<div class="flex flex-col gap-2.5">
-						<p class="label">{t('tags')}</p>
-						<ul class="flex flex-wrap gap-1.5">
-							{project.meta.tags.map((tag) => (
-								<li class="chip">{tagLabel(tag, lang)}</li>
-							))}
-						</ul>
-					</div>
-					{project.meta.stack.length > 0 && (
-						<div class="flex flex-col gap-2.5">
-							<p class="label">{t('stack')}</p>
-							<ul class="flex flex-wrap gap-1.5">
-								{project.meta.stack.map((tech) => (
-									<li class="chip">{tech}</li>
-								))}
-							</ul>
+							{project.meta.stack.length > 0 && (
+								<div class="flex flex-col gap-2">
+									<p class="text-subtle font-mono text-xs lowercase">{t('technologies')}</p>
+									<ul class="flex flex-wrap gap-1.5">
+										{project.meta.stack.map((tech) => (
+											<li class="chip">{tech}</li>
+										))}
+									</ul>
+								</div>
+							)}
 						</div>
-					)}
+					</Box>
 				</aside>
 			)}
 

@@ -1,0 +1,32 @@
+---
+/**
+ * A box: a hairline around a few short facts read together (metadata, a command, a note,
+ * the contacts), with its name on the border. Never around the page's main content: prose
+ * and the lists one moves through stay open (concept Y).
+ */
+interface Props {
+	/** The name on the border. */
+	title: string;
+	/** A short aside after the name, such as the date of a note. */
+	note?: string;
+	/** The name is the section's heading, with this id for `aria-labelledby`. */
+	headingId?: string;
+	class?: string;
+}
+
+const { title, note, headingId, class: className } = Astro.props;
+---
+
+<fieldset class:list={['box', className]} aria-labelledby={headingId}>
+	<legend>
+		{headingId ? (
+			<h2 id={headingId} class="inline">
+				{title}
+			</h2>
+		) : (
+			title
+		)}
+		{note && <span class="box-note">{note}</span>}
+	</legend>
+	<slot />
+</fieldset>

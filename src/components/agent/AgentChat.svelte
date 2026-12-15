@@ -859,14 +859,15 @@
 				</ul>
 			</section>
 			<!-- What the agent does, each with the token it shows in a conversation (concept P,
-			     D): the visitor learns how to read the work before asking. -->
-			<section class="flex flex-col gap-3" data-agent-abilities>
-				<h2 class="label">{labels.abilities.title}</h2>
+			     D): the visitor learns how to read the work before asking. A box, as in
+			     Box.astro (concept Y): short facts read together, the note on credits at the end. -->
+			<fieldset class="box" aria-labelledby="agent-abilities" data-agent-abilities>
+				<legend><h2 id="agent-abilities" class="inline">{labels.abilities.title}</h2></legend>
 				<ul class="flex flex-col">
 					{#each labels.abilities.rows as row (row.tool)}
 						{@const step = describeStep(row.tool, row.args)}
 						<li
-							class="grid gap-x-4 gap-y-0.5 py-2 not-first:border-t not-first:border-line/50 sm:grid-cols-[9.5rem_minmax(0,1fr)_minmax(0,17rem)] sm:items-center"
+							class="grid gap-x-4 gap-y-0.5 py-2 not-first:border-t not-first:border-rule sm:grid-cols-[9.5rem_minmax(0,1fr)_minmax(0,17rem)] sm:items-center"
 						>
 							<span class="text-[0.9375rem] font-medium text-fg">{row.title}</span>
 							<span class="text-[0.9375rem] text-muted">{row.note}</span>
@@ -881,8 +882,10 @@
 						</li>
 					{/each}
 				</ul>
-				<p class="text-sm text-pretty text-subtle">{labels.toolsNote}</p>
-			</section>
+				<p class="border-t border-rule pt-3 text-sm text-pretty text-subtle">
+					{labels.toolsNote}
+				</p>
+			</fieldset>
 		</div>
 	{/if}
 	<div class="flex flex-1 flex-col gap-6">
