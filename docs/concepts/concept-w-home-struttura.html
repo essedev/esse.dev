@@ -85,6 +85,13 @@
 			F  presentazione alta: la presentazione a tutta altezza a sinistra, col titolo che cresce
 			   con l'altezza, stack e contatti in fondo al suo riquadro; a destra le tre porte una sopra
 			   l'altra, orizzontali.
+			Giro 4: Simone vuole vedere F rivista, nei dettagli e in chiaro. Titolo e intro diventano un
+			blocco solo centrato nell'altezza (prima il titolo galleggiava e l'intro cadeva in basso);
+			il titolo cresce con la larghezza del riquadro e con l'altezza, fino a 4.5rem; la riga del ruolo sta nel blocco, sopra il titolo. Stack e
+			contatti in fondo hanno le etichette dei titoli sul bordo (mono minuscolo) e un filo fra
+			le due colonne. Le tre porte non sono più orizzontali: sopra quello che mostrano a tutta
+			larghezza (la citazione non va più a capo ogni tre parole), sotto un filo e una riga sola
+			con nome, nota e freccia.
 			Dati di E: il testo di adesso è quello di dicembre (now/2026-12-pendant-webshard), i
 			progetti in movimento e le date dalla pagina adesso, l'articolo e le modifiche dai loro
 			file. La chat dell'agente mostra solo strumenti che l'agente ha (dalla pagina agente) e
@@ -447,22 +454,37 @@
 
 			/* F: the introduction full height on the left, the three doors stacked on the right. */
 			.ff { grid-template-rows: repeat(3, minmax(min-content, 1fr)); }
-			.ff .box-main { grid-column: 1 / 8; grid-row: 1 / 4; padding-bottom: 22px; }
-			.ff .box-main .headline { margin: auto 0; font-size: clamp(2.25rem, min(4.4vw, calc(var(--h) * 0.07)), 4.5rem); }
-			.f-foot { display: grid; grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr); gap: 24px; padding-top: 18px; border-top: 1px solid var(--rule); }
-			.f-foot .social { flex-direction: row; }
-			.f-foot > div { display: flex; flex-direction: column; gap: 12px; }
+			.ff .box-main { grid-column: 1 / 8; grid-row: 1 / 4; container-type: inline-size; gap: 0; padding: 18px 32px 24px; }
+			/* Headline and intro read as one block, centered in the height the box has. */
+			.f-core { margin-block: auto; padding-block: 28px; display: flex; flex-direction: column; gap: clamp(18px, calc(var(--h) * 0.026), 30px); }
+			.ff .box-main .headline { font-size: clamp(2.25rem, min(10cqw, calc(var(--h) * 0.064)), 4.5rem); line-height: 1.03; }
+			.ff .intro { max-width: 34em; }
+			.f-foot { display: grid; grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr); gap: 32px; padding-top: 20px; border-top: 1px solid var(--rule); }
+			.f-foot > div { display: flex; flex-direction: column; gap: 12px; min-width: 0; }
+			.f-foot > div + div { padding-left: 32px; border-left: 1px solid var(--rule); margin-left: -16px; }
+			.flabel { font-family: var(--mono); font-size: 0.8125rem; color: var(--subtle); }
+			.f-foot .social { flex-direction: row; gap: 8px 16px; }
 			.f-foot .copy { align-self: flex-start; }
-			.ff .tile { grid-column: 8 / 13; flex-direction: row; }
-			.ff .tile-vis { flex: 0 0 52%; min-height: 0; }
-			.ff .tile-text { flex: 1; justify-content: flex-end; }
-			.ff .tile-note { -webkit-line-clamp: 4; }
+			/* The doors: what they show on top, one line of text and the arrow under a rule. */
+			.ff .tile { grid-column: 8 / 13; }
+			.ff .tile-vis { flex: 1; min-height: 0; }
+			.ff .tile-text { flex-direction: row; align-items: baseline; gap: 10px; padding: 12px 16px 13px; border-top: 1px solid var(--rule); }
+			.ff .tile-title { display: contents; }
+			.ff .tile-title > span { flex: none; font-size: 1rem; font-weight: 500; color: var(--fg); align-self: center; }
+			.ff .tile-note { flex: 1; min-width: 0; min-height: 0; -webkit-line-clamp: 1; font-size: 0.8125rem; }
+			.ff .tile-title .arrow { order: 2; align-self: center; }
+			.ff .ask { padding: 16px 16px 0; gap: 8px; -webkit-mask-image: linear-gradient(#000 calc(100% - 1.75rem), transparent); mask-image: linear-gradient(#000 calc(100% - 1.75rem), transparent); }
+			.ff .quote.mid { padding: 18px 20px 14px; }
+			.ff .quote.mid p { font-size: clamp(1rem, calc(var(--h) * 0.0118), 1.1875rem); }
+			.ff .quote.mid ol { margin-top: 14px; }
+			.ff .cover-logo { width: 34px; height: 34px; left: 12px; bottom: 10px; }
 
 			@media (width < 1100px) {
 				.fill { grid-template-columns: repeat(2, minmax(0, 1fr)); grid-template-rows: none; max-height: none; flex: none; }
 				.fill > * { grid-column: auto / span 2 !important; grid-row: auto !important; }
-				.ff .tile { flex-direction: column; }
-				.ff .tile-vis { flex-basis: auto; min-height: 160px; }
+				.ff .tile-vis { min-height: 160px; }
+				.f-foot { grid-template-columns: 1fr; }
+				.f-foot > div + div { padding-left: 0; margin-left: 0; border-left: 0; }
 				.ff .box-main .headline { font-size: clamp(2rem, 1.3rem + 2vw, 3rem); }
 				/* Stacked, nothing has a share of the height to fill: each piece takes its own. */
 				.fill .tile-vis { min-height: 160px; }
@@ -688,18 +710,20 @@
 						<section class="fill ff" data-only="f">
 							<fieldset class="box box-main">
 								<legend><h1><span class="led"></span>Simone Salerno</h1></legend>
-								<p class="hx-status">Lead AI Engineer in Yellow Tech · Milano</p>
-								<p class="headline" data-glow data-slot="headline"></p>
-								<p class="intro" data-slot="intro"></p>
+								<div class="f-core">
+									<p class="hx-status">Lead AI Engineer in Yellow Tech · Milano</p>
+									<p class="headline" data-glow data-slot="headline"></p>
+									<p class="intro" data-slot="intro"></p>
+								</div>
 								<div class="f-foot">
 									<div>
-										<span class="label">stack</span>
+										<span class="flabel">stack</span>
 										<dl class="box-facts">
 											<div><span class="n">01</span><dt class="label">programmo con</dt><dd>Claude Code e Codex, con un solo contesto condiviso</dd></div>
 											<div><span class="n">02</span><dt class="label">nei prodotti</dt><dd>agenti su harness su misura, come quello di questo sito</dd></div>
 										</dl>
 									</div>
-									<div><span class="label">contatti</span><span data-slot="copy"></span><span data-slot="social"></span></div>
+									<div><span class="flabel">contatti</span><span data-slot="copy"></span><span data-slot="social"></span></div>
 								</div>
 							</fieldset>
 							<div data-slot="agent"></div>
@@ -759,7 +783,7 @@
 				c: 'colonne: identità a sinistra dietro un filetto, il titolo grande a destra',
 				d: 'righe elastiche: la struttura di oggi, le tre card si prendono tutta l’altezza che avanza',
 				e: 'bento più denso: una riga in più con adesso, ultimo articolo e modifiche; ogni riquadro si allunga meno',
-				f: 'presentazione alta: presentazione a tutta altezza col titolo che cresce, le tre porte impilate a destra'
+				f: 'presentazione alta: presentazione a tutta altezza col titolo che cresce, le tre porte impilate a destra con una riga di testo'
 			};
 			const HEIGHTS = ['finestra', 760, 900, 982, 1080, 1300];
 			const PALS = {
