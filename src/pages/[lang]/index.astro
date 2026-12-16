@@ -82,7 +82,7 @@ const jsonLd = [
 // the height: what they show fills the card and holds no height of its own (`contain: size`),
 // the text is one line under a rule (concept W, F).
 const card =
-	'group border-rule hover:bg-surface/60 flex flex-col overflow-hidden rounded-[var(--radius-panel)] border transition-colors xl:col-[8/13]';
+	'group border-rule hover:bg-surface/60 flex flex-col overflow-hidden rounded-[var(--radius-panel)] border transition-colors xl:col-start-2';
 const cardShow = 'min-h-40 flex-1 xl:min-h-0 xl:[contain:size]';
 const cardText =
 	'flex flex-col gap-1 px-4.5 pt-4 pb-4.5 xl:flex-row xl:items-baseline xl:gap-2.5 xl:border-t xl:border-rule xl:px-4 xl:py-3';
@@ -117,28 +117,33 @@ const replyLines = [
 	jsonLd={jsonLd}
 >
 	<Page class="xl:pt-6 xl:pb-6">
-		{/* On wide screens the home takes the pane's height instead of its own (concept W, F): the
-		    introduction full height on the left, the three doors a third each on the right. Below
-		    a minimum it scrolls, above 68.75rem it stops and stays in the middle. */}
-		<div class="grid grow gap-3 md:grid-cols-3 xl:my-auto xl:max-h-[68.75rem] xl:grid-cols-12 xl:grid-rows-[repeat(3,minmax(min-content,1fr))]">
-			{/* The name on the box's border is the page's h1, in ink. */}
-			<Box class="@container gap-0 px-7 pt-4.5 pb-6 md:col-span-3 xl:col-span-7 xl:row-span-3">
+		{/* On wide screens the home takes the pane's height instead of its own (concept W, F and G):
+		    the introduction full height on the left, 61% of the width, the three doors a third each
+		    on the right. Below a minimum it scrolls, above 68.75rem it stops and stays in the
+		    middle. */}
+		<div class="grid grow gap-3 md:grid-cols-3 xl:my-auto xl:max-h-[68.75rem] xl:grid-cols-[minmax(0,61fr)_minmax(0,39fr)] xl:grid-rows-[repeat(3,minmax(min-content,1fr))]">
+			{/* The name on the box's border is the page's h1, in ink. On wide screens headline, intro and
+			    spacing grow with the window's height until they fill the box, and the headline keeps
+			    a measure of 8em so a wide box still breaks it into about five lines (concept W, G).
+			    Sized by the viewport, not as a size container: the box must keep growing with its
+			    text, so a short window scrolls the pane instead of clipping the text. */}
+			<Box class="@container gap-0 px-7 pt-4.5 pb-6 md:col-span-3 xl:col-span-1 xl:row-span-3">
 				<h1 slot="title" class="text-fg flex items-center gap-2.5 font-normal normal-case">
 					<span class="led" data-status="in-progress"></span>
 					{title}
 				</h1>
 				{/* Role, headline and intro read as one block, centered in the height the box has. */}
-				<div class="flex flex-col gap-5.5 pt-3 pb-8 xl:my-auto xl:gap-[clamp(1.125rem,2.6vh,1.875rem)] xl:py-7">
+				<div class="flex flex-col gap-5.5 pt-3 pb-8 xl:my-auto xl:gap-[clamp(1.125rem,2.6vh,2.5rem)] xl:py-[clamp(1.25rem,2.6vh,2.5rem)]">
 					<p class="text-muted font-mono text-[0.8125rem]">{eyebrow}</p>
 					<p
 						data-glow
-						class="text-fg text-[clamp(2rem,1.3rem+2vw,3rem)] leading-[1.08] font-medium tracking-[-0.03em] text-balance xl:text-[clamp(2.25rem,min(10cqw,6.4vh),4.5rem)] xl:leading-[1.03]"
+						class="text-fg text-[clamp(2rem,1.3rem+2vw,3rem)] leading-[1.08] font-medium tracking-[-0.03em] text-balance xl:max-w-[8em] xl:text-[clamp(2.25rem,min(14cqw,16.5vh-5.375rem),6.5rem)] xl:leading-[1.02]"
 					>
 						{headline.before}
 						<em class="text-accent not-italic">{headline.accent}</em>
 						{headline.after}
 					</p>
-					<p class="text-text max-w-[34em] text-[clamp(1.0625rem,0.98rem+0.3vw,1.25rem)] leading-[1.65] text-pretty">
+					<p class="text-text max-w-[34em] text-[clamp(1.0625rem,0.98rem+0.3vw,1.25rem)] leading-[1.65] text-pretty xl:max-w-[30em] xl:text-[clamp(1.125rem,2.2vh,1.5rem)]">
 						{introBefore}
 						<span class="mx-0.5 inline-flex align-[-0.35em] leading-none">
 							{introProjects.map((p) => (
