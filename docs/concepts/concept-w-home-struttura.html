@@ -105,6 +105,8 @@
 			Pannello in basso a destra (solo in G e I): i fattori del titolo (larghezza, altezza,
 			massimo) e dell'intro, con la riga dei valori da copiare. La barra dice anche quanto
 			resta vuoto nel riquadro sopra e sotto il blocco, o se il testo trabocca.
+			Giro 5b: Simone sceglie G, "magari un filo più largo": in G un cursore per la quota della
+			colonna sinistra (58.3% è 7/12, 66.7% è 8/12 cioè I). Misurato: fino a 61% riempie come 7/12 senza scroll; da 63% la pagina scorre di 20 px a 900 px d'altezza (le porte si stringono e si allungano). Default 61.
 			Mappatura: nel sito è index.astro, a xl: [container-type:size] sul Box principale e le
 			unità cqh/cqw nei font. Il container size si toglie sotto xl, dove il riquadro deve
 			prendere l'altezza del suo contenuto (altrimenti collassa a zero).
@@ -502,7 +504,11 @@
 			.ff .cover-logo { width: 34px; height: 34px; left: 12px; bottom: 10px; }
 
 			/* Giro 5, G and I: the box takes its size from the grid only, and its text from the box. */
-			:root { --hw: 13; --hh: 9.5; --hmax: 6.5rem; --in: 2.5; }
+			:root { --hw: 13; --hh: 9.5; --hmax: 6.5rem; --in: 2.5; --left: 61; }
+			/* G: two columns instead of 7 and 5 of 12, so the left one can be any share (giro 5b). */
+			body[data-v='g'] .ff { grid-template-columns: calc(var(--left) * 1% - 6px) minmax(0, 1fr); }
+			body[data-v='g'] .ff .box-main { grid-column: 1; }
+			body[data-v='g'] .ff .tile { grid-column: 2; }
 			:is(body[data-v='g'], body[data-v='i']) .ff .box-main { container-type: size; }
 			:is(body[data-v='g'], body[data-v='i']) .f-core { padding-block: 3cqh; gap: clamp(18px, 3.4cqh, 44px); }
 			:is(body[data-v='g'], body[data-v='i']) .ff .box-main .headline { font-size: clamp(2.25rem, min(calc(var(--hw) * 1cqw), calc(var(--hh) * 1cqh)), var(--hmax)); line-height: 1.02; }
@@ -519,6 +525,7 @@
 				.f-foot { grid-template-columns: 1fr; }
 				.f-foot > div + div { padding-left: 0; margin-left: 0; border-left: 0; }
 				.ff .box-main .headline { font-size: clamp(2rem, 1.3rem + 2vw, 3rem); }
+				body[data-v='g'] .ff { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 				/* Stacked, the box must take its content's height again. */
 				:is(body[data-v='g'], body[data-v='i']) .ff .box-main { container-type: inline-size; }
 				:is(body[data-v='g'], body[data-v='i']) .ff .box-main .headline { font-size: clamp(2rem, 1.3rem + 2vw, 3rem); }
@@ -818,6 +825,7 @@
 			<label>titolo, % dell'altezza <output></output><input type="range" data-var="--hh" min="5" max="14" step="0.25" value="9.5" /></label>
 			<label>titolo, massimo <output></output><input type="range" data-var="--hmax" data-unit="rem" min="4" max="8" step="0.25" value="6.5" /></label>
 			<label>intro, % dell'altezza <output></output><input type="range" data-var="--in" min="1.8" max="3.4" step="0.1" value="2.5" /></label>
+			<label data-only="g">colonna sinistra, % <output></output><input type="range" data-var="--left" min="55" max="68" step="0.5" value="61" /></label>
 			<p data-values></p>
 		</div>
 
