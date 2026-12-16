@@ -77,14 +77,35 @@ const jsonLd = [
 		image: portrait
 	})
 ];
-// The cards take the boxes' hairline and no fill at rest: one material for the whole home, the
-// fill only under the pointer.
+// The doors take the boxes' hairline and no fill at rest: one material for the whole home, the
+// fill only under the pointer. On wide screens they stack in the right column, each a third of
+// the height: what they show fills the card and holds no height of its own (`contain: size`),
+// the text is one line under a rule (concept W, F).
 const card =
-	'group border-rule hover:bg-surface/60 flex flex-col overflow-hidden rounded-[var(--radius-panel)] border transition-colors';
-const cardText = 'flex flex-col gap-1 px-4.5 pt-4 pb-4.5';
+	'group border-rule hover:bg-surface/60 flex flex-col overflow-hidden rounded-[var(--radius-panel)] border transition-colors xl:col-[8/13]';
+const cardShow = 'min-h-40 flex-1 xl:min-h-0 xl:[contain:size]';
+const cardText =
+	'flex flex-col gap-1 px-4.5 pt-4 pb-4.5 xl:flex-row xl:items-baseline xl:gap-2.5 xl:border-t xl:border-rule xl:px-4 xl:py-3';
 const cardTitle =
-	'text-fg flex items-center justify-between gap-2.5 text-[1.0625rem] font-medium tracking-tight';
-const cardArrow = 'text-subtle group-hover:text-accent size-4 shrink-0 transition-colors';
+	'text-fg flex items-center justify-between gap-2.5 text-[1.0625rem] font-medium tracking-tight xl:contents';
+const cardName = 'flex items-center gap-2 xl:shrink-0 xl:self-center xl:text-base';
+const cardArrow =
+	'text-subtle group-hover:text-accent size-4 shrink-0 transition-colors xl:order-2 xl:self-center';
+const cardNote =
+	'text-muted line-clamp-2 text-sm md:min-h-[2lh] xl:line-clamp-1 xl:min-h-0 xl:min-w-0 xl:flex-1 xl:text-[0.8125rem]';
+// The agent's reply, drawn as lines: on wide screens as many as the card's height holds.
+const replyLines = [
+	'w-[82%]',
+	'w-[64%]',
+	'w-[90%] hidden xl:block',
+	'w-[71%] hidden xl:block',
+	'w-[86%] hidden xl:block',
+	'w-[58%] hidden xl:block',
+	'w-[77%] hidden xl:block',
+	'w-[69%] hidden xl:block',
+	'w-[88%] hidden xl:block',
+	'w-[62%] hidden xl:block'
+];
 ---
 
 <Workspace
@@ -95,28 +116,29 @@ const cardArrow = 'text-subtle group-hover:text-accent size-4 shrink-0 transitio
 	view="home"
 	jsonLd={jsonLd}
 >
-	<Page>
-		{/* "Where to start" follows the boxes at a fixed distance, its name written like theirs:
-		    one composition, whatever the pane's height. */}
-		<div class="flex grow flex-col">
-			{/* Three boxes on the cards' grid (concept W, B): the name on the main one's border is the
-			    page's h1, in ink; the facts and the contacts sit beside it. */}
-			<section class="grid gap-3 md:grid-cols-2 xl:grid-cols-12">
-				<Box class="gap-5.5 px-7 pt-4.5 pb-7.5 md:col-span-2 xl:col-span-8 xl:row-span-2">
-					<h1 slot="title" class="text-fg flex items-center gap-2.5 font-normal normal-case">
-						<span class="led" data-status="in-progress"></span>
-						{title}
-					</h1>
+	<Page class="xl:pt-6 xl:pb-6">
+		{/* On wide screens the home takes the pane's height instead of its own (concept W, F): the
+		    introduction full height on the left, the three doors a third each on the right. Below
+		    a minimum it scrolls, above 68.75rem it stops and stays in the middle. */}
+		<div class="grid grow gap-3 md:grid-cols-3 xl:my-auto xl:max-h-[68.75rem] xl:grid-cols-12 xl:grid-rows-[repeat(3,minmax(min-content,1fr))]">
+			{/* The name on the box's border is the page's h1, in ink. */}
+			<Box class="@container gap-0 px-7 pt-4.5 pb-6 md:col-span-3 xl:col-span-7 xl:row-span-3">
+				<h1 slot="title" class="text-fg flex items-center gap-2.5 font-normal normal-case">
+					<span class="led" data-status="in-progress"></span>
+					{title}
+				</h1>
+				{/* Role, headline and intro read as one block, centered in the height the box has. */}
+				<div class="flex flex-col gap-5.5 pt-3 pb-8 xl:my-auto xl:gap-[clamp(1.125rem,2.6vh,1.875rem)] xl:py-7">
 					<p class="text-muted font-mono text-[0.8125rem]">{eyebrow}</p>
 					<p
 						data-glow
-						class="text-fg text-[clamp(2rem,1.3rem+2vw,3rem)] leading-[1.08] font-medium tracking-[-0.03em] text-balance"
+						class="text-fg text-[clamp(2rem,1.3rem+2vw,3rem)] leading-[1.08] font-medium tracking-[-0.03em] text-balance xl:text-[clamp(2.25rem,min(10cqw,6.4vh),4.5rem)] xl:leading-[1.03]"
 					>
 						{headline.before}
 						<em class="text-accent not-italic">{headline.accent}</em>
 						{headline.after}
 					</p>
-					<p class="text-text text-[clamp(1.0625rem,0.98rem+0.3vw,1.25rem)] leading-[1.65] text-pretty">
+					<p class="text-text max-w-[34em] text-[clamp(1.0625rem,0.98rem+0.3vw,1.25rem)] leading-[1.65] text-pretty">
 						{introBefore}
 						<span class="mx-0.5 inline-flex align-[-0.35em] leading-none">
 							{introProjects.map((p) => (
@@ -142,170 +164,186 @@ const cardArrow = 'text-subtle group-hover:text-accent size-4 shrink-0 transitio
 						</span>
 						{introAfter}
 					</p>
-				</Box>
-				{facts.length > 0 && (
-					<Box title={t('stack')} class="xl:col-span-4">
-						<dl class="flex flex-col gap-3.5 text-[0.9375rem]">
-							{facts.map((f, i) => (
-								<div class="grid grid-cols-[1.5rem_minmax(0,1fr)] gap-x-2 gap-y-0.5">
-									<span class="text-subtle font-mono text-[0.7rem] leading-[1.9]">{number(i)}</span>
-									<dt class="label">{f.label}</dt>
-									<dd class="text-text col-start-2 leading-normal">{f.value}</dd>
-								</div>
-							))}
-						</dl>
-					</Box>
-				)}
-				{email && (
-					<Box title={t('contacts')} class="items-start xl:col-span-4">
-						<span class="bg-surface inline-flex items-stretch gap-0.5 rounded-[var(--radius-control)] p-0.5 font-mono text-[0.8125rem]">
-							<a
-								href={`mailto:${email}`}
-								class="hover:bg-hover inline-flex items-center rounded-[calc(var(--radius-control)-2px)] py-1 pr-2 pl-2.5 transition-colors"
-							>
-								{email}
-							</a>
-							<button
-								type="button"
-								data-copy={email}
-								data-copy-message={t('emailCopied')}
-								aria-label={t('copyEmail')}
-								title={t('copyEmail')}
-								class="group hover:bg-hover inline-flex items-center rounded-[calc(var(--radius-control)-2px)] px-2 transition-colors"
-							>
-								<Copy data-motion="copy" class="text-subtle size-3.5 group-data-[copied]:hidden" />
-								<Check
-									data-motion="check"
-									class="text-live hidden size-3.5 group-data-[copied]:block"
-								/>
-							</button>
-						</span>
-						<SocialLinks links={social} class="text-[0.8125rem]" />
-					</Box>
-				)}
-			</section>
-
-			<section aria-labelledby="start-here" class="mt-8">
-				<h2 id="start-here" class="text-subtle px-3 font-mono text-[0.8125rem] lowercase">
-					{t('startHere')}
-				</h2>
-				<div class="mt-2.5 grid gap-3 md:grid-cols-3">
-					<a href={askHref} class={card}>
-						<div class="flex min-h-40 flex-1 flex-col gap-2.5 p-4.5" aria-hidden="true">
-							<span class="bg-accent/18 text-fg max-w-[85%] self-end rounded-[var(--radius-panel)] rounded-br-[3px] px-3 py-2 text-[0.8125rem]">
-								{ask}
-							</span>
-							<span class="text-subtle flex items-center gap-2 font-mono text-[0.7rem]">
-								<span class="led" data-status="in-progress"></span>
-								{t('homeAskReading')}
-							</span>
-							<span class="bg-hover h-[7px] w-[82%] rounded-full"></span>
-							<span class="bg-hover h-[7px] w-[64%] rounded-full"></span>
-						</div>
-						<div class={cardText}>
-							<span class={cardTitle}>
-								<span class="flex items-center gap-2">
-									<BotMessageSquare data-motion="bot" class="text-accent glow size-4" />
-									{t('homeAsk')}
-								</span>
-								<ArrowRight data-motion="arrow" class={cardArrow} />
-							</span>
-							<span class="text-muted line-clamp-2 text-sm md:min-h-[2lh]">{t('homeAskNote')}</span>
-						</div>
-					</a>
-
-					<a href={projectHref(lead.text.slug)} class={card}>
-						<div class="relative min-h-40 flex-1 overflow-hidden">
-							{cover ? (
-								covers.map(({ image, theme }) => (
-									<Image
-										src={image}
-										alt=""
-										widths={[400, 800, 1200]}
-										sizes="(min-width: 768px) 30vw, 100vw"
-										class:list={[
-											'absolute inset-0 size-full object-cover motion-safe:transition-[scale] motion-safe:duration-500 motion-safe:group-hover:scale-[1.03]',
-											focus,
-											theme
-										]}
-									/>
-								))
-							) : (
-								<div class="cover-generated absolute inset-0 grid place-items-center">
-									<CoverIcon
-										name={lead.meta.icon ?? 'box'}
-										class="text-accent glow size-10 opacity-80"
-									/>
-								</div>
-							)}
-							{lead.meta.logo && (
-								<span class="absolute bottom-3 left-3.5">
-									<ProjectLogo logo={lead.meta.logo} logoLight={lead.meta.logoLight} size="card" />
-								</span>
-							)}
-						</div>
-						<div class={cardText}>
-							<span class={cardTitle}>
-								<span class="flex items-center gap-2">
-									<span class="led" data-status={lead.meta.status}></span>
-									{lead.text.title}
-								</span>
-								<ArrowRight data-motion="arrow" class={cardArrow} />
-							</span>
-							<span class="text-muted line-clamp-2 text-sm md:min-h-[2lh]">
-								{lead.text.excerpt}
-							</span>
-						</div>
-					</a>
-
-					<a href={`/${lang}/${routes.method}`} class={card}>
-						{quoted && quote ? (
-							<div class="flex min-h-40 flex-1 flex-col gap-2.5 px-4.5 pt-5">
-								<p class="text-fg text-[1.0625rem] leading-[1.4] tracking-[-0.01em] text-pretty">
-									<span class="text-accent">“</span>
-									{quote.before}
-									<span class="text-accent">{quote.accent}</span>
-									{quote.after}
-									<span class="text-accent">”</span>
-								</p>
-								<span class="text-subtle font-mono text-[0.7rem]">
-									{number(method.indexOf(quoted))} · {quoted.text.title}
-								</span>
-								<ol class="mt-auto flex gap-1" aria-hidden="true">
-									{method.map((m, i) => (
-										<li
-											class:list={[
-												'flex-1 rounded-[var(--radius-control)] py-1 text-center font-mono text-[0.65rem]',
-												m === quoted ? 'bg-surface text-fg' : 'text-subtle'
-											]}
-										>
-											{number(i)}
-										</li>
-									))}
-								</ol>
-							</div>
-						) : (
-							<ol class="flex min-h-40 flex-1 flex-col gap-2.5 px-4.5 pt-5 text-[0.9375rem]">
-								{method.map((m, i) => (
-									<li class="text-text grid grid-cols-[1.625rem_1fr] items-baseline">
-										<span class="text-subtle font-mono text-[0.7rem]">{number(i)}</span>
-										{m.text.title}
-									</li>
-								))}
-							</ol>
-						)}
-						<div class={cardText}>
-							<span class={cardTitle}>
-								{site.sections.method}
-								<ArrowRight data-motion="arrow" class={cardArrow} />
-							</span>
-							<span class="text-muted line-clamp-2 text-sm md:min-h-[2lh]">
-								{t('homeMethodNote')}
-							</span>
-						</div>
-					</a>
 				</div>
-			</section>
+				{/* Stack and contacts close the box, named like the boxes' titles. */}
+				<div class="border-rule grid gap-8 border-t pt-5 md:grid-cols-[minmax(0,1.35fr)_minmax(0,1fr)]">
+					{facts.length > 0 && (
+						<section aria-labelledby="home-stack" class="flex min-w-0 flex-col gap-3">
+							<h2 id="home-stack" class="text-subtle font-mono text-[0.8125rem]">
+								{t('stack')}
+							</h2>
+							<dl class="flex flex-col gap-3.5 text-[0.9375rem]">
+								{facts.map((f, i) => (
+									<div class="grid grid-cols-[1.5rem_minmax(0,1fr)] gap-x-2 gap-y-0.5">
+										<span class="text-subtle font-mono text-[0.7rem] leading-[1.9]">
+											{number(i)}
+										</span>
+										<dt class="label">{f.label}</dt>
+										<dd class="text-text col-start-2 leading-normal">{f.value}</dd>
+									</div>
+								))}
+							</dl>
+						</section>
+					)}
+					{email && (
+						<section
+							aria-labelledby="home-contacts"
+							class="md:border-rule flex min-w-0 flex-col items-start gap-3 md:-ml-4 md:border-l md:pl-8"
+						>
+							<h2 id="home-contacts" class="text-subtle font-mono text-[0.8125rem]">
+								{t('contacts')}
+							</h2>
+							<span class="bg-surface inline-flex items-stretch gap-0.5 rounded-[var(--radius-control)] p-0.5 font-mono text-[0.8125rem]">
+								<a
+									href={`mailto:${email}`}
+									class="hover:bg-hover inline-flex items-center rounded-[calc(var(--radius-control)-2px)] py-1 pr-2 pl-2.5 transition-colors"
+								>
+									{email}
+								</a>
+								<button
+									type="button"
+									data-copy={email}
+									data-copy-message={t('emailCopied')}
+									aria-label={t('copyEmail')}
+									title={t('copyEmail')}
+									class="group hover:bg-hover inline-flex items-center rounded-[calc(var(--radius-control)-2px)] px-2 transition-colors"
+								>
+									<Copy
+										data-motion="copy"
+										class="text-subtle size-3.5 group-data-[copied]:hidden"
+									/>
+									<Check
+										data-motion="check"
+										class="text-live hidden size-3.5 group-data-[copied]:block"
+									/>
+								</button>
+							</span>
+							<SocialLinks links={social} class="text-[0.8125rem]" />
+						</section>
+					)}
+				</div>
+			</Box>
+
+			{/* Three doors, one per question of whoever arrives: ask (the agent), what I build, how I
+			    work. The question opens the agent with the field already filled in, unsent. */}
+			<h2 class="sr-only">{t('startHere')}</h2>
+			<a href={askHref} class={card}>
+				<div
+					class:list={[
+						cardShow,
+						'flex flex-col gap-2.5 overflow-hidden p-4.5 xl:[mask-image:linear-gradient(#000_calc(100%-1.75rem),transparent)]'
+					]}
+					aria-hidden="true"
+				>
+					<span class="bg-accent/18 text-fg max-w-[85%] self-end rounded-[var(--radius-panel)] rounded-br-[3px] px-3 py-2 text-[0.8125rem]">
+						{ask}
+					</span>
+					<span class="text-subtle flex items-center gap-2 font-mono text-[0.7rem]">
+						<span class="led" data-status="in-progress"></span>
+						{t('homeAskReading')}
+					</span>
+					{replyLines.map((width) => (
+						<span class:list={['bg-hover h-[7px] shrink-0 rounded-full', width]}></span>
+					))}
+				</div>
+				<div class={cardText}>
+					<span class={cardTitle}>
+						<span class={cardName}>
+							<BotMessageSquare data-motion="bot" class="text-accent glow size-4" />
+							{t('homeAsk')}
+						</span>
+						<ArrowRight data-motion="arrow" class={cardArrow} />
+					</span>
+					<span class={cardNote}>{t('homeAskNote')}</span>
+				</div>
+			</a>
+
+			<a href={projectHref(lead.text.slug)} class={card}>
+				<div class:list={[cardShow, 'relative overflow-hidden']}>
+					{cover ? (
+						covers.map(({ image, theme }) => (
+							<Image
+								src={image}
+								alt=""
+								widths={[400, 800, 1200]}
+								sizes="(min-width: 768px) 30vw, 100vw"
+								class:list={[
+									'absolute inset-0 size-full object-cover motion-safe:transition-[scale] motion-safe:duration-500 motion-safe:group-hover:scale-[1.03]',
+									focus,
+									theme
+								]}
+							/>
+						))
+					) : (
+						<div class="cover-generated absolute inset-0 grid place-items-center">
+							<CoverIcon
+								name={lead.meta.icon ?? 'box'}
+								class="text-accent glow size-10 opacity-80"
+							/>
+						</div>
+					)}
+					{lead.meta.logo && (
+						<span class="absolute bottom-3 left-3.5">
+							<ProjectLogo logo={lead.meta.logo} logoLight={lead.meta.logoLight} size="card" />
+						</span>
+					)}
+				</div>
+				<div class={cardText}>
+					<span class={cardTitle}>
+						<span class={cardName}>
+							<span class="led" data-status={lead.meta.status}></span>
+							{lead.text.title}
+						</span>
+						<ArrowRight data-motion="arrow" class={cardArrow} />
+					</span>
+					<span class={cardNote}>{lead.text.excerpt}</span>
+				</div>
+			</a>
+
+			<a href={`/${lang}/${routes.method}`} class={card}>
+				{quoted && quote ? (
+					<div class="flex min-h-40 flex-1 flex-col gap-2.5 px-4.5 pt-5 xl:min-h-0 xl:justify-center xl:pt-4.5 xl:pb-3.5">
+						<p class="text-fg text-[1.0625rem] leading-[1.4] tracking-[-0.01em] text-pretty xl:text-[clamp(1rem,1.18vh,1.1875rem)]">
+							<span class="text-accent">“</span>
+							{quote.before}
+							<span class="text-accent">{quote.accent}</span>
+							{quote.after}
+							<span class="text-accent">”</span>
+						</p>
+						<span class="text-subtle font-mono text-[0.7rem]">
+							{number(method.indexOf(quoted))} · {quoted.text.title}
+						</span>
+						<ol class="mt-auto flex gap-1 xl:mt-3.5" aria-hidden="true">
+							{method.map((m, i) => (
+								<li
+									class:list={[
+										'flex-1 rounded-[var(--radius-control)] py-1 text-center font-mono text-[0.65rem]',
+										m === quoted ? 'bg-surface text-fg' : 'text-subtle'
+									]}
+								>
+									{number(i)}
+								</li>
+							))}
+						</ol>
+					</div>
+				) : (
+					<ol class:list={[cardShow, 'flex flex-col gap-2.5 px-4.5 pt-5 text-[0.9375rem]']}>
+						{method.map((m, i) => (
+							<li class="text-text grid grid-cols-[1.625rem_1fr] items-baseline">
+								<span class="text-subtle font-mono text-[0.7rem]">{number(i)}</span>
+								{m.text.title}
+							</li>
+						))}
+					</ol>
+				)}
+				<div class={cardText}>
+					<span class={cardTitle}>
+						<span class={cardName}>{site.sections.method}</span>
+						<ArrowRight data-motion="arrow" class={cardArrow} />
+					</span>
+					<span class={cardNote}>{t('homeMethodNote')}</span>
+				</div>
+			</a>
 		</div>
 	</Page>
 </Workspace>
