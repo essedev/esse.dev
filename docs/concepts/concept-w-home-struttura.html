@@ -107,6 +107,11 @@
 			resta vuoto nel riquadro sopra e sotto il blocco, o se il testo trabocca.
 			Giro 5b: Simone sceglie G, "magari un filo più largo": in G un cursore per la quota della
 			colonna sinistra (58.3% è 7/12, 66.7% è 8/12 cioè I). Misurato: fino a 61% riempie come 7/12 senza scroll; da 63% la pagina scorre di 20 px a 900 px d'altezza (le porte si stringono e si allungano). Default 61.
+			Scelta: G al 61% (nel sito, 16/12). Nel sito il titolo non segue il container size ma
+			l'altezza della finestra, min(14cqw, 16.5vh - 5.375rem), con una misura di 8em: Chromium
+			legge a zero l'altezza di un container size quando le righe della griglia tornano al loro
+			contenuto (finestre sotto ~860 px), e il titolo crollava al minimo. Così il riquadro
+			cresce col testo e, se la finestra è bassa, scorre la pagina invece di tagliarlo.
 			Mappatura: nel sito è index.astro, a xl: [container-type:size] sul Box principale e le
 			unità cqh/cqw nei font. Il container size si toglie sotto xl, dove il riquadro deve
 			prendere l'altezza del suo contenuto (altrimenti collassa a zero).
