@@ -7,7 +7,7 @@
 		<!--
 			Concept W: come dare struttura alla parte alta della home (nome, titolo, intro, fatti,
 			contatti) e quanto viola lasciare nel sito.
-			Tasti: x a b c (giro 1-2) e d e f (giro 3) per la struttura, h l'altezza della finestra, 1 2 3 per la palette (valgono per ogni struttura), t tema,
+			Tasti: x a b c (giro 1-2), d e f (giro 3) e g i (giro 5) per la struttura, h l'altezza della finestra, 1 2 3 per la palette (valgono per ogni struttura), t tema,
 			p nasconde la barra. Le cifre qui non sono sottovarianti: sono il secondo asse.
 
 			Il problema (screenshot di Simone, home in inglese a ~1000 px di pannello):
@@ -92,6 +92,22 @@
 			le due colonne. Le tre porte non sono più orizzontali: sopra quello che mostrano a tutta
 			larghezza (la citazione non va più a capo ogni tre parole), sotto un filo e una riga sola
 			con nome, nota e freccia.
+			Giro 5: F è nel sito (5bee01b). Simone, sul sito in inglese: il titolo era più bello quando
+			era più grande, ora nel riquadro di sinistra resta vuoto sopra e sotto. Causa: l'altezza
+			del riquadro la decidono le porte a destra, il titolo invece ha due tetti prudenti
+			(10% della larghezza del riquadro, 6.4% della finestra) e resta piccolo; centrato,
+			lascia il resto vuoto. F resta come termine di paragone. H salta: è il tasto dell'altezza.
+			G  riempie: colonne come F; il riquadro diventa un contenitore di dimensione (container
+			   size), quindi le sue misure vengono solo dalla griglia, e titolo, intro e spazi crescono
+			   in proporzione alla sua altezza (cqh) e larghezza (cqw), fino a riempirlo.
+			I  più largo: le regole di G con la presentazione a 8/12 e le porte a 4/12. Il titolo ha
+			   più larghezza, quindi cresce senza andare a capo tante volte; le porte si stringono.
+			Pannello in basso a destra (solo in G e I): i fattori del titolo (larghezza, altezza,
+			massimo) e dell'intro, con la riga dei valori da copiare. La barra dice anche quanto
+			resta vuoto nel riquadro sopra e sotto il blocco, o se il testo trabocca.
+			Mappatura: nel sito è index.astro, a xl: [container-type:size] sul Box principale e le
+			unità cqh/cqw nei font. Il container size si toglie sotto xl, dove il riquadro deve
+			prendere l'altezza del suo contenuto (altrimenti collassa a zero).
 			Dati di E: il testo di adesso è quello di dicembre (now/2026-12-pendant-webshard), i
 			progetti in movimento e le date dalla pagina adesso, l'articolo e le modifiche dai loro
 			file. La chat dell'agente mostra solo strumenti che l'agente ha (dalla pagina agente) e
@@ -243,7 +259,13 @@
 			.switch .theme { margin-left: auto; }
 			.switch .measure { color: var(--fg); }
 			.switch p { margin: 0 0 0 10px; flex: 1 1 260px; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-			body[data-chrome='off'] .switch { display: none; }
+			body[data-chrome='off'] .switch, body[data-chrome='off'] .tweaks { display: none; }
+			.tweaks { position: fixed; right: 12px; bottom: 12px; z-index: 100; width: 270px; padding: 12px; border-radius: 10px; background: #111; color: #ddd; font: 12px/1.4 var(--mono); }
+			.tweaks label { display: grid; grid-template-columns: 1fr auto; gap: 2px 8px; margin-bottom: 8px; }
+			.tweaks input { grid-column: 1 / -1; width: 100%; }
+			.tweaks output { color: #fff; }
+			.tweaks p { margin: 8px 0 0; color: #fff; user-select: all; }
+			body:not([data-v='g']):not([data-v='i']) .tweaks { display: none; }
 
 			/* Il guscio: la finestra con lista e pannello. */
 			.window { flex: 1; min-height: 0; margin: 0 12px 12px; padding: 8px; display: grid; grid-template-columns: clamp(17rem, 22vw, 22rem) minmax(0, 1fr); gap: 8px; border-radius: 18px; background: var(--frame); box-shadow: inset 0 1px 0 var(--edge), var(--shadow); }
@@ -479,6 +501,17 @@
 			.ff .quote.mid ol { margin-top: 14px; }
 			.ff .cover-logo { width: 34px; height: 34px; left: 12px; bottom: 10px; }
 
+			/* Giro 5, G and I: the box takes its size from the grid only, and its text from the box. */
+			:root { --hw: 13; --hh: 9.5; --hmax: 6.5rem; --in: 2.5; }
+			:is(body[data-v='g'], body[data-v='i']) .ff .box-main { container-type: size; }
+			:is(body[data-v='g'], body[data-v='i']) .f-core { padding-block: 3cqh; gap: clamp(18px, 3.4cqh, 44px); }
+			:is(body[data-v='g'], body[data-v='i']) .ff .box-main .headline { font-size: clamp(2.25rem, min(calc(var(--hw) * 1cqw), calc(var(--hh) * 1cqh)), var(--hmax)); line-height: 1.02; }
+			/* Wider, the headline keeps a measure of its own, so it wraps into as many lines as in G. */
+			body[data-v='i'] .ff .box-main .headline { max-width: 9em; }
+			:is(body[data-v='g'], body[data-v='i']) .ff .intro { font-size: clamp(1.125rem, calc(var(--in) * 1cqh), 1.5rem); max-width: 30em; }
+			body[data-v='i'] .ff .box-main { grid-column: 1 / 9; }
+			body[data-v='i'] .ff .tile { grid-column: 9 / 13; }
+
 			@media (width < 1100px) {
 				.fill { grid-template-columns: repeat(2, minmax(0, 1fr)); grid-template-rows: none; max-height: none; flex: none; }
 				.fill > * { grid-column: auto / span 2 !important; grid-row: auto !important; }
@@ -486,6 +519,11 @@
 				.f-foot { grid-template-columns: 1fr; }
 				.f-foot > div + div { padding-left: 0; margin-left: 0; border-left: 0; }
 				.ff .box-main .headline { font-size: clamp(2rem, 1.3rem + 2vw, 3rem); }
+				/* Stacked, the box must take its content's height again. */
+				:is(body[data-v='g'], body[data-v='i']) .ff .box-main { container-type: inline-size; }
+				:is(body[data-v='g'], body[data-v='i']) .ff .box-main .headline { font-size: clamp(2rem, 1.3rem + 2vw, 3rem); }
+				:is(body[data-v='g'], body[data-v='i']) .ff .intro { font-size: clamp(1.0625rem, 0.98rem + 0.3vw, 1.25rem); }
+				:is(body[data-v='g'], body[data-v='i']) .f-core { padding-block: 28px; gap: 22px; }
 				/* Stacked, nothing has a share of the height to fill: each piece takes its own. */
 				.fill .tile-vis { min-height: 160px; }
 				.fe .boxlink .clip { contain: none; -webkit-mask-image: none; mask-image: none; }
@@ -706,8 +744,8 @@
 							</a>
 						</section>
 
-						<!-- F, presentazione alta. -->
-						<section class="fill ff" data-only="f">
+						<!-- F, presentazione alta; G e I la riusano. -->
+						<section class="fill ff" data-only="f g i">
 							<fieldset class="box box-main">
 								<legend><h1><span class="led"></span>Simone Salerno</h1></legend>
 								<div class="f-core">
@@ -775,6 +813,14 @@
 			</main>
 		</div>
 
+		<div class="tweaks" data-tweaks>
+			<label>titolo, % della larghezza <output></output><input type="range" data-var="--hw" min="9" max="20" step="0.5" value="13" /></label>
+			<label>titolo, % dell'altezza <output></output><input type="range" data-var="--hh" min="5" max="14" step="0.25" value="9.5" /></label>
+			<label>titolo, massimo <output></output><input type="range" data-var="--hmax" data-unit="rem" min="4" max="8" step="0.25" value="6.5" /></label>
+			<label>intro, % dell'altezza <output></output><input type="range" data-var="--in" min="1.8" max="3.4" step="0.1" value="2.5" /></label>
+			<p data-values></p>
+		</div>
+
 		<script>
 			const DESC = {
 				x: 'oggi: la pila di blocchi senza bordi, il termine di paragone',
@@ -783,7 +829,9 @@
 				c: 'colonne: identità a sinistra dietro un filetto, il titolo grande a destra',
 				d: 'righe elastiche: la struttura di oggi, le tre card si prendono tutta l’altezza che avanza',
 				e: 'bento più denso: una riga in più con adesso, ultimo articolo e modifiche; ogni riquadro si allunga meno',
-				f: 'presentazione alta: presentazione a tutta altezza col titolo che cresce, le tre porte impilate a destra con una riga di testo'
+				f: 'presentazione alta: presentazione a tutta altezza col titolo che cresce, le tre porte impilate a destra con una riga di testo',
+				g: 'riempie: F con titolo, intro e spazi che crescono con il riquadro finché lo riempiono, colonne invariate (7 e 5)',
+				i: 'più largo: G con la presentazione a 8/12 e le porte a 4/12, il titolo cresce in larghezza'
 			};
 			const HEIGHTS = ['finestra', 760, 900, 982, 1080, 1300];
 			const PALS = {
@@ -851,7 +899,21 @@
 				const bottom = Math.max(...shown.map((el) => el.getBoundingClientRect().bottom));
 				const empty = Math.round(scroll.getBoundingClientRect().bottom - bottom + scroll.scrollTop);
 				const scrolls = scroll.scrollHeight - scroll.clientHeight;
-				return `pannello ${scroll.clientHeight}px · vuoto sotto ${Math.max(0, empty)}px · scorre ${scrolls}px`;
+				let inBox = '';
+				const box = document.querySelector('.ff:not([hidden]) .box-main');
+				if (box) {
+					// The empty space inside the left box, above the role line and under the intro.
+					const core = box.querySelector('.f-core');
+					const legend = box.querySelector('legend').getBoundingClientRect();
+					const foot = box.querySelector('.f-foot').getBoundingClientRect();
+					const kids = [...core.children].map((el) => el.getBoundingClientRect());
+					const top = Math.round(kids[0].top - legend.bottom);
+					const under = Math.round(foot.top - kids[kids.length - 1].bottom);
+					const over = Math.round(box.scrollHeight - box.clientHeight);
+					const size = Math.round(parseFloat(getComputedStyle(box.querySelector('.headline')).fontSize));
+					inBox = ` · riquadro: vuoto sopra ${top}px, sotto ${under}px, titolo ${size}px${over > 1 ? `, TRABOCCA ${over}px` : ''}`;
+				}
+				return `pannello ${scroll.clientHeight}px · vuoto sotto ${Math.max(0, empty)}px · scorre ${scrolls}px${inBox}`;
 			};
 			const desc = () => {
 				const el = document.querySelector('[data-desc]');
@@ -908,6 +970,24 @@
 			});
 
 			const saved = load();
+			// Tuning: each range drives a CSS variable; the values line is what Simone copies back.
+			const tweaks = [...document.querySelectorAll('[data-tweaks] input[data-var]')];
+			const showValues = () => {
+				tweaks.forEach((i) => (i.previousElementSibling.textContent = i.value + (i.dataset.unit || '')));
+				document.querySelector('[data-values]').textContent = tweaks.map((i) => `${i.dataset.var}: ${i.value}${i.dataset.unit || ''}`).join('; ');
+			};
+			const applyTweak = (i) => root.style.setProperty(i.dataset.var, i.value + (i.dataset.unit || ''));
+			tweaks.forEach((i) => {
+				if (saved.tweaks?.[i.dataset.var] != null) i.value = saved.tweaks[i.dataset.var];
+				applyTweak(i);
+				i.addEventListener('input', () => {
+					applyTweak(i);
+					showValues();
+					save({ tweaks: Object.fromEntries(tweaks.map((t) => [t.dataset.var, t.value])) });
+					desc();
+				});
+			});
+			showValues();
 			root.dataset.theme = saved.theme || (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light');
 			logos();
 			const [, hv, hp] = location.hash.match(/^#([a-z])(\d)?$/) || [];
