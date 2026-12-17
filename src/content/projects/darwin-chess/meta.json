@@ -1,8 +1,8 @@
 {
-	"status": "in-progress",
+	"status": "completed",
 	"published": true,
 	"created": "2026-11-24",
-	"updated": "2026-11-26",
+	"updated": "2026-12-17",
 	"tags": ["agents", "research", "game", "rust"],
 	"stack": ["Python", "FastAPI", "React", "Docker"],
 	"repo": "https://github.com/essedev/darwin-chess",
